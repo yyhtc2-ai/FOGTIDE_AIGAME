@@ -7,8 +7,8 @@ import {identify,sha} from './binary-id.mjs'
 
 const arg=(k,fallback)=>process.argv.find(q=>q.startsWith('--'+k+'='))?.slice(k.length+3)??fallback
 const root=path.resolve('build','proof')
-const desktop=arg('windows','shipping'),cpu=arg('cpu','t20-cpu-final'),maps=arg('maps','t20-windows')
-const sleepRun=arg('restore','shipping-suspend'),batch=arg('batch','final')
+const desktop=arg('windows','w060'),cpu=arg('cpu','t20-cpu-final'),maps=arg('maps','t20-release')
+const sleepRun=arg('restore','release-suspend'),batch=arg('batch','final')
 const file=(name,leaf)=>{
   assert(/^[\w-]+$/.test(name)&&/^[\w-]+\.(json|jpg)$/.test(leaf))
   return path.join(root,name,leaf)
@@ -24,7 +24,7 @@ const outside=[]
 
 async function windows(){
   const q=await read(desktop,'windows.json')
-  assert.equal(q.version,version);assert(!q.quick&&q.finished);byRelease(q.inputs)
+  assert.equal(q.version,version);assert(q.offline&&!q.quick&&q.finished);byRelease(q.inputs)
   assert.deepEqual(q.results.map(v=>v.name),scopes)
   const cases=[]
   for(const v of q.results){
