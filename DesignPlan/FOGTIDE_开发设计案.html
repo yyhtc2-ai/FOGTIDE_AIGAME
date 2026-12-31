@@ -188,7 +188,7 @@ aside .actions{display:grid;grid-template-columns:1fr 1fr;text-align:center}asid
 <p>你可以亲自去接，也可以把守灯人交给 AI，腾出手向营地求援。到了天黑，仓里有几捆真柴、路上还差几个人，比聊天框里的“收到”重要得多。</p>
 <div class="detail"><div><label>平台与技术</label><b>Steam / Windows　Three.js</b></div><div><label>游玩方式</label><b>单人主角　其余幸存者均为 AI</b></div><div><label>方案责任与状态</label><b>系统策划　待原型验证</b></div></div>
 <p class="note">2026.12.31　/　首轮验证：守过第一晚，再判断是否值得扩充一个完整的四季循环。</p></div>
-<div class="folio"><span>FOGTIDE　/　雾岸群岛</span><b>01 / 23</b></div></header>
+<div class="folio"><span>FOGTIDE　/　雾岸群岛</span><b>01 / 24</b></div></header>
 <main>
 <section id="requirements" aria-label="需求依据与业务规则">
 <article class="page " id="leaf-2">
@@ -212,12 +212,12 @@ aside .actions{display:grid;grid-template-columns:1fr 1fr;text-align:center}asid
 <tr><td>05:00–06:30</td><td>入暮，30 秒后浅滩冒白泡。</td><td>聊天请阿岑备柴。自己回营装灯，或托管主角执行“守营”。</td></tr>
 <tr><td>06:30–08:00</td><td>夜雾入滩，兽群循光而来。</td><td>守住灯、驱走破坏者；若短柴，用引火束转移。天亮核对库存、伤势和失约原因。</td></tr></tbody></table></div>
 <div class="aside gold"><b>首夜有解，但没有强制脚本</b>初始三人各有 80 饱食。营地已有风箱灯、木箱、石臼锅，灯无燃料；阿岑自带片石斧，老汀带一束引火束，禾青带一卷苔布。关键同伴离队时，主角仍能自己做工具、点灯和通关。</div></div>
-<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>02 / 23</b></div></article>
+<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>02 / 24</b></div></article>
 <article class="page " id="leaf-3">
 <div class="run"><span>FOGTIDE　/　需求依据与业务规则</span><b>CH. 01</b></div>
 <div class="body">
 <h2>退潮时的近路，涨潮时的陷阱</h2>
-<p class="lead">地图用种子生成。每个区块先生成可步行的高脊，再连接会被水淹没的低道。玩家依据水线、脚印和风向作决定。</p>
+<p class="lead">每次开启新旅程，海岸、林地和回营路线都会改变。退潮让你抄近路，涨潮让你多绕一段；潮水不能把任何一片可玩陆地变成孤岛。</p>
 <figure class="mapframe"><svg class="map" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 258" role="img" aria-label="盐脊营地通往北林的高路用时十二秒，退潮时的浅滩近路只要八秒，东侧是旧哨">
 <defs>
  <pattern id="waves" width="55" height="28" patternUnits="userSpaceOnUse"><path d="M2 5q6 -3 12 0t12 0 M33 21h12" stroke="#bdd7cd" opacity=".28" fill="none" stroke-width="1.3"/></pattern>
@@ -251,9 +251,30 @@ aside .actions{display:grid;grid-template-columns:1fr 1fr;text-align:center}asid
 <tr><td>退潮浅滩</td><td>贝肉、潮菜、废铜</td><td>白天能抄近路。封路前 30 秒水面浮出白泡；潮满后不能涉水。</td></tr>
 <tr><td>药坡及盐洞</td><td>药苔、石片、镜片</td><td>洞里无天光，必须带光源。救人会占用放战利品的背架。</td></tr>
 <tr><td>东堤旧哨</td><td>敌方仓箱、修械师、旧灯座</td><td>能交换也能抢夺。哨兵只对目击或被报告的行为作回应。</td></tr></tbody></table></div>
-<div class="aside"><b>教学种子的硬约束</b>盐脊营地到北林高路 18 米，按 1.5 米/秒步行需 12 秒，北林至少有 8 个枯枝堆。附近保证 6 份灯草、2 份树脂、4 枝条、2 石片和 3 份食材。验证高路、救援路径和全部灯座可达；连续 8 次布局失败则退回保底图。</div>
-<p class="note">高路在正常潮汐下永久可用。桥塌、敌人占道属于可见事件；若当下无安全路径，NPC 必须停在高地报告，不能穿过封闭格。</p></div>
-<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>03 / 23</b></div></article></section>
+<div class="aside"><b>首夜资源保底</b>所有开局都要能从营地步行取得至少 8 个枯枝堆、6 份灯草、2 份树脂、4 枝条、2 石片和 3 份食材。仅教学图固定北林高路 18 米，按 1.5 米/秒需 12 秒。随机图按实际路程估时。</div>
+<p class="note">桥塌只会损失近路。敌人占道属于短时危险，NPC 应绕行或停在高地报告，不能穿过封闭格。<a href="#geography">随机开局与全图可达规则见下一页。</a></p></div>
+<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>03 / 24</b></div></article>
+<article class="page" id="geography">
+<div class="run"><span>FOGTIDE　/　需求依据与业务规则</span><b>CH. 01</b></div>
+<div class="body">
+<h2>每次开局换张地图，处处都有回路</h2>
+<p class="lead">上一次沿海滩就能到北林，这一次也许要绕过盐洞。玩家要重新认路，但不能因为出生位置或潮汐变化而被困住。</p>
+<h3>什么时候换图？</h3>
+<div class="table-wrap">
+<table class="tight"><colgroup><col style="width:22%"><col style="width:78%"></colgroup><thead>
+<tr><th scope="col">入口</th><th scope="col">地图规则</th></tr></thead><tbody>
+<tr><td>新旅程</td><td>随机生成海岸线、地貌、营地、敌哨、道路和物资。若地形与通路布局和本地历史地图重复，自动换种子重生成。仅换物资或装饰不算新图。</td></tr>
+<tr><td>继续 / 晨档重试</td><td>恢复存档中的地图、建筑、探索进度和资源状态。跨版本先读地图快照，不能用新算法悄悄重抽地形。</td></tr>
+<tr><td>指定种子 / 教学</td><td>相同种子、生成版本和配置复现同一初始地图。FOG-01 仅用于教学和回归检查，不是随机开局的默认图。</td></tr>
+</tbody></table></div>
+<h3>怎样判断一张地图能玩？</h3>
+<p><b>先连高地，再铺近路。</b>营地、林地、盐洞出入口、三座副灯、敌哨和首夜物资都必须有常通步道。不能要求先造船、搭桥、传送或取得对岸的工具才能到达。</p>
+<p><b>按实际脚步检查。</b>地形、树石和建筑全部放好后，按玩家与 NPC 所需的通行宽度，分别检查从营地出发和返回营地的路径。每个可走格都要能去能回；资源、任务目标还要有能站人并完成交互的位置。斜角相碰、隔墙贴近都不算通路。</p>
+<p><b>退潮、涨潮各查一次。</b>浅滩可以暂时淹没，留下的陆地必须全部连通。退潮开放的每一格都要有撤回高地的路。深海、绝壁等明确不可玩的背景不得放置出生点、可采物或任务目标。</p>
+<div class="aside"><b>断路时怎么办？</b>先补高地通道或移开障碍，再复查全图。连续 8 次失败后，改用带随机变化的保底布局。仍有死区或布局重复时，换种子重新生成，校验通过后才允许进入。游戏中，建造、桥塌和季节变化也不能切断最后一条回路。</div>
+<div class="aside gold"><b>验收标准　/　AT-01 · 待执行</b>连续生成 10,000 个随机开局，布局不得重复，两种潮位下可玩区域和交互点的往返可达率均须为 100%。另测涨潮时滞留浅滩、建筑堵路、桥梁损毁及读档重放。失败时保留种子、版本、潮位和断点坐标。</div>
+</div>
+<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>04 / 24</b></div></article></section>
 <section id="alignment" aria-label="策划与开发案核对">
 <article class="page " id="leaf-4">
 <div class="run"><span>FOGTIDE　/　策划与开发案核对</span><b>CH. 02</b></div>
@@ -263,7 +284,7 @@ aside .actions{display:grid;grid-template-columns:1fr 1fr;text-align:center}asid
 <div class="table-wrap">
 <table class=""><colgroup><col style="width:19%"><col style="width:40%"><col style="width:41%"></colgroup><thead>
 <tr><th scope="col">规则</th><th scope="col">玩家能做什么</th><th scope="col">明确不可做的事</th></tr></thead><tbody>
-<tr><td>REQ-01<br>单机世界</td><td>创建种子、探索、采集、经营一个持续存档。</td><td>没有真人房间、联机大厅、同步服务或远程玩家。</td></tr>
+<tr><td>REQ-01<br>单机世界</td><td>新旅程随机换图，读档保留原图。每片可玩区域都能从营地往返。</td><td>没有真人房间、联机大厅、同步服务或远程玩家。</td></tr>
 <tr><td>REQ-02<br>唯一主角</td><td>手操老汀，或按 T 交给 AI；在托管中仍以老汀身份发言。</td><td>不能切到同伴、敌人或动物。主角死亡不能附身换人。</td></tr>
 <tr><td>REQ-03<br>唯一派工入口</td><td>Enter 打开聊天，用名字、@称呼、全体或规范命令发言。</td><td>点头像、地图、工作台都不会产生订单；禁用拖拽派工、快捷派工轮盘和隐式指派。</td></tr>
 <tr><td>REQ-04<br>同伴自治</td><td>询问、协商、改令、撤单。已加入的同伴也可以提出替代方案。</td><td>不能替同伴决定意志、打开其个人背包、强制冲过危险区或指定其逐格走位。</td></tr>
@@ -274,7 +295,7 @@ aside .actions{display:grid;grid-template-columns:1fr 1fr;text-align:center}asid
 <p>老汀亲自盖一座晒架、往公箱放柴、举灯救人。伙伴可以根据自身需要利用设施，建造完成不会自动把某人分配到岗位。</p></div><div class="tile"><b>不允许：用界面绕开聊天</b>
 <p>点头像只读近况；问号按钮只展示措辞；点击建议只填入草稿。只有主动发送文字，才可能创建、替换或终止人工作业。</p></div></div>
 <div class="aside gold"><b>已确认的范围与本案取值</b>单机、Three.js、主角手动与托管、其他人仅聊天派工由需求方确定。8 分钟一日、28 日一轮、角色初值、死亡规则、通信距离和性能预算均为首轮设计值，需通过试玩调整。</div></div>
-<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>04 / 23</b></div></article></section>
+<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>05 / 24</b></div></article></section>
 <section id="contracts" aria-label="模块复用与公开契约">
 <article class="page " id="leaf-5">
 <div class="run"><span>FOGTIDE　/　模块复用与公开契约</span><b>CH. 03</b></div>
@@ -294,7 +315,7 @@ aside .actions{display:grid;grid-template-columns:1fr 1fr;text-align:center}asid
 <h3>为什么不直接套用现成项目？</h3>
 <p>借鉴 Mindcraft 的紧急反应和 AI Town 的记忆检索（参考 ⑧、⑨）。前者的游戏接口针对另一套世界规则；后者的社交模拟并不承担实时战斗。这里保留自己的动作表、资源账本与存档。</p>
 <div class="aside"><b>可替换接口</b><code>interpret(text, knownFacts) → IntentDraft</code> 只读；<code>consider(order, self) → Reply</code> 给出条件；<code>step(state, input) → events</code> 才能改变世界。拔掉语言模型，所有生存规则和规范命令仍应可用。</div></div>
-<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>05 / 23</b></div></article>
+<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>06 / 24</b></div></article>
 <article class="page " id="leaf-6">
 <div class="run"><span>FOGTIDE　/　模块复用与公开契约</span><b>CH. 03</b></div>
 <div class="body">
@@ -315,7 +336,7 @@ aside .actions{display:grid;grid-template-columns:1fr 1fr;text-align:center}asid
 <p>阿岑信任 60，为临夜备柴走高路得 30 + 20 + 10 + 10 = 70。改成独走深水边时，性格变为 −10，风险取 15，得 35。他提议改走高路；若格子已淹，连计分都不进入。</p>
 <h3>记忆不能变成无穷长的聊天记录</h3>
 <p>每人保留最近 24 条亲历或听闻事件，另存未结承诺、救命债、死亡与仇怨。按对象相关、重要性、发生时间选 3 条给模型。谣言带来源，不替换亲眼所见。承诺兑现信任 +4，明知失约 −8，被救 +15，限在 0–100。</p></div>
-<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>06 / 23</b></div></article></section>
+<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>07 / 24</b></div></article></section>
 <section id="lifecycle" aria-label="状态、时间与触发流程">
 <article class="page " id="leaf-7">
 <div class="run"><span>FOGTIDE　/　状态、时间与触发流程</span><b>CH. 04</b></div>
@@ -339,13 +360,13 @@ aside .actions{display:grid;grid-template-columns:1fr 1fr;text-align:center}asid
 <tr><td>探索</td><td>沿已知边界插旗；一个目标点后返回。</td><td>发现敌营、失去光源或路线将被水淹。</td></tr></tbody></table></div>
 <p><b>托管时你仍能说话。</b>你可以让老汀自己回营，一边盯着风向，一边问禾青还有几卷药。收到求救后，按下第一个方向键就能掉头；同伴的委托不会被清空。</p>
 <div class="aside gold"><b>切换的底线</b>保留角色实体，只改 <code>controller</code> 并递增 <code>controlEpoch</code>。老汀的旧计划不能重新夺权；阿岑早已接受的备柴订单也不会因为老汀切换而取消。</div></div>
-<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>07 / 23</b></div></article>
+<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>08 / 24</b></div></article>
 <article class="page " id="leaf-8">
 <div class="run"><span>FOGTIDE　/　状态、时间与触发流程</span><b>CH. 04</b></div>
 <div class="body">
 <h2>天色、潮线与任务有三个时钟</h2>
 <p class="lead">前台默认 1 倍速。世界时钟推进生存与任务，现实时间衡量模型响应，画面帧只负责显示。游戏暂停不消耗柴、饱食或救援秒数。</p><div class="band"><div style="flex:300">白昼 300 秒<small>00:00 至 05:00</small></div><div style="flex:90">暮光 90 秒<small>05:00 至 06:30</small></div><div style="flex:90">夜雾 90 秒<small>06:30 至 08:00</small></div></div>
-<p>回青季以日出为零点。距天黑 60 秒，浅滩出现白泡与两声木响；距天黑 30 秒，低道封闭至次日。已在涨潮格的角色被冲至最近安全岸，损失 10 生命，抛下最重一叠货物。那叠物资留在岸边可捡回。</p>
+<p>回青季以日出为零点。距天黑 60 秒，浅滩出现白泡与两声木响；距天黑 30 秒，低道封闭至次日。涨潮格上的角色沿退路被冲至可回营的岸边，损失 10 生命，抛下最重一叠货物。那叠物资留在岸边可捡回。</p>
 <h3>同伴接单后的状态</h3>
 <div class="table-wrap">
 <table class="tight"><colgroup><col style="width:24%"><col style="width:36%"><col style="width:40%"></colgroup><thead>
@@ -358,7 +379,7 @@ aside .actions{display:grid;grid-template-columns:1fr 1fr;text-align:center}asid
 <tr><td>终态</td><td>完成、过期、撤销、死亡、失联超时或目标消失。</td><td>归还未用预留，结算已完成部分；仅显示一次最终回执。</td></tr></tbody></table></div>
 <div class="aside"><b>同时触发时按什么顺序？</b>同一模拟步先处理玩家接管与撤令，再处理伤害、死亡与潮线，然后是避险、交付、截止检查和新派工。天黑当步交付算完成。取消先于同一步尚未提交的交付；上一帧入账的物资不被退回。</div>
 <p class="note">失联不等同于死亡：已接任务可在远处继续，回报延迟至重新连通。超出回报期限 60 世界秒仍失联且未完成，任务终止。截止更早时以截止为准。</p></div>
-<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>08 / 23</b></div></article></section>
+<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>09 / 24</b></div></article></section>
 <section id="integration" aria-label="事件接入与数据接口">
 <article class="page mini" id="leaf-9">
 <div class="run"><span>FOGTIDE　/　事件接入与数据接口</span><b>CH. 05</b></div>
@@ -380,7 +401,7 @@ aside .actions{display:grid;grid-template-columns:1fr 1fr;text-align:center}asid
 <tr><td>争夺 / 确认</td><td>阿岑，夺回东堤箱的2捆干柴。<br>确认 C7</td><td>显示归属、风险和代价。只有本人在聊天中回复当前短码才生效。</td></tr></tbody></table></div>
 <div class="dialog"><div><b>我 → 禾青</b><span>“药备够就回来。”　“箱里有一卷。你想留几卷？”</span></div><div><b>我 → 禾青</b><span>“一共三卷。”　“那我再做两卷。起雾我就撤，回来告诉你还差多少。”</span></div></div>
 <div class="aside gold"><b>一次只提交一个明确目标</b>“大家弄点吃的”先问总量；“全体一共采6份潮菜”按距离与能力分摊，总目标仍为 6。连续多件事拆开复述，须逐项发送。固定语法示例：<code>/采集 阿岑 干柴 6 北林 营地木箱 天黑</code>。</div></div>
-<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>09 / 23</b></div></article>
+<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>10 / 24</b></div></article>
 <article class="page " id="rehearsal">
 <div class="run"><span>FOGTIDE　/　事件接入与数据接口</span><b>CH. 05</b></div>
 <div class="body">
@@ -413,7 +434,7 @@ aside .actions{display:grid;grid-template-columns:1fr 1fr;text-align:center}asid
 <small>试一试：发送预填命令 → 推进 22 秒 → 点击「改成 4 捆」再发送 → 快进至交付。短句只填草稿。试演区内，输入框之外按 T 切换、W 接管老汀。</small>
 </div>
 </div></div>
-<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>10 / 23</b></div></article>
+<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>11 / 24</b></div></article>
 <article class="page " id="leaf-11">
 <div class="run"><span>FOGTIDE　/　事件接入与数据接口</span><b>CH. 05</b></div>
 <div class="body">
@@ -437,7 +458,7 @@ Delivered {order:17, rev:1, seq:1, actor:&quot;cen&quot;, to:&quot;home&quot;,
 <tr><td>04　入账</td><td>同伴愿意且执行条件成立。先锁定、再执行；交付、库存变化和事件在同一事务提交。</td><td>容器满则报告和等待，超时原物留身上。不改地点、不复制物资。</td></tr>
 <tr><td>05　回执</td><td>只把实际发生的事件写进日志和记忆。</td><td>生成文本若与事件不符，改用事件模板。模型迟到不得补发命令。</td></tr></tbody></table></div>
 <div class="aside gold"><b>澄清不是确认</b>同一对象仅保留一条澄清请求；新指令覆盖未提交草稿。“算了”取消未决草稿，不取消已接任务。明确的“取消备柴”才结束正在执行的备柴单。</div></div>
-<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>11 / 23</b></div></article></section>
+<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>12 / 24</b></div></article></section>
 <section id="rules" aria-label="核心业务逻辑、计算与结果处理">
 <article class="page " id="leaf-12">
 <div class="run"><span>FOGTIDE　/　核心业务逻辑、计算与结果处理</span><b>CH. 06</b></div>
@@ -457,7 +478,7 @@ Delivered {order:17, rev:1, seq:1, actor:&quot;cen&quot;, to:&quot;home&quot;,
 <div class="aside gold"><b>回青季夜长 90 秒：最低 5 捆，稳妥 6 捆</b>需柴 = 向上取整〔最大值(0，剩余黑夜秒数 − 灯余秒数) ÷ 20〕。按 6 捆预点可亮 120 秒，最多提前 30 秒。若 05:47 交来 4 捆，先别全部点掉：凑齐第 5 捆，在 06:20 以后点灯，或用引火束接力。</div>
 <h3>体能、脑力与负重不做同一个加成</h3>
 <p>每捆采集时间 = 向上取整〔5 × 80 ÷ 体能〕秒，体能限 20–100。脑力每满 30 点多比较 1 条已知候选路线，基础 1 条，上限 4。总负重为 10 + 向下取整(体能 ÷ 10) 千克；背架最多 6 捆，每捆 2 千克，手持斧占 2 千克。</p></div>
-<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>12 / 23</b></div></article>
+<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>13 / 24</b></div></article>
 <article class="page mini" id="leaf-13">
 <div class="run"><span>FOGTIDE　/　核心业务逻辑、计算与结果处理</span><b>CH. 06</b></div>
 <div class="body">
@@ -484,8 +505,8 @@ Delivered {order:17, rev:1, seq:1, actor:&quot;cen&quot;, to:&quot;home&quot;,
 <h3>库存、保鲜与再生</h3>
 <p>每人 10 格背包、1 个手持位、1 个背架。营地木箱 20 格。普通素材每格 10 件，食物 4 份，工具不叠。湿柴不能入灯；雨中没有带篷的晒架暂停计时。羹与鲜贝放置 480 秒变质，食用前显示预警，变质物只可做诱饵。</p>
 <p>保留树根，次日长出 1 堆；连根拔取立得额外 1 堆，但需补栽后等两日。潮菜隔次低潮补回，贝滩次日补回。废铜来自退潮残骸及交易；镜片由三处盐洞各产两片，丢失未消耗件在次晨冲回原洞口。</p>
-<div class="aside"><b>建造是改变路线，不只增加产量</b>工坊按营地半径内的可用库存显示缺项，不凭空跨区取料。放置前预览占格、阻塞和退路；堵住唯一出口时禁止开工。拆除返还各原料的一半向下取整，不返还已消耗的镜片。</div></div>
-<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>13 / 23</b></div></article>
+<div class="aside"><b>建造是改变路线，不只增加产量</b>工坊按营地半径内的可用库存显示缺项，不凭空跨区取料。放置前预演两种潮位；若封死任何区域或交互点，则拒绝且不扣料。拆除返还各原料的一半向下取整，不返还已消耗的镜片。</div></div>
+<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>14 / 24</b></div></article>
 <article class="page " id="leaf-14">
 <div class="run"><span>FOGTIDE　/　核心业务逻辑、计算与结果处理</span><b>CH. 06</b></div>
 <div class="body">
@@ -505,7 +526,7 @@ Delivered {order:17, rev:1, seq:1, actor:&quot;cen&quot;, to:&quot;home&quot;,
 <h3>一场抢夺的三种收尾</h3>
 <p>哨兵背走最后一筐贝肉。你可以夺回货物而不追杀，他回去后会记住你曾停手；可以拿苔布交换，今晚少一份救命药；也可以继续追击，留下无人照看的灯。若当着营地成员的面杀死其亲属，这名成员当季不会加入队伍，原哨位也将空缺。没有人看见或听说，就没人凭空记仇。</p>
 <div class="aside gold"><b>45 秒救援窗口</b>倒地者不能移动。另一名幸存者携苔布近身施救 3 秒可令其以 30 生命起身。须在第 45 秒到达前完成，否则死亡。个人货物落地，任务停止，关系网记录后果。主角死亡时本次远行结束，可从最近一次晨档重试，或保留结局记录开始新种子。</div></div>
-<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>14 / 23</b></div></article>
+<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>15 / 24</b></div></article>
 <article class="page " id="leaf-15">
 <div class="run"><span>FOGTIDE　/　核心业务逻辑、计算与结果处理</span><b>CH. 06</b></div>
 <div class="body">
@@ -525,7 +546,7 @@ Delivered {order:17, rev:1, seq:1, actor:&quot;cen&quot;, to:&quot;home&quot;,
 <div class="aside"><b>入队不是一掷骰子</b>敌营成员信任 ≥60、原阵营忠诚 ≤35、本人底线满足、营地有空间，四项缺一不可。条件不足只说缺口，不透露精确分数。拒绝后 1 日内不重复谈同一条件；新救援事实可提前重开。对方也能劝走长期受饿且被失约的伙伴，须在离开前给出一次可挽回的告别。</div>
 <h3>终局也留一条非战斗路线</h3>
 <p>每座副灯消耗 1 枚潮棱镜修复，常亮并标出一处安全路标，不提供烹饪。三个副灯齐备，从第 28 夜起，营地灯连续守住整夜且主角存活即可发出远航信号。可离岛结算幸存者去向，也可留下过下一年。错过当晚，下一夜可再试。</p></div>
-<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>15 / 23</b></div></article></section>
+<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>16 / 24</b></div></article></section>
 <section id="ui" aria-label="界面、资源与动效">
 <article class="page mini" id="leaf-16">
 <div class="run"><span>FOGTIDE　/　界面、资源与动效</span><b>CH. 07</b></div>
@@ -543,7 +564,7 @@ Delivered {order:17, rev:1, seq:1, actor:&quot;cen&quot;, to:&quot;home&quot;,
 <tr><td>光与声</td><td>灯火用不规则扇形叠色；水上涨先白泡再两声木响。</td><td>昼暮交替渐变 8 秒，危险用轮廓预告；音量为零也有字幕与倒计时。</td></tr>
 <tr><td>聊天 / 任务</td><td>底部手札可收起，右侧只留最新回执。待确认显示对象和交换物。</td><td>进行中显示实收量，暂停显示原因；已取消、拒绝、过期使用不同文字和形状。</td></tr></tbody></table></div>
 <p class="note">首轮资产：3 名营地角色、1 名哨兵、帆耳兽与剪绳獭；每人四朝向，待机、走、采、挥击、背负、倒地六组动作。每组先做 4–6 帧，脚印、灯焰和风用独立图层。</p></div>
-<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>16 / 23</b></div></article></section>
+<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>17 / 24</b></div></article></section>
 <section id="configuration" aria-label="配置、存档与发布">
 <article class="page " id="leaf-17">
 <div class="run"><span>FOGTIDE　/　配置、存档与发布</span><b>CH. 08</b></div>
@@ -563,10 +584,10 @@ Delivered {order:17, rev:1, seq:1, actor:&quot;cen&quot;, to:&quot;home&quot;,
 <table class="tight"><colgroup><col style="width:20%"><col style="width:39%"><col style="width:41%"></colgroup><thead>
 <tr><th scope="col">对象</th><th scope="col">主键与内容</th><th scope="col">检查与恢复</th></tr></thead><tbody>
 <tr><td>策划配置表</td><td>季节、幸存者、配方、聊天意图、调参。每张表以 ID 为主键。</td><td>导表拒绝重复 ID、未知材料、日长不等于 480 秒和越界值。试算页不导入。</td></tr>
-<tr><td>世界快照</td><td>slotId、schema、配置哈希、种子、模拟步、角色、关系、已知地图、库存、承诺和订单。</td><td>每晨、退出和大额事务前写快照；保留两代，事件日志按唯一序号补放。</td></tr>
+<tr><td>世界快照</td><td>slotId、schema、种子、生成版本、配置哈希、地图与改动、模拟步、角色关系、迷雾、库存、承诺、订单。</td><td>每晨、退出和大额事务前写快照；保留两代，事件日志按唯一序号补放。</td></tr>
 <tr><td>重载与回滚</td><td>保留已交数量和背架；指令短码与模型请求一律作废，老汀恢复手动。</td><td>版本升级前备份。未知高版本只读提醒，配置不兼容时回到配套旧程序和旧快照。</td></tr></tbody></table></div>
 <div class="aside gold"><b>交付配置是调参入口</b>配套工作簿中记录首轮建议值、单位、范围和对应章节，另设备柴核算区。仅修改试算表不会自动写入游戏；导表器与存档迁移是后续开发任务。</div></div>
-<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>17 / 23</b></div></article></section>
+<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>18 / 24</b></div></article></section>
 <section id="structure" aria-label="系统目录结构">
 <article class="page " id="leaf-18">
 <div class="run"><span>FOGTIDE　/　系统目录结构</span><b>CH. 09</b></div>
@@ -575,7 +596,7 @@ Delivered {order:17, rev:1, seq:1, actor:&quot;cen&quot;, to:&quot;home&quot;,
 <p class="lead">面向 Windows 的单机 Steam 产品。Three.js 与 TypeScript 负责画面和交互，Electron 负责桌面进程。本节为拟建目录，各层通过快照、事件和操作请求通信。</p><pre>FOGTIDE_AIGAME/
   apps/desktop/       Electron 启动、隔离桥、存档和本地模型生命周期
   apps/view/          Three.js 视图、主角输入、聊天、只读角色卡
-  packages/core/      地图时钟、库存、规则、快照和事件回放
+  packages/core/      随机地图、通行校验、时钟、库存、快照与回放
   packages/actors/    人格记忆、效用评分、任务分解、路径与避险
   packages/orders/    口令词典、澄清、短码、订单版本与回执
   packages/inference/ 本地模型客户端、调度、结构校验和规则降级
@@ -593,7 +614,7 @@ Delivered {order:17, rev:1, seq:1, actor:&quot;cen&quot;, to:&quot;home&quot;,
 <h3>美术落到 Three.js 的方式</h3>
 <p>以 XZ 地面承载格网，Y 表示高度，正交镜头俯角约 48°。角色用竖立裁片与手绘序列帧，地表按 32×32 米分块。重复植被用实例化，关键遮挡物单独淡出。拾取用地面射线和网格索引；只有老汀有输入控制器。</p>
 <p class="note">实现参照：项目参考 ①–③。Three.js 用于渲染；订单、碰撞、寻路、战斗与世界结算都由独立模块承担。</p></div>
-<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>18 / 23</b></div></article></section>
+<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>19 / 24</b></div></article></section>
 <section id="development" aria-label="工程基线与开发流程">
 <article class="page " id="leaf-19">
 <div class="run"><span>FOGTIDE　/　工程基线与开发流程</span><b>CH. 10</b></div>
@@ -613,7 +634,7 @@ Delivered {order:17, rev:1, seq:1, actor:&quot;cen&quot;, to:&quot;home&quot;,
 <h3>原型过关线</h3>
 <p>用同种子分别跑无模型、2B 和 4B。3 人开局，20 人压力场并加 80 个远处简化对象，各跑 30 分钟。记录帧时间 P95、独占显存峰值、调用排队及回退率，保留最差一分钟。标准档 P95 ≤20 毫秒，主角接管 ≤100 毫秒；不以模型空载速度代替实际测量。</p>
 <p class="note">硬件档位是设计目标，参考 Steam 2026 年 11 月调查的常见档位，不是最低配置承诺。量化包大小不等于运行显存。模型、发行说明及推理接口见项目参考 ④–⑦。</p></div>
-<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>19 / 23</b></div></article></section>
+<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>20 / 24</b></div></article></section>
 <section id="tasks" aria-label="开发任务与依赖">
 <article class="page mini" id="leaf-20">
 <div class="run"><span>FOGTIDE　/　开发任务与依赖</span><b>CH. 11</b></div>
@@ -623,7 +644,7 @@ Delivered {order:17, rev:1, seq:1, actor:&quot;cen&quot;, to:&quot;home&quot;,
 <div class="table-wrap">
 <table class="tight"><colgroup><col style="width:24%"><col style="width:51%"><col style="width:13%"><col style="width:12%"></colgroup><thead>
 <tr><th scope="col">编号 / 规则</th><th scope="col">开发交付物</th><th scope="col">依赖</th><th scope="col">负责方向</th></tr></thead><tbody>
-<tr><td><span class="tag">01</span>　单机世界</td><td>搭建可重放种子、时钟、潮位及真实库存。</td><td>起点</td><td>模拟</td></tr>
+<tr><td><span class="tag">01</span>　单机世界</td><td>地图随机去重、全图往返校验、时钟、潮位与库存。</td><td>起点</td><td>模拟</td></tr>
 <tr><td><span class="tag">02</span>　主角换权</td><td>做 T 键、输入焦点、同帧撤权及 AI 守营。</td><td>01</td><td>操作</td></tr>
 <tr><td><span class="tag">03</span>　聊天独占</td><td>实现称呼、规范句、短码、回执、改令及去重。</td><td>01、02</td><td>交互</td></tr>
 <tr><td><span class="tag">04</span>　同伴自治</td><td>职业、避险、路径、信任与记忆；先不用模型。</td><td>01、03</td><td>AI</td></tr>
@@ -638,7 +659,7 @@ Delivered {order:17, rev:1, seq:1, actor:&quot;cen&quot;, to:&quot;home&quot;,
 <p class="note">编号按同号追踪，例如 03 = REQ-03 → TASK-03 → AT-03。07–12 是由前述玩法派生出的实现要求。全部为计划，尚未进入游戏验收。</p>
 <h3>三个交付门槛</h3><ul class="list"><li><b>首夜原型：</b>老汀、阿岑、禾青，北林、营地、浅滩，一盏灯和一种威胁。用规范聊天跑通备柴、改令、切换、跌倒救援和读档。三名首次试玩者中至少两人不靠口头教学过夜。</li><li><b>三日试玩：</b>加入敌哨和自由聊天。用同一场景盲测 2B 与 4B；记录误听对象、擅自开战和条件失约。任何一例未授权执行都先修规则。</li><li><b>完整一轮：</b>补足 4 季、3 副灯、交涉与两种终局。首版不做真人联机、云端强依赖、AI 语音、无限世界或自动生成可执行脚本。</li></ul>
 <div class="aside gold"><b>若范围超支，先砍什么？</b>先减地貌变体、背景闲聊和第二类天气事件。保留第一夜后果、真正会失败的订单、手动接管及模型不可用时的基本生存。</div></div>
-<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>20 / 23</b></div></article></section>
+<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>21 / 24</b></div></article></section>
 <section id="acceptance" aria-label="验收矩阵">
 <article class="page " id="leaf-21">
 <div class="run"><span>FOGTIDE　/　验收矩阵</span><b>CH. 12</b></div>
@@ -648,7 +669,7 @@ Delivered {order:17, rev:1, seq:1, actor:&quot;cen&quot;, to:&quot;home&quot;,
 <div class="table-wrap">
 <table class="tight"><colgroup><col style="width:16%"><col style="width:36%"><col style="width:34%"><col style="width:14%"></colgroup><thead>
 <tr><th scope="col">用例与关联编号</th><th scope="col">环境、前置与步骤</th><th scope="col">预期结果</th><th scope="col">实际结果与证据</th></tr></thead><tbody>
-<tr><td><span class="tag">AT-01</span><br>REQ-01<br>TASK-01</td><td>断网建档，走高路，再从档案页重放同一种子。检查附近资源与灯座。</td><td>无联机入口；地图一致；可达北林，至少 8 个枯枝堆和保底资源。</td><td>待执行<br>种子图</td></tr>
+<tr><td><span class="tag">AT-01</span><br>REQ-01<br>TASK-01</td><td>断网连续新建旅程，再读档、复现种子。按第 4 页检查双潮、封路与保底资源。</td><td>新图不重复，重放一致。所有可玩格和交互点可往返，首夜资源达标。</td><td>待执行<br>种子与通路图</td></tr>
 <tr><td><span class="tag">AT-02</span><br>REQ-02<br>TASK-02</td><td>托管老汀砍树，在命中前后分别按 W；另一次在聊天中输入字母 T。</td><td>只有主角切换。首次 W 生效，耐久和库存至多结算一次；聊天不触发换权。</td><td>待执行<br>输入日志</td></tr>
 <tr><td><span class="tag">AT-03</span><br>REQ-03<br>TASK-03</td><td>点头像、地图和建议词不发送；再发送第 1 日 05:00 的备柴单，05:22 改 4，重复提交一次相同消息 ID。</td><td>点按不产生任务。只有一张 #17；背架 2 后再采 2，05:47 入箱 4。旧版本交付无效。</td><td>待执行<br>订单流</td></tr>
 <tr><td><span class="tag">AT-04</span><br>REQ-04<br>TASK-04</td><td>备柴及格的阿岑改走深水边、再把低路封闭。之后让两人同时申请同一堆。</td><td>分别得 70、35 后提出高路、硬拒绝封路。最后一个堆只有一个所有者。</td><td>待执行<br>评分及锁</td></tr>
@@ -657,7 +678,7 @@ Delivered {order:17, rev:1, seq:1, actor:&quot;cen&quot;, to:&quot;home&quot;,
 <h3>UI 截图观察验证</h3>
 <p>逐一留存：手动与托管提示、输入法候选、同名澄清、部分交付、红色禁行线、已撤单、失联、倒地倒计时。截图命名包含构建号、种子、用例和模拟步；同步附一次事件流。</p>
 <div class="aside"><b>交互评审与游戏验收分开</b>网页版的文字试演只用来判断指令和回执是否清楚，不能代替 Three.js 运行截图、模型测评或帧率记录。</div></div>
-<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>21 / 23</b></div></article>
+<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>22 / 24</b></div></article>
 <article class="page mini" id="leaf-22">
 <div class="run"><span>FOGTIDE　/　验收矩阵</span><b>CH. 12</b></div>
 <div class="body">
@@ -674,8 +695,8 @@ Delivered {order:17, rev:1, seq:1, actor:&quot;cen&quot;, to:&quot;home&quot;,
 <tr><td><span class="tag">AT-12</span><br>REQ-12<br>TASK-12</td><td>标准机运行第 10 章的三组对照。连续最小化 2 小时后恢复，再重启本地模型进程。</td><td>目标帧时与接管达标；排队不累积，主角无瞬移，模型故障仍可发送规范命令。</td><td>待执行<br>性能曲线</td></tr></tbody></table></div>
 <h3>代码评审与交付</h3>
 <p>输入、AI 与物品结算分别评审。自动检查角色卡不能写订单、聊天不能直接改账、回放无需推理。发布前复核依赖版本、模型再分发条件、字体素材来源及玩家本地数据清除入口。</p>
-<div class="aside gold"><b>停止发布条件</b>出现重复结算、越权控制、未确认的敌对行为、坏档不可恢复或低配机无法退出模型时，先禁止上线。保留能复现的存档和配置，不用改提示文案掩盖系统错误。</div></div>
-<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>22 / 23</b></div></article></section></main>
+<div class="aside gold"><b>停止发布条件</b>出现地图死区、重复结算、越权控制、未确认的敌对行为、坏档不可恢复或低配机无法退出模型时，先禁止上线。保留能复现的存档和配置，不用改提示文案掩盖系统错误。</div></div>
+<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>23 / 24</b></div></article></section></main>
 <footer id="sources">
 <article class="page " id="leaf-23">
 <div class="run"><span>FOGTIDE　/　项目参考</span><b>NOTES</b></div>
@@ -697,7 +718,7 @@ Delivered {order:17, rev:1, seq:1, actor:&quot;cen&quot;, to:&quot;home&quot;,
 <p><b>⑩</b><a href="https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/tree/main">Unsloth：2B GGUF 清单</a>　低配量化模型候选。</p></div>
 <div class="aside"><b>评审建议</b>先问一个问题：如果阿岑说“我能带两捆回来”，玩家会不会真的据此改变路线？如果不会，先调整夜长、返程和任务回执，再增加更多对话。</div>
 <p class="note">图 01 为本次创作的场景概念图，图 02 为路线示意，图 03 使用图 01 演示信息位置。所有玩法数值均为原型设计值，并非既有产品数据。</p></div>
-<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>23 / 23</b></div></article></footer></div>
+<div class="folio"><span>雾潮守灯人　/　设计评审稿 0.1</span><b>24 / 24</b></div></article></footer></div>
 <script>(()=>{
 'use strict';
 const $=s=>document.getElementById(s),bar=document.querySelector('aside'),menu=$('menu');
