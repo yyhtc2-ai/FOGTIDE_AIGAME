@@ -1,0 +1,311 @@
+import assert from 'node:assert/strict'
+import {C,P,HZ,DAY,calendar,origin,east,well,box,lamp,north,at,pos,dir,dist,dist2,keys,items,recipes,slots,type Input,type Human,type Position,type Item,type Size} from '../packages/contracts'
+import {newWorld,Session,human,stopJob} from '../packages/core/world'
+import {Land,Tile,generate} from '../packages/core/terrain'
+import {tick,advance,enqueue,legal} from '../packages/core/simulation'
+import {nameOf,valid,amount,weight,blank,cap,room,empty,stack,insert,equip,receive,unequip,fillBucket,transfer,consume,swapGear,woodRoom,lights,eat,invariant} from '../packages/core/items'
+import {beginCraft,craftCheck,finishWork,loadable,startHarvest,feed,playerUse,listTargets} from '../packages/core/work'
+import {damage,dayStart,advanceLights,die,deplete,advanceNeeds,updateAid,vitalDamage,beginAid,canReachPatient} from '../packages/core/life'
+import {beastHit,humanHit,beginDash,inAim,killBeast,strike,tickDash} from '../packages/core/combat'
+import {acceptScore,estimate,hear,say,maintain,completeContractWork} from '../packages/orders/ledger'
+import {parse} from '../packages/orders/parse'
+import {project} from '../packages/core/project'
+
+let ok=0,failed=0
+const start=performance.now()
+function test(name:string,fn:()=>unknown){
+  try{fn();console.log('PASS',name);ok++}
+  catch(e){console.error('FAIL',name,e);failed++}
+}
+const world=(size:Size='medium',tutorial=true)=>newWorld({size,seed:'FOG-01',tutorial},'a')
+const isolated=()=>{
+  const s=world()
+  s.w.beasts=[];s.w.fauna=[]
+  s.w.humans=s.w.humans.slice(0,3)
+  return s
+}
+const stepAt=(s:Session,t:number)=>{s.w.t=t;s.clock=calendar(t)}
+const to=(s:Session,t:number)=>{
+  assert(t>=s.t)
+  advance(s,t-s.t)
+  assert.equal(s.t,t)
+}
+const issue=(s:Session,a:Input)=>{assert(enqueue(s,s.acknowledged+1,a));tick(s)}
+const chat=(s:Session,text:string)=>issue(s,{k:'chat',text})
+const q6='阿岑，天黑前去北林砍6捆干柴，送回营地木箱。'
+const move4='阿岑，改成一共4捆。'
+const last=(s:Session)=>s.w.chat.at(-1)?.text
+const jump=(h:Position,p:Position)=>{h.x=p.x;h.z=p.z}
+test('AT-01/15 first-night routes, dry land and companion counts',()=>{
+  for(const size of keys(C.sizes)){
+    const s=world(size)
+    assert.equal(s.w.humans.length,C.sizes[size].npc+1)
+    assert.equal(s.w.humans.filter(a=>a.side==='camp').length,3)
+    assert.equal(s.land.pathLength(origin,s.land.highPath(origin,north)!),18)
+    assert.equal(s.land.pathLength(origin,s.land.path(origin,north,false)!),12)
+    assert.equal(s.land.direct(origin,north,true),false)
+    assert.equal(s.w.nodes.filter(n=>n.item==='lensShard').length,3)
+    assert(s.w.humans.every(invariant))
+    assert.equal(s.w.humans[1].pack.gear.mainHand!.id,'hatchet')
+  }
+})
+test('AT-03/18 #17 exact ticks, aliases, same-tick work before amendment, no duplicated items',()=>{
+  const s=world();const cen=s.w.humans[1]
+  chat(s,q6);assert.equal(s.w.orders[0]?.id,17,last(s))
+  assert.equal(enqueue(s,1,{k:'chat',text:q6}),false)
+  to(s,6241);assert(dist(cen,north)<1e-5);assert.equal(cen.action?.end,6340)
+  to(s,6440);assert.equal(cen.pack.dry,1)
+  jump(s.player,at(-.8,-10));chat(s,move4)
+  assert.equal(cen.pack.dry,2);assert.deepEqual(s.w.orders.map(o=>[o.id,o.rev,o.wanted,o.cargo]),[[17,2,4,2]])
+  to(s,6641);assert.equal(cen.pack.dry,4);assert.equal(s.w.orders[0].phase,'returning')
+  to(s,6881);assert.equal(cen.action?.end,6940)
+  const old=structuredClone(cen.action!)
+  to(s,6941);assert.equal(amount(s.camp.bag,'bundle'),4);assert.equal(cen.pack.dry,0)
+  assert.equal(s.w.diary.find(q=>q.type==='deliver')?.tick,6940)
+  completeContractWork(s,cen,old)
+  assert.equal(amount(s.camp.bag,'bundle'),4);assert.equal(s.w.fuel,0);assert.equal(s.w.receipts.length,1)
+  assert.equal(cen.pack.gear.mainHand!.uses,20)
+})
+test('AT-05/18 offscreen @ and all, delayed NPC reply, no catch-up',()=>{
+  const s=world();chat(s,q6)
+  to(s,6440)
+  const cen=s.w.humans[1];assert(!s.hears(cen))
+  chat(s,move4);chat(s,'@阿岑，取消备柴。');chat(s,'全体，立即回营。')
+  assert.equal(s.w.orders.find(o=>o.id===17)?.wanted,6)
+  to(s,7141)
+  assert.equal(s.w.diary.find(q=>q.type==='deliver')?.tick,7140)
+  assert.equal(amount(s.camp.bag,'bundle'),6);assert.equal(s.w.fuel,0)
+  chat(s,'阿岑，汇报进度。');jump(s.player,north);advance(s,5)
+  const count=s.w.chat.length;jump(s.player,origin);advance(s,10)
+  assert.equal(s.w.chat.length,count);assert.equal(s.w.chat.at(-1)?.kind,'self')
+  chat(s,'阿岑，汇报进度。');advance(s,3);assert.match(last(s)!,/6\/6/)
+})
+test('AT-04/19 score 70 vs 35 / 05:53 counter 2 -> 1 requires another agreement',()=>{
+  const s=isolated(),h=s.w.humans[1]
+  assert.equal(acceptScore(s,h,hear(s,q6)),70)
+  assert.equal(acceptScore(s,h,{...hear(s,q6),route:'low'},15),35)
+  stepAt(s,353*HZ);chat(s,q6)
+  assert.equal(s.w.offers[0]?.draft.n,2,last(s));assert.equal(s.w.locks.length,0)
+  to(s,354*HZ);chat(s,'阿岑，同意。')
+  assert.equal(s.w.offers[0]?.draft.n,1,last(s));assert.equal(s.w.orders.length,0)
+  chat(s,'阿岑，同意。');assert.equal(s.w.orders[0]?.wanted,1)
+  to(s,390*HZ);assert.equal(amount(s.camp.bag,'bundle'),1)
+})
+test('AT-03 cancel takes precedence over unloading; over-carried amendment does not erase wood',()=>{
+  const s=isolated(),cen=s.w.humans[1];chat(s,q6);to(s,7140)
+  chat(s,'阿岑，取消备柴。')
+  assert.equal(cen.pack.dry,6);assert.equal(amount(s.camp.bag,'bundle'),0)
+  const b=isolated();chat(b,q6);to(b,6440);jump(b.player,north);chat(b,'阿岑，改成一共1捆。')
+  to(b,6741);assert.equal(amount(b.camp.bag,'bundle'),1);assert.equal(b.w.humans[1].pack.dry,1)
+})
+test('AT-02 takeover uses original key; no uncommitted harvest, no duplicate axe wear',()=>{
+  for(const after of [false,true]){
+    const s=isolated(),h=s.player,n=s.nodes.get('brush-north')!
+    jump(h,n);assert.equal(equip(h,0),'');assert.equal(startHarvest(s,h,n),'');s.w.auto=true
+    to(s,h.action!.end+(after?1:0));const x=h.x
+    issue(s,{k:'move',x:1,z:0,sprint:false})
+    assert(!s.w.auto&&h.x>x);assert.equal(h.pack.dry,after?1:0);assert.equal(h.pack.gear.mainHand?.uses,after?23:24)
+  }
+})
+test('AT-05/13 view projection exposes no companion packs or trust',()=>{
+  const s=world(),f=project(s)
+  assert.deepEqual(f.visible,['阿岑','禾青'])
+  assert(!f.actors.some(a=>'trust'in a||'pack'in a||'memories'in a))
+  assert(!legal({k:'move',x:1,z:1,sprint:false,actor:'cen'}))
+  assert(!legal({k:'move',x:NaN,z:1,sprint:false}))
+  assert(!legal({k:'use',key:'camp',verb:'withdraw',idx:-8}))
+  assert(!legal({k:'use',key:'camp',verb:'god'}))
+})
+test('AT-07/20 whole logs 141→140; 4,5 around dawn',()=>{
+  const s=isolated();s.player.pack.dry=1;s.w.fuel=141*HZ
+  assert(feed(s,s.player,'self',1));assert.equal(s.player.pack.dry,1)
+  advance(s,20);assert.equal(feed(s,s.player,'self',1),'');assert.equal(s.player.pack.dry,0);assert.equal(s.w.fuel,3200)
+  for(const n of [4,5]){
+    const b=isolated();stepAt(b,390*HZ);b.player.pack.dry=n;assert.equal(feed(b,b.player,'self',n),'')
+    to(b,DAY);assert.equal(b.w.fuel,Math.max(0,n*400-90*HZ));assert.equal(b.w.goodNights,n===5?1:0)
+  }
+})
+test('AT-13/14/21 atomic hammer swap, bucket and hands',()=>{
+  for(const base of ['keeper','he','shao'] as const){
+    const h=human('u',base,origin,'camp',0);h.fitness=80
+    h.pack.gear.mainHand=stack('hatchet',1,'axe',0);h.pack.gear.offHand=stack('tinder',1,'fire',0)
+    h.pack.bag[0]=stack('hammer',1,'hammer',0)
+    for(let i=1;i<10;i++)h.pack.bag[i]=stack('rush',1,'rush'+i,0)
+    const old=structuredClone(h.pack)
+    assert(equip(h,0));assert.deepEqual(h.pack,old)
+    h.pack.bag[3]=null;assert.equal(equip(h,0),'')
+    assert.equal(h.pack.bag[0]?.id,'hatchet');assert.equal(h.pack.bag.at(3)?.id,'tinder')
+    assert.equal(h.pack.gear.mainHand?.id,'hammer');assert.equal(h.pack.gear.offHand,null);assert(invariant(h))
+    assert(equip(h,3));h.pack.bag[2]=stack('bucket',1,'water',0)
+    assert.equal(equip(h,2),'');const g=weight(h.pack)
+    assert.equal(fillBucket(h),'');assert.equal(weight(h.pack),g+1000)
+    const before=structuredClone(h.pack);assert(equip(h,0));assert.deepEqual(h.pack,before)
+    h.pack.gear.mainHand!.water=false;assert.equal(equip(h,0),'')
+    h.pack.bag=empty(10)
+    assert.equal(receive(h,h.pack,stack('bundle',6,'wood',0)),'');assert.equal(weight(h.pack),15000)
+    assert.equal(woodRoom(h),0);assert.equal(cap(h),18000);assert(unequip(h,'back'))
+    assert(receive(h,h.pack,stack('bundle',1,'wood',0)));assert(invariant(h))
+  }
+})
+test('AT-21 carry to chest by actual stack; empty second request and stale version fail',()=>{
+  const s=isolated(),h=s.player;h.pack.dry=2;jump(h,origin)
+  const a:Input={k:'use',verb:'stow',key:'camp',idx:10,n:2,rev:0,selfRev:0}
+  assert.equal(playerUse(s,a),'');assert(playerUse(s,a));assert.equal(amount(s.camp.bag,'bundle'),2)
+  assert.equal(transfer(h,s.camp,'box',0,2,'split'),'')
+  assert(transfer(h,s.camp,'box',0,1,'split2'));assert.equal(h.pack.dry,2)
+})
+test('AT-09 16 canonical intent samples',()=>{
+  const bad=[]
+  for(const k of keys(C.intents)){
+    const d=parse(C.intents[k].sample)
+    if(k!==d.intent||d.ambiguous)bad.push([k,d])
+  }
+  assert.deepEqual(bad,[])
+})
+
+
+test('AT-06/24 strict rescue deadline; no second bandage charge, no secret reset',()=>{
+  for(const ago of [839,840]){
+    const s=isolated(),p=s.player,h=s.w.humans[2]
+    jump(h,at(p.x+1.5,p.z));damage(s,p,100,'试验')
+    stepAt(s,p.down!+ago)
+    const before=amount(h.pack.bag,'bandage')
+    const reason=beginAid(s,h,p)
+    assert.equal(!!reason,ago===840)
+    advance(s,62)
+    assert.equal(p.hp,ago===839?30:0);assert.equal(p.dead,ago===840)
+    assert.equal(amount(h.pack.bag,'bandage'),before-(ago===839?1:0))
+    assert.equal(s.w.diedAt!==null,ago===840)
+    const n=s.w.ground.length
+    if(p.dead){die(s,p);assert.equal(s.w.ground.length,n)}
+  }
+})
+test('AT-06 interrupted helper and the last life-saving item',()=>{
+  const s=isolated(),p=s.player,h=s.w.humans[1];jump(h,at(p.x+1,p.z));damage(s,h,100,'试验')
+  h.down=s.t;const n=amount(p.pack.bag,'bandage')
+  assert.equal(playerUse(s,{k:'use',key:h.id,verb:'rescue'}),'')
+  assert.equal(p.action,null)
+  const code=s.w.offers[0].code!
+  say(s,hear(s,'确认 '+code))
+  assert.equal(playerUse(s,{k:'use',key:h.id,verb:'rescue'}),'')
+  assert(p.action);advance(s,20);issue(s,{k:'hold',value:false});assert(!p.action)
+  assert.equal(amount(p.pack.bag,'bandage'),n)
+  const hp=world().player;hp.hp=50
+  assert.equal(canReachPatient(s,p,h,7.5),true)
+  stepAt(s,h.down!+38*HZ)
+  assert.equal(canReachPatient(s,p,h,7.5),false)
+})
+test('AT-16/23 hog boundary on tick 24, trail width and replay',()=>{
+  for(const when of [22,23]){
+    const s=world(),h=s.player,b=s.w.beasts.find(q=>q.kind==='mossBoar')!
+    jump(h,origin);b.active=true;b.wind={p:at(-2,0),d:at(1,0),at:s.t+24,range:4.8,width:1.2,shape:'直道',angle:0}
+    assert(inAim(b.wind,at(1,.6)));assert(!inAim(b.wind,at(1,.60001)))
+    stepAt(s,s.t+when);assert(beginDash(s,h,at(0,1)))
+    while(s.t<b.wind.at){tickDash(s,h);stepAt(s,s.t+1)}
+    beastHit(s,b);beastHit(s,b)
+    assert.equal(h.hp,when===22?100:82);assert.equal(h.stamina,82)
+  }
+})
+test('AT-16 crab requires 4 spear contacts; each death has one physical drop',()=>{
+  const s=world(),h=s.player;const b=s.w.beasts.find(q=>q.kind==='saltCrab')!
+  assert(swapGear(h,'spear'));jump(h,origin);jump(b,at(1.8,0));b.active=true
+  for(let i=0;i<4;i++){
+    stepAt(s,6000+i*14)
+    assert.equal(strike(s,h,at(1,0)),'')
+    const j=h.action!
+    stepAt(s,j.end)
+    assert(humanHit(s,h,j));assert(!humanHit(s,h,j))
+    assert.equal(b.hp,Math.max(0,60-18*(i+1)))
+  }
+  assert.equal(s.t,6047);assert.equal(h.pack.gear.mainHand?.uses,26)
+  killBeast(s,b,h);assert.equal(s.w.ground.filter(q=>q.stack.id==='crabShell').length,1)
+})
+test('AT-16 staged resource recovery, tool wear and cooking expiry',()=>{
+  const s=isolated(),h=s.player
+  const herbs=s.w.nodes.find(n=>n.item==='tideleaf')!,ore=s.w.nodes.find(n=>n.item==='ironSand')!
+  const init=ore.count
+  deplete(s,herbs);deplete(s,ore)
+  stepAt(s,DAY);dayStart(s);assert.equal(herbs.count,0);assert.equal(ore.count,init-1)
+  stepAt(s,DAY*2);dayStart(s);assert.equal(herbs.count,1);assert.equal(ore.count,init-1)
+  stepAt(s,DAY*3);dayStart(s);assert.equal(ore.count,init)
+  h.pack.bag=empty(10)
+  insert(h.pack.bag,s.make('tideleaf',2));insert(h.pack.bag,s.make('clam'))
+  s.w.structures.push({...pos(h),key:'pot',kind:'pot'})
+  s.w.fuel=50
+  assert.equal(beginCraft(s,h,'soup'),'')
+  advance(s,121);assert.equal(amount(h.pack.bag,'clam'),1);assert.equal(amount(h.pack.bag,'soup'),0)
+  s.w.fuel=350
+  assert.equal(beginCraft(s,h,'soup'),'');advance(s,121)
+  assert.equal(amount(h.pack.bag,'soup'),2);assert.equal(amount(h.pack.bag,'tideleaf'),0)
+  const it=h.pack.bag.findIndex(q=>q?.id==='soup')
+  assert.equal(eat(h,it,s.t),'')
+  assert(eat(h,it,s.t+DAY))
+})
+test('AT-17/25 28th and 56th dawn continue, only player death is terminal',()=>{
+  for(const day of [28,56]){
+    for(const down of [true,false]){
+      const s=isolated();stepAt(s,day*DAY-1)
+      s.w.structures.filter(a=>a.kind==='beacon').forEach(a=>a.fixed=true)
+      s.w.fuel=1;s.w.lanternStreak=true
+      if(down)damage(s,s.player,100,'试验')
+      die(s,s.w.humans[1]);assert.equal(s.w.diedAt,null)
+      tick(s);assert.equal(s.clock.day,day+1);assert.equal(s.clock.seq,1);assert.equal(s.w.signal,down?0:day)
+      assert(!s.player.dead);assert(s.w.humans[1].dead)
+      const a=s.t;advance(s,5);assert.equal(s.t,a+5)
+    }
+  }
+})
+test('AT-08 exact trust and loyalty gates, one-use approval for recruitment',()=>{
+  for(const trust of [59,60])for(const loyal of [35,36]){
+    const s=world(),h=s.byId.get('lu')!
+    jump(h,at(s.player.x+1,s.player.z));h.trust=trust;h.loyalty=loyal
+    s.w.structures.push({key:'bed',kind:'bed',...at(3,-2)})
+    chat(s,'陆栖，加入我们吧。')
+    const accept=trust===60&&loyal===35
+    assert.equal(s.w.offers.length,accept?1:0,last(s))
+    if(accept){
+      const phrase='确认 '+s.w.offers[0].code
+      chat(s,phrase);chat(s,phrase)
+      assert.equal(h.side,'camp');assert.equal(s.w.structures.filter(q=>q.owner==='lu').length,1)
+      assert.equal(s.w.diary.filter(r=>r.type==='recruit').length,1)
+    }
+  }
+})
+test('AT-08 barter with physical stock; stale offer cancelled on bag revision',()=>{
+  for(const stale of [false,true]){
+    const s=world(),h=s.byId.get('yan')!,p=s.player
+    jump(h,at(p.x+.2,p.z+.2));insert(p.pack.bag,s.make('soup',2))
+    chat(s,C.intents.barter.sample)
+    assert.equal(s.w.offers.length,1,last(s))
+    const code=s.w.offers[0].code
+    if(stale)p.pack.rev++
+    chat(s,'确认 '+code);chat(s,'确认 '+code)
+    assert.equal(amount(p.pack.bag,'soup'),stale?2:0);assert.equal(amount(p.pack.bag,'copper'),stale?0:1)
+    assert.equal(amount(h.pack.bag,'copper'),stale?3:2)
+  }
+})
+test('AT-22 closed ledger 28 nights food and wood budget, not a survival claim',()=>{
+  let total=0,batches=0,wood=0,overflow=0
+  const pools=[80,80,80]
+  for(let day=1;day<=28;day++){
+    const c=calendar((day-1)*DAY)
+    wood+=Math.ceil(c.season.night/P.fuelSec)
+    let last=0
+    const drain=(sec:number,extra=0)=>{
+      for(let i=0;i<3;i++){const v=(sec-last)*P.ration/P.daySec+extra;pools[i]=Math.max(0,pools[i]-v);total+=v}
+      last=sec
+    }
+    drain(c.night/HZ,2*P.workCost)
+    for(let i=0;i<3;i++){
+      drain(c.night/HZ+(i+1)*C.recipes.soup.seconds);batches++
+      for(let bowl=0;bowl<2;bowl++){
+        const x=pools.indexOf(Math.min(...pools))
+        overflow+=Math.max(0,pools[x]+P.soupGain-100);pools[x]=Math.min(100,pools[x]+P.soupGain)
+      }
+    }
+    drain(P.daySec)
+  }
+  assert.deepEqual([total,batches,wood,Math.round(overflow)],[4116,84,154,902])
+})
+console.log('SUITE',ok,'passed,',failed,'failed in',Math.round(performance.now()-start),'ms')
+if(failed)process.exitCode=1

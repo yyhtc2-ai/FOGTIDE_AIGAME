@@ -1,0 +1,37 @@
+{
+  "name": "fogtide",
+  "version": "0.6.0",
+  "description": "雾潮守灯人 · Keepers of the Light — offline paper coast survival",
+  "productName": "FOGTIDE",
+  "author": "FOGTIDE",
+  "license": "UNLICENSED",
+  "private": true,
+  "type": "module",
+  "main": "build/runtime/main.cjs",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "content": "python tools/import_content.py",
+    "build": "node tools/build.mjs",
+    "check": "tsc --noEmit",
+    "test": "node tools/run-tests.mjs",
+    "test:maps": "node tools/run-tests.mjs --maps",
+    "start": "npm run build && electron .",
+    "preview": "npm run build && node tools/preview.mjs",
+    "package": "npm run check && npm run build && node tools/package.mjs",
+    "test:desktop": "node tools/desktop-test.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "@types/node": "24.10.1",
+    "@types/three": "0.188.0",
+    "electron": "45.8.3",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.4",
+    "playwright": "1.66.1",
+    "png-to-ico": "3.0.2",
+    "three": "0.188.0",
+    "typescript": "5.9.3"
+  }
+}

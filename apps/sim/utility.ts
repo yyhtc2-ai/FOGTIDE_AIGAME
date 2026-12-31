@@ -1,0 +1,15 @@
+import {disk} from '../desktop/storage'
+import {Runtime} from './runtime'
+const port=process.parentPort
+if(!port||!process.argv[2])throw Error('Missing desktop host')
+const sim=new Runtime(disk(process.argv[2]),packet=>port.postMessage(packet))
+port.on('message',({data})=>{
+  if(data?.k==='quit'){
+    if(sim.close())port.postMessage({event:'closed'})
+    else port.postMessage({event:'blocked'})
+    return
+  }
+  sim.handle(data)
+})
+setInterval(()=>sim.pump(),8)
+port.postMessage({event:'listening'})

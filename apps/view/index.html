@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; worker-src 'self'; media-src 'self'; connect-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>雾潮守灯人 · FOGTIDE</title>
+  <link rel="icon" href="art/icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!--atlas-->
+  <main id="window">
+    <div id="coast" aria-label="盐脊海岸"></div>
+    <div id="hud"></div>
+    <div id="title">
+      <div id="panorama"><i id="ember"></i><i id="glint"></i><div id="cinders"></div></div>
+      <div id="wash"></div>
+      <section id="harbour" aria-label="雾潮守灯人"></section>
+      <div class="edition">FOGTIDE　/　v%VERSION%</div>
+    </div>
+    <section id="chat" hidden></section>
+    <section id="board" hidden></section>
+    <section id="emergency" hidden></section>
+    <aside id="notice" role="status" aria-live="polite" hidden></aside>
+    <aside id="wait" role="status">
+      <div class="watch"><i></i><b></b></div>
+      <p id="loading">正在展开海图…</p>
+    </aside>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>

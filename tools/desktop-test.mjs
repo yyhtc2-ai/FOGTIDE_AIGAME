@@ -1,0 +1,95 @@
+import {openGame,opt,flag} from './play.mjs'
+import {readdir,readFile} from 'node:fs/promises'
+import path from 'node:path'
+import assert from 'node:assert/strict'
+const game=await openGame()
+const {page,web,profile,shot,pauseBriefly:pause,check,resize,title,click,key,text,wait,close,verify}=game
+const picture=async name=>{await check(name);await shot(name)}
+let done=false
+try{
+ await picture('01-title')
+ await click('new')
+ await click('size:large')
+ await click('size:small')
+ await click('size:medium')
+ await picture('02-map')
+ await click('embark')
+ await wait('.goal')
+ await picture('03-landing')
+ console.log(await text())
+ await key('Enter');await wait('#say')
+ await page.locator('#say').evaluate(e=>{
+   e.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}))
+   for(const [key,code] of [['t','KeyT'],['w','KeyW'],['Enter','Enter']]){
+     e.dispatchEvent(new KeyboardEvent('keydown',{key,code,isComposing:true,keyCode:229,bubbles:true}))
+   }
+   e.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true}))
+ })
+ assert.ok(await page.locator('#say').isVisible())
+ await click('write:阿岑，天黑前去北林砍5捆干柴，送回营地木箱。')
+ await picture('04-draft')
+ await key('Enter')
+ await wait('#messages .npc')
+ console.log('Conversation',await text())
+ await picture('05-order')
+ await key('Escape')
+ await key('Tab');await wait('#fitting')
+ await picture('06-gear')
+ await click('item:equip')
+ await page.locator('[data-act="gear:mainHand"]').filter({hasText:'片石斧'}).waitFor()
+ await click('bag:3');await click('item:equip')
+ await page.locator('[data-act="gear:offHand"]').filter({hasText:'引火束'}).waitFor()
+ await click('bag:1')
+ await picture('07-new-gear')
+ await key('Tab');await wait('.goal')
+ await picture('08-equipped')
+ await key('b');await wait('#recipes')
+ await click('recipe:soup')
+ await picture('09-crafting')
+ await key('m');await wait('#chart')
+ await click('pin:north');await picture('10-chart')
+ await click('overview');await picture('11-fullmap')
+ await key('Escape');await key('e')
+ await wait('.lamp.panel')
+ await picture('12-lamp')
+ await key('Escape')
+ await key('F1');await wait('#chapter')
+ await picture('13-guide')
+ await click('page:2')
+ await picture('14-manual')
+ await key('Escape');await key('Escape')
+ await wait('.pause.panel');await picture('15-pause')
+ await click('settings');await picture('16-settings')
+ await click('opt:large');await click('opt:mute');await click('opt:reduced')
+ await picture('17-override')
+ await key('Escape');await key('Escape')
+ await wait('.goal')
+ await key('t')
+ await page.getByText('移动即可接管',{exact:true}).first().waitFor()
+ await page.keyboard.down('d')
+ await pause(500)
+ await page.keyboard.up('d')
+ await wait('.controller')
+ assert.ok((await page.locator('.controller').innerText()).includes('手动'))
+ await key('Escape');await click('save')
+ await page.locator('#notice').filter({hasText:'已保存'}).waitFor()
+ await click('menu');await title();await wait('[data-act=resume]')
+ await picture('18-continue')
+ await click('resume');await wait('.goal')
+ await key('Tab');await wait('#fitting')
+ await page.locator('[data-act="gear:mainHand"]').filter({hasText:'片石斧'}).waitFor()
+ await picture('19-restored')
+ await key('Escape');await key('Escape')
+ await click('menu');await title()
+ verify()
+ done=true
+ console.log('PASS full real input flow from menu through chat / paper doll / chart / movement / save / reload.')
+} catch(e){
+ console.log('AT FAILURE',await text());await shot('last');throw e
+} finally{
+ await close(done)
+}
+if(!web&&done){
+ const base=path.join(profile,'Voyages')
+ console.log('save root:',await readdir(base))
+}

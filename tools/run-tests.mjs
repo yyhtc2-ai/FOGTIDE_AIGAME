@@ -1,0 +1,7 @@
+import {build} from 'esbuild'
+import {spawnSync} from 'node:child_process'
+const test=process.argv.includes('--maps')?'maps':process.argv.includes('--soak')?'soak':process.argv.includes('--speech')?'speech':'rules'
+const bundle='build/tests/'+test+'.cjs'
+await build({entryPoints:['tests/'+test+'.ts'],bundle:true,platform:'node',target:'node22',outfile:bundle,sourcemap:'inline'})
+const p=spawnSync(process.execPath,['--enable-source-maps',bundle],{stdio:'inherit'})
+process.exitCode=p.status??1

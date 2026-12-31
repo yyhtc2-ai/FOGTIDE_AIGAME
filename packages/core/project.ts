@@ -1,0 +1,93 @@
+import {C,P,HZ,DAY,VIEW_HEIGHT,SCALE_Z,at,pos,keys,dist2,dist,clamp,slots,recipes,mmss,lamp,rope,well,origin,
+ type Human,type Frame,type PublicActor,type CraftInfo,type Item,type Slot,type Job,type Target} from '../contracts'
+import {standing,Session} from './world'
+import {craftCheck,listTargets} from './work'
+import {amount,countWood,lights} from './items'
+
+export function actor(s:Session,h:Human):PublicActor{
+  const p=h.pack,j=h.action,down=h.down!==null
+  const gear:Partial<Record<Slot,Item>>={}
+  for(const k of slots)if(p.gear[k])gear[k]=p.gear[k]!.id
+  const state:PublicActor={
+    id:h.id,name:h.name,role:h.duty||h.role,base:h.base,side:h.side,...pos(h),down,hostile:h.fightUntil>s.t&&!h.surrendered,
+    moving:h.moving,running:h.running,facing:pos(h.facing),hit:h.hit,gear,...lights(p),carries:countWood(p),wet:p.wet>0,
+    full:!!p.gear.mainHand?.water,surrendered:h.surrendered,
+    pose:down?'down':h.dashLeft?'dash':h.moving?'walk':j?.kind??'idle',
+    progress:j?clamp((s.t-j.start)/(j.end-j.start),0,1):0
+  }
+  if(j?.kind==='strike'&&j.aim)state.attack=j.aim
+  if(down)state.rescueLeft=Math.max(0,P.down*HZ+h.down!-s.t)
+  if(h.hit>s.t-40&&h.side==='east')state.hpPct=h.hp
+  return state
+}
+const nByState=(s:Session,h:Human)=>{
+  const a=[]
+  if(h.hp<=P.retreat&&standing(h))a.push('重伤')
+  if(h.food<20)a.push(h.food<=0?'饥饿失血':'饥饿')
+  if(h.hot)a.push('暴晒')
+  if(h.wet)a.push('淋湿')
+  if(h.cold>=35)a.push('寒意 '+Math.floor(h.cold))
+  if(h.mist>=35)a.push('迷向 '+Math.floor(h.mist))
+  if(h.rootedUntil>s.t)a.push('缠足')
+  return a
+}
+export function guidance(s:Session,stock:number|null){
+  const h=s.player,c=s.clock,w=s.w
+  if(h.dead)return '这次旅程到此为止。'
+  if(h.down!==null)return h.rescue?'有人正在施救。':'按 Enter 求救，只有同屏伙伴能听见。'
+  if(h.food<20)return '饱食不足，按 Tab 先吃潮菜或羹。'
+  if(h.mist>=60)return '迷向严重。点火把或退回营地。'
+  if(h.cold>=80)return '快回风箱灯旁取暖。'
+  const min=Math.ceil(c.season.night/P.fuelSec)
+  if(c.dark){
+    const short=Math.ceil(Math.max(0,DAY-c.local-w.fuel)/(HZ*P.fuelSec))
+    if(!short)return '余火足够到天明。趁灯亮，做点吃的。'
+    return !w.fuel?'风箱灯未燃 · 近灯按 E 添柴':'守到天明还需要 '+short+' 捆干柴。'
+  }
+  if(w.tutorial&&c.day===1){
+    if(!s.w.tutorialDone.includes('order')&&!s.w.tutorialDone.includes('wood')&&!h.pack.dry)return '按 Enter 请阿岑备柴，或装备斧去北林。'
+    if(h.pack.dry)return '把干柴放进营箱，或在灯旁直接添柴。'
+    if(!s.w.tutorialDone.includes('wood'))return '西侧是高路。跟近阿岑，才能改令。'
+  }
+  if(stock!==null&&stock>=min&&!w.fuel){
+    const earliest=mmss((DAY-min*P.fuelSec*HZ)/HZ)
+    return c.local>=DAY-min*P.fuelSec*HZ?'现在靠近风箱灯，按 E 添柴。':'柴已够。'+earliest+' 后在灯旁按 E 添柴。'
+  }
+  if(w.outpost.guest&&!w.outpost.guestSafe)return '去风井送一卷苔布。给自己另留一卷。'
+  if(c.day>1&&c.phase==='白昼')return w.signal?'远航信号已发。今天仍要照顾营地。':'探访盐洞，收集镜片，修复三座副灯。'
+  return '今晚至少 '+min+' 捆 · '+(stock===null?'回营查箱':'营箱 '+stock+' 捆')
+}
+const cache=new WeakMap<Session,{key:string;list:CraftInfo[]}>()
+export function craftList(s:Session){
+  const h=s.player
+  const key=[Math.round(s.t/5),h.x,h.z,h.facing.x,h.facing.z,h.pack.rev,s.camp.rev,s.w.structures.length,s.w.fuel>0,s.w.locks.length].join(':')
+  const memo=cache.get(s)
+  if(memo?.key===key)return memo.list
+  const list=recipes.map(id=>craftCheck(s,h,id,s.t+C.recipes[id].seconds*HZ).info)
+  cache.set(s,{key,list})
+  return list
+}
+export function project(s:Session):Frame{
+  const w=s.w,h=s.player
+  const nearby=(p:{x:number;z:number})=>Math.abs(p.x-h.x)<VIEW_HEIGHT*s.ratio/2+4&&Math.abs(p.z-h.z)<VIEW_HEIGHT/SCALE_Z/2+5
+  const targets=listTargets(s)
+  if(w.outpost.guest&&!w.outpost.guestSafe&&s.near(h,well))targets.unshift({...well,key:'guest',type:'rescue',title:'等待救治的伤者',
+    sub:'给砚九的妹妹一卷苔布',verb:'aid',label:'送药给伤者',score:-1,allowed:true})
+  const stock=s.revealed(s.camp)?amount(s.camp.bag,'bundle'):null
+  const actors=w.humans.filter(q=>q===h||!q.dead&&s.revealed(q)).map(q=>actor(s,q))
+  const frame:Frame={
+    t:w.t,session:s.ticket,seq:s.acknowledged,paused:s.paused,auto:w.auto,policy:w.strategy,me:h,actors,
+    threats:w.beasts.filter(b=>b.active&&s.revealed(b)&&!(b.kind==='lampMoth'&&!s.clock.dark)),
+    fauna:w.fauna.filter(a=>s.revealed(a)),resources:w.nodes.filter(nearby),
+    boxes:w.crates.filter(b=>b.faction==='camp'&&s.near(h,b)),stations:w.structures.filter(nearby),
+    drops:w.ground.filter(a=>s.revealed(a)),bait:w.bait.filter(a=>s.revealed(a)),
+    visible:actors.filter(q=>q.id!==h.id&&!q.down).map(q=>q.name),
+    targets,craft:craftList(s),chat:w.chat,known:w.known,explored:w.explored,fuel:w.fuel,chestWood:stock,night:w.lastNight,
+    nights:w.goodNights,diedAt:w.diedAt,signal:w.signal,beacons:w.structures.filter(a=>a.kind==='beacon'&&a.fixed).length,
+    ropeHits:w.ropeHits,notices:nByState(s,h),tutorial:w.tutorial,tutorialDone:w.tutorialDone,
+    historyCount:w.chat.filter(a=>a.kind==='npc').length,guide:guidance(s,stock),alarm:s.alarm
+  }
+  if(s.near(h,lamp)&&stock!==null)frame.hopper={free:s.available('camp:bundle',h.id,stock),rev:s.camp.rev}
+  if(s.opened){frame.opened=s.opened;s.opened=undefined}
+  return frame
+}
