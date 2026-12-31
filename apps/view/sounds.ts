@@ -104,6 +104,7 @@ export class Soundscape{
     if(h.pack.rev!==old.me.pack.rev){this.grain(907,.22,.31,1.8);this.grain(260,.24,.18,2.7,.11)}
     if(!old.fuel&&f.fuel){this.grain(370,.37,.98,1.5,0,true,890);this.grain(2200,.14,.57,1.8,.13,true)}
     if(f.fuel&&dist(h,lamp)<6&&Math.random()<.16)this.grain(1540+Math.random()*850,.049,.115,1.3)
+    if(f.stations.some(q=>q.kind==='chime'&&q.ringUntil&&q.ringUntil>f.t&&(old.stations.find(p=>p.key===q.key)?.ringUntil??0)<q.ringUntil))this.grain(2350,.29,.48,19)
     for(const b of f.threats){
       const prev=old.threats.find(q=>q.key===b.key)
       if(!prev)continue

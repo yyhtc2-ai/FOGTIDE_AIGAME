@@ -76,11 +76,11 @@ export type Pack = {
 export type Box = { id:string; name:string; rev:number; bag:Cell[]; faction:Faction } & Position
 export type Deposit = Position & { key:string; item:Item; count:number; cap:number; next:number; name:string; place?:string; planted?:boolean }
 export type StationType = 'pot'|'bench'|'rack'|'chime'|'bed'|'bridge'|'beacon'|'tent'|'pillar'|'shelter'
-export type Station = Position & { key:string; kind:StationType; fixed?:boolean; dry?:number[]; owner?:string }
+export type Station = Position & { key:string; kind:StationType; fixed?:boolean; dry?:number[]; owner?:string; ringUntil?:number }
 export type Mark = Position & {id:string; name:string; kind:'camp'|'forest'|'well'|'salt'|'light'|'village'|'cove'|'hill'|'beach'|'gate'|'grove' }
 export type Drop = Position & {key:string; stack:Stack}
 export type Lease = {id:string; owner:string; order:number; n:number; until:number; renewed:number; changed:number }
-export type Aim = { at:number; p:Position; d:Vec; range:number; angle:number; width:number; shape:'扇形'|'直道'|'圆形' }
+export type Aim = { outline?:Position[]; tied?:boolean; duration?:number; at:number; p:Position; d:Vec; range:number; angle:number; width:number; shape:'扇形'|'直道'|'圆形' }
 export type Job = {
   kind:'harvest'|'craft'|'unload'|'rescue'|'repair'|'carry'|'strike'
   start:number; end:number; p:Position; target:string; before:number
@@ -104,6 +104,9 @@ export type Beast = Position & {
 }
 export type Fauna = Position & {key:string; home:Position; facing:Vec; moving:boolean; flee:number; nextDrop:number}
 export type Speech = {no:number; speaker:string; name:string; tick:number; text:string; kind:'self'|'npc'|'info'|'alert'|'good'}
+export type Language='2B'|'4B'
+export type LanguageStatus='unavailable'|'starting'|'ready'
+export type LanguageInfo={name:Language;status:LanguageStatus;busy?:boolean;draft?:string}
 export type Draft = {
   intent:Intent; who:string; n:number; item?:Item; goal?:string; route?:'safe'|'low'; deadline?:'dusk'|'dawn'
   code?:string; raw:string; ambiguous?:string; offer?:Item; offerN?:number
@@ -133,7 +136,7 @@ export type Verb = typeof gearVerbs[number]
 export type Input =
  | {k:'move'; x:number; z:number; sprint:boolean}
  | {k:'chat'; text:string}
- | {k:'attack'; x:number; z:number; confirm?:boolean}
+ | {k:'attack'; x:number; z:number; confirm?:string}
  | {k:'dash'} | {k:'stop'} | {k:'cancel'} | {k:'hold'; value:boolean}
  | {k:'control'; policy?:Policy; enabled?:boolean}
  | {k:'use'; key:string; verb:Verb; idx?:number; slot?:Slot; n?:number; rev?:number; selfRev?:number; uid?:string; to?:number; source?:'box'|'self'}
@@ -157,10 +160,11 @@ export type Frame = {
   t:number; session:string; seq:number; paused:boolean; auto:boolean; policy:Policy; me:Human; actors:PublicActor[]
   threats:Beast[]; fauna:Fauna[]; resources:Deposit[]; boxes:Box[]; stations:Station[]; drops:Drop[]; bait:World['bait']; visible:string[]
   targets:Target[]; craft:CraftInfo[]; chat:Speech[]; known:string[]; explored:number[]; fuel:number; chestWood:number|null;hopper?:{free:number;rev:number}
-  night:string; nights:number; diedAt:number|null; signal:number; beacons:number; ropeHits:number; notices:string[]
-  tutorial:boolean; tutorialDone:string[]; historyCount:number; guide:string; opened?:string; saved?:string; alarm?:number; stats?:{wood:number;food:number}
+  night:string; nights:number; diedAt:number|null; signal:number; beacons:number; relit:string[]; ropeHits:number; notices:string[]
+  tutorial:boolean; tutorialDone:string[]; historyCount:number; guide:string; assistant?:LanguageInfo; opened?:string; saved?:string; alarm?:number; stats?:{wood:number;food:number}
 }
 export type Packet =
+ | {event:'language'; info:LanguageInfo}
  | {event:'welcome'; save:SaveMeta; earlier?:SaveMeta[]}
  | {event:'start'; region:Region; frame:Frame}
  | {event:'frame'; frame:Frame}

@@ -5,9 +5,10 @@ import {Land,Tile,generate} from '../packages/core/terrain'
 import {tick,advance,enqueue,legal} from '../packages/core/simulation'
 import {nameOf,valid,amount,weight,blank,cap,room,empty,stack,insert,equip,receive,unequip,fillBucket,transfer,consume,swapGear,woodRoom,lights,eat,invariant} from '../packages/core/items'
 import {beginCraft,craftCheck,finishWork,loadable,startHarvest,feed,playerUse,listTargets} from '../packages/core/work'
-import {damage,dayStart,advanceLights,die,deplete,advanceNeeds,updateAid,vitalDamage,beginAid,canReachPatient} from '../packages/core/life'
-import {beastHit,humanHit,beginDash,inAim,killBeast,strike,tickDash} from '../packages/core/combat'
+import {damage,dayStart,beginHazards,advanceLights,die,deplete,advanceNeeds,updateAid,vitalDamage,beginAid,canReachPatient} from '../packages/core/life'
+import {beastThink,beastHit,humanHit,beginDash,inAim,killBeast,strike,tickDash} from '../packages/core/combat'
 import {acceptScore,estimate,hear,say,maintain,completeContractWork} from '../packages/orders/ledger'
+import {footprint} from '../packages/core/footprint'
 import {parse} from '../packages/orders/parse'
 import {project} from '../packages/core/project'
 
@@ -404,6 +405,110 @@ test('AT-06/17 companion expiry across midnight does not skip to the next signal
   damage(s,h,100,'fixture');const due=h.down!+900
   to(s,DAY+2);assert.equal(h.down,DAY-28);assert(!h.dead)
   to(s,due+1);assert(h.dead);assert.equal(s.w.diedAt,null)
+})
+test('AT-02 cancel an automatic thrust before contact but never undo a hit or skip recovery',()=>{
+  for(const offset of [-1,0,1]){
+    const s=world(),h=s.player,b=s.w.beasts.find(b=>b.kind==='saltCrab')!
+    b.active=true;jump(h,origin);jump(b,at(1.8,0))
+    assert(swapGear(h,'spear'));assert.equal(strike(s,h,at(1,0)),'')
+    s.w.auto=true
+    to(s,h.action!.end+offset)
+    const x=h.x
+    issue(s,{k:'move',x:-1,z:0,sprint:false})
+    assert.equal(s.w.auto,false);assert.equal(h.action,null)
+    assert.equal(b.hp,offset===1?42:60)
+    assert.equal(h.pack.gear.mainHand?.uses,offset===1?29:30)
+    assert.equal(h.stamina,92)
+    if(offset===1){
+      assert(h.recovery>s.t);assert.equal(h.x,x)
+      assert(!beginDash(s,h,at(-1,0)))
+    }else assert(h.x<x)
+  }
+})
+test('AT-16 V11 lure mid-windup removes the wedge and resets the bite streak',()=>{
+  for(const lure of [true,false]){
+    const s=world(),b=s.w.beasts[0]
+    stepAt(s,398*HZ)
+    jump(s.player,at(5,1));jump(b,at(8,1));b.wind=null;b.target='rope';b.bites=1;s.w.ropeHits=1
+    beastThink(s,b)
+    assert(b.wind);const due=(b.wind as {at:number}).at
+    assert.equal(due,s.t+14)
+    assert.equal(project(s).threats[0].wind?.tied,true)
+    stepAt(s,s.t+13)
+    if(lure)s.w.bait.push({x:8,z:3,key:'bait-x',until:s.t+120})
+    beastThink(s,b)
+    assert.equal(!!b.wind,!lure)
+    stepAt(s,due);beastHit(s,b)
+    assert.equal(s.w.ropeHits,lure?0:2)
+    if(lure){
+      assert.equal(b.target,'bait-x');assert.equal(b.bites,0)
+      for(let i=0;i<119;i++){beastThink(s,b);stepAt(s,s.t+1)}
+      assert.equal(s.w.ropeHits,0)
+    }
+  }
+})
+test('AT-16 V12 column clips fan, protects the far foot and stops the charge for four seconds',()=>{
+  for(const column of [false,true]){
+    const s=world(),b=s.w.beasts.find(b=>b.kind==='bellBeast')!
+    jump(b,at(-2,0));jump(s.player,at(1,0))
+    s.solids=column?[{x:0,z:0,key:'rock',kind:'pillar'}]:[]
+    b.active=true;b.wind={p:pos(b),d:at(1,0),shape:'扇形',width:0,range:4,angle:60,at:s.t+28}
+    const ink=footprint(s,b.wind)
+    assert.equal(!!ink.outline,column)
+    if(column)assert(ink.outline!.some(v=>Math.abs(v.z)<.03&&v.x>1.5&&v.x<1.55))
+    stepAt(s,b.wind.at);beastHit(s,b)
+    assert.equal(s.player.hp,column?100:76)
+    assert.equal(b.recovering-s.t,column?80:44)
+    assert(column?b.x<-.47:b.x>1.9)
+  }
+})
+test('AT-16 V12 moth locks the original lamp position, not the moving carrier',()=>{
+  const s=world(),b=s.w.beasts.find(b=>b.kind==='lampMoth')!,h=s.player
+  stepAt(s,402*HZ)
+  jump(b,at(1,1));b.nest=pos(b);b.active=true;jump(h,origin)
+  assert(swapGear(h,'tinder'));assert(lights(h.pack).torch)
+  beastThink(s,b);assert(b.wind);assert.deepEqual(b.wind.p,origin)
+  jump(h,at(-2,0));stepAt(s,b.wind.at);beastHit(s,b)
+  assert.equal(h.hp,100)
+})
+test('AT-16 consent does not become permission to hit another neutral',()=>{
+  const s=world(),h=s.player,p=s.w.humans[3],other=s.w.humans[4]
+  jump(h,origin);jump(p,at(1.8,0));jump(other,at(1.15,0))
+  assert(swapGear(h,'spear'))
+  assert.equal(strike(s,h,at(1,0),p.id),'')
+  let j=h.action!
+  const hp=p.hp,second=other.hp
+  jump(p,at(25,0));stepAt(s,j.end)
+  assert(!humanHit(s,h,j))
+  assert.equal(other.hp,second);assert.equal(p.hp,hp);assert.equal(h.pack.gear.mainHand?.uses,30)
+  stepAt(s,h.recovery);jump(p,at(1.8,0))
+  assert.equal(strike(s,h,at(1,0),p.id),'')
+  j=h.action!;stepAt(s,j.end);assert(humanHit(s,h,j))
+  assert.equal(hp-p.hp,18);assert.equal(other.hp,second)
+})
+test('AT-05 wind chimes warn at camp but never relay a distant speaker or a remote alarm',()=>{
+  const s=world(),h=s.player
+  stepAt(s,400*HZ);s.w.fuel=9*HZ
+  s.w.structures.push({key:'test-bell',kind:'chime',...pos(lamp)})
+  const n=s.w.chat.length
+  jump(h,east);beginHazards(s);assert.equal(s.w.chat.length,n)
+  jump(h,lamp);beginHazards(s);assert.equal(s.w.chat.length,n+1)
+  assert.equal(s.w.chat.at(-1)?.kind,'alert')
+  assert.match(last(s)!,/风信铃/)
+  beginHazards(s);assert.equal(s.w.chat.length,n+1)
+})
+test('AT-25 day 10000 is not a cap; signal and discovered lights persist, time does not wrap',()=>{
+  const s=isolated()
+  for(const q of s.w.structures)if(q.kind==='beacon')q.fixed=true
+  s.w.signal=28;s.w.fuel=100
+  stepAt(s,9999*DAY-1);tick(s)
+  assert.equal(s.clock.day,10000);assert.equal(s.w.signal,28)
+  assert.equal(project(s).relit.length,0)
+  const mark=s.mark('light1')
+  jump(s.player,mark);s.visit()
+  assert.deepEqual(project(s).relit,['light1'])
+  stepAt(s,10000*DAY-1);advance(s,3)
+  assert.equal(s.clock.day,10001);assert.equal(s.w.signal,28);assert.equal(s.w.diedAt,null)
 })
 console.log('SUITE',ok,'passed,',failed,'failed in',Math.round(performance.now()-start),'ms')
 if(failed)process.exitCode=1

@@ -9,8 +9,8 @@ import {
   UI,preferences,defaults,el,safe,btn,head,back,hr,boxPanel,patch,home,setup,logbook,options,paused,death,duty,
   type Preferences,type Screen
 } from './layout'
-import {hud,emergency,talk,examples,manual} from './messages'
-import {Chart,mapPanel} from './chart'
+import {hud,emergency,talk,examples,manual,quickBait} from './messages'
+import {Chart,mapPanel,survey} from './chart'
 import {packPanel,otherPanel,actionFor,pickBox,pickCell,lampPanel,quote,makes,gift,stationPanel,dress,chosenRecipes} from './inventory'
 
 type Special={k:'fullscreen'|'exit'}
@@ -116,7 +116,7 @@ class Game{
     show(notice,false);show(board,true)
     board.className=''
     patch(board,boxPanel(head('旅程已暂停')+`<p class="coral">${safe(message)}</p>${hr}<p>请重启游戏，从最后一份完整档案继续。</p>`+
-      btn(native?'exit':'reload','保存并退出','gold'),'regular'),true)
+      btn(native?'exit':'reload',native?'保存并退出':'重新载入试玩','gold'),'regular'),true)
   }
   mode(suspended=false){
     if(this.current)this.send({k:'mode',paused:this.ui.held||this.locked,chatting:this.ui.talk,blurred:suspended})
@@ -132,6 +132,11 @@ class Game{
     this.dirty=true
   }
   receive(p:Output){
+    if(p.event==='language'){
+      const info=p.info
+      el('dialect').textContent=info.status==='ready'?'本机 '+info.name+' 语意辅助':info.status==='starting'?'规范聊天 · 本机模型准备中':'规范聊天 · 模型不可用'
+      return
+    }
     if(p.event==='welcome'){
       this.load();this.coast.close();this.current=undefined;this.region=undefined
       this.ui=new UI();this.ui.user=p.save;this.ui.archive=p.earlier||[]
@@ -187,7 +192,7 @@ class Game{
       this.pendingCraft=false
       if(f.me.action?.kind==='craft')this.panel('')
     }
-    if(this.ui.screen&&helpTabs.includes(this.ui.screen)&&f.me.hit===f.t-1&&f.me.hit>last.me.hit)this.panel('')
+    if(this.ui.screen&&helpTabs.includes(this.ui.screen)&&f.me.hit>last.me.hit)this.panel('')
     if(f.chat.at(-1)?.no!==last.chat.at(-1)?.no){
       const q=f.chat.at(-1)
       if(q&&!this.ui.talk&&this.ui.screen&&(q.kind==='alert'||q.kind==='good'))this.toast(q.text,q.kind==='alert')
@@ -257,7 +262,7 @@ class Game{
       if(name==='lamp')html=lampPanel(ui,this.art,f)
       if(name==='stand')html=stationPanel(ui,this.art,f)
       if(name==='map')html=mapPanel(ui,this.coast,f)
-      if(name==='attack')html=boxPanel(head('确定对非敌对者动手？')+
+      if(name==='attack')html=boxPanel(head('确定对'+safe(ui.pointing?.name||'非敌对者')+'动手？')+
         '<p>一旦命中，伤者和目击者会记住这件事，可能引发冲突。</p>'+hr+
         btn('attack','确认出手','warn')+btn('back','放下武器','gold'),'regular')
       if(name==='reset')html=boxPanel(head('拔去最后的树根？')+
@@ -374,12 +379,12 @@ class Game{
     el('messages').scrollTop=el('messages').scrollHeight
     this.music.tap()
   }
-  attack(x:number,z:number,confirmed=false){this.input({k:'attack',x,z,confirm:confirmed})}
+  attack(x:number,z:number,confirmed=''){this.input({k:'attack',x,z,confirm:confirmed})}
   applyPreferences(){
     const p=this.pref
     document.body.classList.toggle('large',p.large)
     document.body.classList.toggle('reduce',p.reduced)
-    try{localStorage.setItem(this.stamp,JSON.stringify(p))}catch{}
+    if(!window.foamPreview)try{localStorage.setItem(this.stamp,JSON.stringify(p))}catch{}
     this.music.refresh()
   }
 
@@ -494,7 +499,7 @@ class Game{
       }
       case 'attack':{
         const p=ui.pointing
-        this.panel('');if(p)this.attack(p.x,p.z,true);return
+        this.panel('');if(p)this.attack(p.x,p.z,p.id);return
       }
       case 'uproot':
         this.panel('');this.input({k:'use',verb:'pluck',key:ui.site,n:2});return
@@ -542,7 +547,16 @@ class Game{
           this.input({k:'craft',id:arg})
         }
         return
-      case 'near':case 'overview':ui.zoom=Number(cmd==='overview');break
+      case 'near':case 'overview':case 'survey':ui.zoom=cmd==='survey'?2:Number(cmd==='overview');break
+      case 'clue':{
+        if(ui.zoom!==2||!this.region||f.me.mist>=P.mapFade)break
+        const p=survey(this.region,f).find(a=>a.id===arg&&a.rough)
+        if(p){
+          this.coast.pin={...p}
+          this.toast('循旧图寻找 · '+p.name+'，在周围 10 米内找找。')
+        }
+        break
+      }
       case 'pin':{
         const a=this.region?.marks.find(q=>q.id===arg)
         if(a&&f.known.includes(a.id)){
@@ -627,6 +641,13 @@ class Game{
     }
     if(e.repeat)return
     if(enter){consume();this.openTalk();return}
+    if(k==='KeyR'){
+      consume()
+      const p=f.me.pack,idx=quickBait(f)
+      if(idx<0){this.toast('行囊中没有坏食物或响壳饵。');return}
+      this.input({k:'use',verb:'bait',idx,key:'keeper',selfRev:p.rev,uid:p.bag[idx]!.uid})
+      return
+    }
     if(k==='KeyE'){consume();this.interact(undefined,e.shiftKey);return}
     if(k==='KeyQ'){consume();this.switchTarget();return}
     if(k==='KeyX'){consume();this.dispatch('stop');return}
@@ -664,7 +685,7 @@ class Game{
       const q=f.actors.find(q=>q.id===hit.id)
       if(q&&!q.hostile){
         if(q.side==='camp'||q.surrendered){this.toast('右键同伴可以交谈。');return}
-        this.ui.pointing=d;this.panel('attack');return
+        this.ui.pointing={...d,id:q.id,name:q.name};this.panel('attack');return
       }
     }
     this.attack(d.x,d.z)
@@ -700,7 +721,7 @@ class Game{
       if(t.id==='chart'){
         const r=t.getBoundingClientRect()
         const q=this.chart.hit.find(a=>Math.hypot(a.x+r.x-e.clientX,a.z+r.y-e.clientY)<16)
-        if(q)this.dispatch('pin:'+q.id)
+        if(q)this.dispatch((this.ui.zoom===2&&!this.current?.known.includes(q.id)?'clue:':'pin:')+q.id)
         return
       }
       const b=t.closest<HTMLButtonElement>('button[data-act]')

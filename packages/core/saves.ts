@@ -15,7 +15,7 @@ export type SaveIO={
 }
 export interface Page {rev:number; branch:string; schema:number; checksum:string; json:string; tick:number}
 export const branchOK=(s:unknown):s is string=>typeof s==='string'&&/^[a-zA-Z0-9_-]{6,64}$/.test(s)
-const str=(err:unknown)=>err instanceof Error?err.message:String(err)
+const str=(err:unknown)=>err instanceof SyntaxError?'档案正文不完整。':err instanceof Error?err.message:String(err)
 export function validateSave(w:World,branch:string){
   if(!w||w.schema!==FORMAT||w.config!==C.fingerprint)throw Error('需要与存档匹配的程序和内容版本。')
   if(!w.region||w.region.ver!==MAP_VERSION||!isKey(C.sizes,w.region.size)||w.branch!==branch||!Number.isSafeInteger(w.t)||w.t<0)throw Error('旅程标识或时间错误。')

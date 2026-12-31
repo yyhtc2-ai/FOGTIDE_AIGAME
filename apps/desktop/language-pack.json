@@ -1,0 +1,51 @@
+{
+  "source": "https://github.com/ggml-org/llama.cpp/releases/download/b13858/llama-b13858-bin-win-vulkan-x64.zip",
+  "archive": "a6f7c43e53b5fa0759d9ef3cacdf13c7bfb3dbc33d08cc386b7800ef91c4c555",
+  "runtime": {
+    "ggml-base.dll": "bb9dfd2199dd8f64f48f56fb1f0a4e0045178c0cf5c3ed88cde953b21f7270e7",
+    "ggml-cpu-alderlake.dll": "0f29640be42a517522fb78173536eee8ac58714c5d7ee8bdf211cadbf179fefc",
+    "ggml-cpu-cannonlake.dll": "870eec22568c380a8c458aef7d43f58f27a17b3ae00c978ecf353f0052a34211",
+    "ggml-cpu-cascadelake.dll": "7a8b9a12e5eb605fd42abd0713af5cc7a799e17b109bc8dc1b328c9e00249c44",
+    "ggml-cpu-cooperlake.dll": "62b90139c83f6231af5174eaf31264036d921babb18fd4f62b9dbc0184e1614a",
+    "ggml-cpu-haswell.dll": "b6f690b0fa94f8b9715742c8cd2225c4524e8463791ba01023646e6c838319ff",
+    "ggml-cpu-icelake.dll": "c4207b123f19c664b882b52bbc6b45a08cdb5da9cccdae60fd267f3d86926543",
+    "ggml-cpu-ivybridge.dll": "132d803b287965c68b0afd5b36ebfe24012f5aec3106bb33ae7baa88089cf7ed",
+    "ggml-cpu-piledriver.dll": "692077f7c62c9eea7c2dbc1f56c224ae8281e2c37b7e6750e74f837498560377",
+    "ggml-cpu-sandybridge.dll": "b53bba69e020adff7915a4d33cc3aff391d7d4ddd14510d31fef1e412f948a18",
+    "ggml-cpu-sapphirerapids.dll": "96eba13c18a85784fac06dac6ae2e3966b4f8a87979ece3c0f8afd6b817b6e9d",
+    "ggml-cpu-skylakex.dll": "02e99095fe04edb4eb8aed5371b210a2d1ebaf3ab67ef9d7ee5f619d06b60357",
+    "ggml-cpu-sse42.dll": "3e783aa2c11ed5f064d3c7704ad9023a18379358125865a20c7fbf66bc387d61",
+    "ggml-cpu-x64.dll": "25cbcf64bb82cb56a70fc75443cc63291571b2733a3e25f84434c06c1a671f9b",
+    "ggml-cpu-zen4.dll": "a0f1eb9335bcc36bd831941513939b35ee5e499f89438895d86994fad95b239d",
+    "ggml-rpc.dll": "114627db966e656d880bc63dc9db3bdb64b2b1ff8aad6757247ed14f067e3f86",
+    "ggml-vulkan.dll": "c0526df6698b54a5437eb1372272d096fa4f8684bb8ecde4f09397dda50e33af",
+    "ggml.dll": "65b065cafe565d2689d65bce4b0ca04149975f63e14bce5f6e0d103317b1e302",
+    "libomp.dll": "1e4222f195d84e7355109d778e751dfe3c085e42c947f7fe3d7853181329dd40",
+    "llama-batched-bench-impl.dll": "9410de6361441dbadaadbfeb231d38442f0fb42a4817d9f345ed633d48f915fe",
+    "llama-bench-impl.dll": "5d8e68a42d03d6d2a6048ea878c6f48e8c342fb0613f4ca3a2a61df0a30dffcd",
+    "llama-cli-impl.dll": "a21b5ec9ca88e310d0bb13f4974fe0114c1c8a3b989a453a4c524fd627b9724c",
+    "llama-common.dll": "45a8a9662427a6d6316b565a31d03a884cabcb2db4e6b5fff9ac1f20945e5cbb",
+    "llama-completion-impl.dll": "487fbdb3d4ec768a25b04f6463fa514c6363a1af88ed002ad6c94bed7c7f9d3b",
+    "llama-fit-params-impl.dll": "7590a93e230514839520f318e2eb7bb79bc6c25a9148165e8c03c9ad1e765dd0",
+    "llama-perplexity-impl.dll": "e149729f300b7cad7b1862c39216686391b5ba8d38bef9573223778a0538ae8a",
+    "llama-quantize-impl.dll": "a0e1fddaa42dd100e7d10b279eb40c6e8e699b247d1d8f1d1babf98c8e639abc",
+    "llama-server-impl.dll": "6427061160908dc8404dfe777a47f0666e63cb7b4d3e2fb5f2967ef9a7582b90",
+    "llama-server.exe": "a2e023351d55e8b61cb34bd85a39c3c21c8e3364a4d309ea9f17faa59fb1edf2",
+    "llama.dll": "a0c8defa13b8d5582444140edc52f225817141d1564c4aa5b8c58a8f0824c3e1",
+    "mtmd.dll": "1b16fd7d25129c1ad70528218c26c23b1a8fe0a2ef56e03c55065e52f7396695"
+  },
+  "model": {
+    "2B": {
+      "source": "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_K_M.gguf",
+      "name": "Qwen3.5-2B-Q4_K_M.gguf",
+      "digest": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+      "size": 1280835840
+    },
+    "4B": {
+      "source": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_K_M.gguf",
+      "name": "Qwen3.5-4B-Q4_K_M.gguf",
+      "digest": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+      "size": 2740937888
+    }
+  }
+}

@@ -40,6 +40,7 @@ const sheets={
   cast:['keeper','cen','he','fallen','lamp','flame','crate','ropeOtter'],
   wild:['saltCrab','fogCrow','finEel','mossBoar','rootVine','lampMoth','sail','bellBeast'],
   stations:['tent','bench','pot','rack','well','beacon','cave','post'],
+  states:['potCold','rackEmpty','rackOne','beaconFixed','pillar','fallenBranch','stump','eastTent'],
   shore:['twist','pine','cliff','rock','rush','bloom','bush','brush'],
   grove:['umbrella','cedar','ledge','spire','kelp','drift','amber','turf'],
   harvest
@@ -50,7 +51,7 @@ export const symbols:Partial<Record<Item,string>>={
 }
 const names:Partial<Record<Item,string>>={water:'well',fruit:'fruit',chime:'chime',bridge:'bridge',lure:'lure'}
 const face=(id:Item)=>names[id]||id
-export const plains=['terrain','cast','shore','wild','stations','harvest','grove'] as const
+export const plains=['terrain','cast','shore','wild','stations','states','harvest','grove'] as const
 
 /** Atlas rectangles are in the authors' source coordinates. Small white specks outside the ink
  * are below the alpha cut. Keep padding to avoid texture bleed from the next sprite. */

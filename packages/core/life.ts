@@ -179,6 +179,17 @@ export function beginHazards(s:Session){
     if(!h.dead&&h.down!==null&&s.t>=h.down+P.down*HZ)die(s,h)
   }
   if(w.diedAt!==null)return
+  // Physical camp warning only. Neither names nor dialogue can travel through a bell.
+  if(s.t%5===0)for(const q of w.structures){
+    if(q.kind!=='chime'||(q.ringUntil??0)>s.t||!s.revealed(q)||dist2(q,s.player)>36)continue
+    const threat=w.beasts.some(b=>b.active&&b.wind&&dist2(q,b)<=36&&s.revealed(b))||
+      w.humans.some(h=>h.side==='east'&&standing(h)&&!h.surrendered&&h.fightUntil>s.t&&dist2(q,h)<=36&&s.revealed(h))
+    const dying=s.clock.dark&&w.fuel>0&&w.fuel<=10*HZ&&w.fuel<DAY-local&&dist2(q,lamp)<49&&s.revealed(lamp)
+    if(threat||dying){
+      q.ringUntil=s.t+12*HZ
+      s.note(threat?'风信铃急响，附近有危险！':'风信铃轻响，主灯余火不到 10 秒。','alert')
+    }
+  }
   if(local===warning){s.note('白泡连成带，浅滩 30 秒后封闭。','alert');s.event('tide','', 'warning')}
   if(local===flood){
     for(const h of w.humans)if(!h.dead&&!s.land.ok(h.x,h.z,true))floodRetreat(s,h)

@@ -1,6 +1,7 @@
 import {C,P,HZ,DAY,VIEW_HEIGHT,SCALE_Z,at,pos,keys,dist2,dist,clamp,slots,recipes,mmss,lamp,rope,well,origin,
  type Human,type Frame,type PublicActor,type CraftInfo,type Item,type Slot,type Job,type Target} from '../contracts'
 import {standing,Session} from './world'
+import {footprint} from './footprint'
 import {craftCheck,listTargets} from './work'
 import {amount,countWood,lights} from './items'
 
@@ -15,7 +16,7 @@ export function actor(s:Session,h:Human):PublicActor{
     pose:down?'down':h.dashLeft?'dash':h.moving?'walk':j?.kind??'idle',
     progress:j?clamp((s.t-j.start)/(j.end-j.start),0,1):0
   }
-  if(j?.kind==='strike'&&j.aim)state.attack=j.aim
+  if(j?.kind==='strike'&&j.aim)state.attack=footprint(s,j.aim)
   if(down)state.rescueLeft=Math.max(0,P.down*HZ+h.down!-s.t)
   if(h.hit>s.t-40&&h.side==='east')state.hpPct=h.hp
   return state
@@ -54,7 +55,7 @@ export function guidance(s:Session,stock:number|null){
     return c.local>=DAY-min*P.fuelSec*HZ?'现在靠近风箱灯，按 E 添柴。':'柴已够。'+earliest+' 后在灯旁按 E 添柴。'
   }
   if(w.outpost.guest&&!w.outpost.guestSafe)return '去风井送一卷苔布。给自己另留一卷。'
-  if(c.day>1&&c.phase==='白昼')return w.signal?'远航信号已发。今天仍要照顾营地。':'探访盐洞，收集镜片，修复三座副灯。'
+  if(c.day>1&&c.phase==='白昼')return w.signal?'远航信号已发。今天仍要照顾营地。':amount(h.pack.bag,'lens')?'按 M 看远航图，带潮棱镜去副灯。':amount(h.pack.bag,'lensShard')>=2?'到铆钉台打磨潮棱镜。按 B 查配方。':'按 M 看远航图，循着旧图找盐洞。'
   return '今晚至少 '+min+' 捆 · '+(stock===null?'回营查箱':'营箱 '+stock+' 捆')
 }
 const cache=new WeakMap<Session,{key:string;list:CraftInfo[]}>()
@@ -77,13 +78,14 @@ export function project(s:Session):Frame{
   const actors=w.humans.filter(q=>q===h||!q.dead&&s.revealed(q)).map(q=>actor(s,q))
   const frame:Frame={
     t:w.t,session:s.ticket,seq:s.acknowledged,paused:s.paused,auto:w.auto,policy:w.strategy,me:h,actors,
-    threats:w.beasts.filter(b=>b.active&&s.revealed(b)&&!(b.kind==='lampMoth'&&!s.clock.dark)),
+    threats:w.beasts.filter(b=>b.active&&s.revealed(b)&&!(b.kind==='lampMoth'&&!s.clock.dark))
+      .map(b=>b.wind?{...b,wind:footprint(s,b.wind,b.kind==='finEel',b.kind==='ropeOtter'&&b.target==='rope',Math.round(C.enemies[b.kind].windup*HZ))}:b),
     fauna:w.fauna.filter(a=>s.revealed(a)),resources:w.nodes.filter(nearby),
     boxes:w.crates.filter(b=>b.faction==='camp'&&s.near(h,b)),stations:w.structures.filter(nearby),
     drops:w.ground.filter(a=>s.revealed(a)),bait:w.bait.filter(a=>s.revealed(a)),
     visible:actors.filter(q=>q.id!==h.id&&!q.down).map(q=>q.name),
     targets,craft:craftList(s),chat:w.chat,known:w.known,explored:w.explored,fuel:w.fuel,chestWood:stock,night:w.lastNight,
-    nights:w.goodNights,diedAt:w.diedAt,signal:w.signal,beacons:w.structures.filter(a=>a.kind==='beacon'&&a.fixed).length,
+    nights:w.goodNights,diedAt:w.diedAt,signal:w.signal,relit:w.structures.filter(a=>a.kind==='beacon'&&a.fixed&&w.known.includes(a.key)).map(a=>a.key),beacons:w.structures.filter(a=>a.kind==='beacon'&&a.fixed).length,
     ropeHits:w.ropeHits,notices:nByState(s,h),tutorial:w.tutorial,tutorialDone:w.tutorialDone,
     historyCount:w.chat.filter(a=>a.kind==='npc').length,guide:guidance(s,stock),alarm:s.alarm
   }

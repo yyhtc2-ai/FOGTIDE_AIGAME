@@ -5,7 +5,7 @@ import {chromium,_electron as electron} from 'playwright'
 import assert from 'node:assert/strict'
 export const opt=(key,def='')=>process.argv.find(t=>t.startsWith('--'+key+'='))?.split('=').slice(1).join('=')||def
 export const flag=k=>process.argv.includes('--'+k)
-export async function openGame(profile){
+export async function openGame(profile,appDir){
  const exe=opt('exe'),web=flag('web'),errors=[],log=[],external=[],name=opt('run','qa'),out=path.resolve('build','proof',name)
  if(!/^[\w-]+$/.test(name))throw Error('invalid output name')
  await mkdir(out,{recursive:true})
@@ -19,7 +19,12 @@ export async function openGame(profile){
    console.log('User data',profile)
    const args=['--user-data-dir='+profile,'--no-first-run','--no-default-browser-check']
    if(flag('scale'))args.push('--force-device-scale-factor=1')
-   if(!exe)args.push('.')
+   const language=opt('language')
+   if(language){
+     assert(['2B','4B'].includes(language))
+     args.push('--language='+language)
+   }
+   if(!exe)args.push(appDir||'.')
    launched=await electron.launch({executablePath:exe?path.resolve(exe):undefined,args,timeout:30000})
    launched.process().stderr?.on('data',s=>{log.push(s.toString())})
    page=await launched.firstWindow({timeout:16000})

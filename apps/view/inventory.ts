@@ -301,7 +301,7 @@ export function stationPanel(ui:UI,k:Papers,f:Frame){
     body='<p>'+(pot?'靠近正在燃烧的风箱灯与锅，烹制食物。餐盘可暂放材料与口粮。':'近身加工。可以制作桥段、锤、棱镜、蓑衣和灯。')+'</p>'+hr+
       row((pot?btn('box:'+s.key,'餐盘'):'')+btn('bench:'+(pot?'soup':'lens'),pot?'烹饪':'加工','gold'),'spread')
   }else{
-    const note=s.kind==='chime'?'风信铃只提示营地异动，不能远距离发话。':s.kind==='bed'?'一张铺位可以接纳一名来客。':'挡雨遮阳；不会跳过时间。'
+    const note=s.kind==='chime'?'站在铃旁 6 米内，遇到同屏威胁或附近的主灯余火将尽，风信铃会示警。它不能跨屏传话。':s.kind==='bed'?'一张铺位可以接纳一名来客。':'挡雨遮阳；不会跳过时间。'
     body=`<p>${note}</p>`+hr+btn('bag','打开行囊','gold')
   }
   return boxPanel(head(a.title)+body+latest(f),'regular station')

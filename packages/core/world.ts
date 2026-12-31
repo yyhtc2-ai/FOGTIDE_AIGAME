@@ -19,6 +19,8 @@ export class Session {
   ticket=''
   opened?:string
   saveHint=''
+  // Optional real-time helper; never serialized, never owns a command.
+  onPhrase?:(d:import('../contracts').Draft)=>boolean
   critical=false
   dawn=false
   paused=false

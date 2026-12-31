@@ -11,7 +11,7 @@ export type Look={reduced:boolean;soft:boolean;names:boolean}
 const stands:Record<StationType,[string,number,string]>={
   bench:['bench',1.92,'铆钉台'],pot:['pot',1.48,'石臼锅'],tent:['tent',2.86,'避雨篷'],rack:['rack',1.73,'晒架'],
   beacon:['beacon',2.12,'副灯'],chime:['chime',1.13,'风信铃'],bed:['bed',1.4,'草铺'],bridge:['bridge',1,'栈桥段'],
-  pillar:['rock',1.53,'礁柱'],shelter:['tent',2.85,'避雨篷']
+  pillar:['pillar',1.42,'礁柱'],shelter:['tent',2.85,'避雨篷']
 }
 const widths:Partial<Record<Item,number>>={
   brush:1.77,tideleaf:.69,moss:1.08,hemp:.88,rush:1.16,water:2.19,berry:.94,twig:.76,clam:.63,
@@ -35,7 +35,7 @@ export class Coast{
   hover?:Hover
   focused=''
   clicked?:Position & {first:number}
-  pin?:Position & {name:string}
+  pin?:Position & {name:string;rough?:boolean;id?:string}
   arrival=0
   clock=0
   chat=false
@@ -112,7 +112,14 @@ export class Coast{
     for(const s of f.stations){
       const [key,width,name]=stands[s.kind]
       if(s.kind==='bridge'){v.floor(k.get('bridge'),s.x,s.z,1.04,-8123);continue}
-      prop(s,s.key,key,name,width,true,.93,s.kind==='beacon'?s.fixed?'已修复':'需要潮棱镜':'')
+      const hot=f.fuel>0&&dist2(lamp,s)<=P.warmZone**2
+      const cover=s.kind==='tent'&&s.key!=='lean-to'?'eastTent':key
+      const look=s.kind==='rack'?!s.dry?.length?'rackEmpty':s.dry.length===1?'rackOne':key:
+        s.kind==='beacon'&&s.fixed?'beaconFixed':s.kind==='pot'&&!hot?'potCold':cover
+      const sub=s.kind==='beacon'?s.fixed?'已修复 · 夜间照明':'需要潮棱镜':
+        s.kind==='pot'?hot?'可以烹饪':'主灯未点亮，锅是冷的':
+        s.kind==='rack'?'挂柴 '+(s.dry?.length||0)+'/2':''
+      prop(s,s.key,look,name,width,true,.93,sub)
     }
     for(const n of f.resources){
       if(!n.count){
@@ -127,11 +134,12 @@ export class Coast{
       const size=widths[n.item]??.78
       const patch=n.item==='tideleaf'
       const flora=localRandom(n.x,n.z,1421)
-      const p=patch&&flora<.47?k.get('kelp'):k.item(n.item)
+      const pile=n.item==='brush'&&n.key!=='brush-home'&&n.key!=='brush-north'
+      const p=pile?k.get(flora<.34?'stump':flora<.73?'fallenBranch':'brush'):patch&&flora<.47?k.get('kelp'):k.item(n.item)
       const shift=patch?(flora-.5)*.5:0
       const lift=patch?(localRandom(n.x,n.z,127)-.5)*.44:0
       const wobble=sway(n.x*.73+n.z,.02)
-      const w=size*(patch?.67+flora*.5:1)*(n.item==='water'?1:1+localRandom(n.x,n.z,253)*.15)
+      const w=size*(patch?.67+flora*.5:pile?.60+.28*flora:1)*(n.item==='water'?1:1+localRandom(n.x,n.z,253)*.15)
       const h=w*p.height/p.width
       this.shadow(n,w*.95)
       if(n.item==='moss'||n.item==='berry'||n.item==='tideleaf'||n.item==='rush'){
@@ -141,7 +149,7 @@ export class Coast{
         v.cut(a,n.x-.13+wobble+shift,n.z-.04+lift,w2,n.z-.03,1,.91,true,.70*h)
       }
       const fade=w>1.25&&f.actors.some(a=>n.z>a.z+.05&&n.z-a.z<h&&Math.abs(a.x-n.x)<w*.43)
-      v.cut(p,n.x+shift+(n.item==='rush'?wobble:0),n.z+lift,w,n.z-.009,fade?.45:1,.905,patch&&flora<.26)
+      v.cut(p,n.x+shift+(n.item==='rush'?wobble:0),n.z+lift,w,n.z-.009,fade?.45:1,.905,patch&&flora<.26||pile&&localRandom(n.x,n.z,37)>.5)
       this.thing(n.key,n,n.name,w,h,'resource','还可取 '+n.count+' 份')
     }
     for(const d of f.drops){
@@ -238,6 +246,10 @@ export class Coast{
       u.caption(v.X(h.x),v.Y(h.z)-r*(h.height+.28),h.name,'#fff4cc',.346)
     }
     if(this.pin&&f.me.mist<P.mapFade){
+      if(this.pin.rough&&this.pin.id&&f.known.includes(this.pin.id)){
+        const mark=marks.find(m=>m.id===this.pin!.id)
+        if(mark)this.pin={...mark}
+      }
       const p=this.pin,x=v.X(p.x),y=v.Y(p.z)
       const px=clamp(x,r*2,v.w-r*2),py=clamp(y,r*3,v.h-r*3.3)
       const d=dist(f.me,p)
@@ -247,7 +259,7 @@ export class Coast{
         g.save();g.translate(px,py);g.rotate(off?Math.atan2(y-py,x-px):Math.PI/2)
         const head=`M${-r*.13} ${-r*.16}L${r*.18} 0L${-r*.13} ${r*.16}`
         line(head,'#503522',r*.133);line(head,'#ffce75',r*.063);g.restore()
-        u.caption(px,py-r*.47,p.name+' '+Math.round(d)+'m','#ffdf91',.314)
+        u.caption(px,py-r*.47,p.name+(p.rough?' 附近 ':' ')+Math.round(d)+'m','#ffdf91',.314)
       }
     }
     u.popsAndHurt(t,f.me.hit,reduce)

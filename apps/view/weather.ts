@@ -206,20 +206,36 @@ export class Weather {
     const g=this.ink,v=this.v,r=this.pp
     const angle=Math.atan2(a.d.z,a.d.x)
     const end=a.at-t
-    const hue=enemy?'#ffb470':'#fff4b8'
+    const hue=a.tied?'#ffe6a4':enemy?'#ffb470':'#fff4b8'
     g.save();g.translate(v.X(a.p.x),v.Y(a.p.z))
     g.scale(r,r*SCALE_Z);g.rotate(angle)
     g.beginPath()
-    if(a.shape==='直道')g.rect(0,-a.width/2,a.range,a.width)
+    if(a.outline){
+      g.moveTo(a.outline[0].x,a.outline[0].z)
+      for(const q of a.outline)g.lineTo(q.x,q.z)
+      g.closePath()
+    }
+    else if(a.shape==='直道')g.rect(0,-a.width/2,a.range,a.width)
     else if(a.shape==='圆形')g.arc(0,0,a.range,0,Math.PI*2)
     else{
       g.moveTo(0,0);const half=a.angle*Math.PI/360
       g.arc(0,0,a.range,-half,half);g.closePath()
     }
-    g.fillStyle=enemy?end<=7?'#e7472d9e':'#9f261d73':'#ffd68847'
+    g.fillStyle=a.tied?'#c676227a':enemy?end<=7?'#e7472d9e':'#9f261d73':'#ffd68847'
     g.fill()
     g.lineWidth=.118;g.strokeStyle=enemy?'#651e18c0':'#44271591';g.stroke()
     g.lineWidth=.05;g.strokeStyle=hue;g.stroke()
+    g.clip()
+    if(a.tied){
+      g.lineWidth=.042;g.strokeStyle='#ffdc9eb3'
+      for(let x=-a.range;x<=a.range*2;x+=.21){
+        g.beginPath();g.moveTo(x-1,-2);g.lineTo(x+1,2);g.stroke()
+      }
+    }
+    if(a.shape==='圆形'&&a.duration&&!reduce){
+      g.lineWidth=.045;g.strokeStyle=hue
+      g.beginPath();g.arc(0,0,a.range*clamp(end/a.duration),0,Math.PI*2);g.stroke()
+    }
     if(a.shape!=='圆形'){
       const x=a.range*(reduce?.77:.64+motion(t*.7)*.16)
       g.beginPath();g.moveTo(x-.23,-.2);g.lineTo(x,0);g.lineTo(x-.23,.2)
@@ -227,7 +243,7 @@ export class Weather {
       g.lineWidth=.06;g.strokeStyle=hue;g.stroke()
     }
     g.restore()
-    if(enemy)this.caption(v.X(a.p.x),v.Y(a.p.z)+r*.38,'! '+(Math.max(0,end)/20).toFixed(1)+' 秒',hue,.34)
+    if(enemy)this.caption(v.X(a.p.x),v.Y(a.p.z)+r*.38,(a.tied?'咬绳 ':'! ')+(Math.ceil(Math.max(0,end)/2)/10).toFixed(1)+' 秒',hue,.34)
   }
   caption(x:number,y:number,txt:string,color='#fff8dd',scale=.33,heavy=false){
     const g=this.ink

@@ -1,8 +1,15 @@
 import {C,P,HZ,DAY,lamp,calendar,dist,clamp,keys,policies,mmss,type Frame,type Time,type Target,type Region,type PublicActor,type Speech,type Item,type Recipe,type Intent} from '../../packages/contracts'
+import {valid} from '../../packages/core/items'
 import {safe,kbd,btn,brief,tag,crest,back,hr,head,boxPanel,dayName,row,stamp,type Preferences,UI} from './layout'
 import type {Papers} from './papers'
 import type {Coast} from './scene'
 
+export function quickBait(f:Frame){
+  // Never spend fresh food. Spoiled units leave the pocket before crafted bait.
+  const bag=f.me.pack.bag
+  const stale=bag.findIndex(g=>g?.fresh&&g.n>valid(g,f.t))
+  return stale<0?bag.findIndex(g=>g?.id==='lure'):stale
+}
 export const bar=(label:string,v:number,cls:string)=>
   `<span class="meter ${cls}"><span>${label}</span><i><b style="width:${clamp(v)}%"></b></i><strong>${Math.ceil(v)}</strong></span>`
 const shell=(content:string,cls:string)=>`<div class="shell ${cls}">${content}</div>`
@@ -34,7 +41,8 @@ export function hud(ui:UI,f:Frame,pref:Preferences,target?:Target){
       const j=h.action,done=clamp((f.t-j.start)/(j.end-j.start),0,1)
       prompt=shell(`<p>${jobName[j.kind]}${j.item?' '+safe(C.items[j.item].name):''}　${((j.end-f.t)/HZ).toFixed(1)} 秒</p>
         <div class="job"><b style="width:${100*done}%"></b></div>${j.kind==='rescue'?'<span>继续按住 E</span>':j.kind==='strike'?'':btn('stop','取消 '+kbd('X'),'text')}`,'working')
-    }else if(danger)prompt=shell('避开'+C.enemies[danger.kind].name+'　'+kbd('Space')+' 闪步','danger')
+    }else if(danger?.wind?.tied)prompt=shell('剪绳獭正咬绳　'+(quickBait(f)>=0?kbd('R')+' 投饵':'避开绳结'),'danger')
+    else if(danger)prompt=shell('避开'+C.enemies[danger.kind].name+'　'+kbd('Space')+' 闪步','danger')
     else if(target){
       const label=target.verb==='rescue'?'按住 E': 'E'
       prompt=btn('use:'+target.key,kbd(label)+' '+safe(target.label),'use',false,target.sub)+
@@ -93,13 +101,14 @@ export function examples(f:Frame,ui:UI):[string,string][]{
       out.push([C.intents[k].name,C.intents[k].sample])
     }
   }
+  if(f.assistant?.draft&&!down)out.unshift(['建议 · '+f.assistant.draft,f.assistant.draft])
   return out
 }
 export function talk(f:Frame,ui:UI){
   const speak=examples(f,ui).map(([label,text])=>btn('write:'+text,label,'phrase')).join('')
   const faces=f.visible.map(a=>btn('who:'+a,safe(a),'listener'+(ui.recipient===a?' called':''))).join(' ')
   return `<div class="panel speaking">
-   <header><div><h3>同屏交谈</h3><span class="hint smaller">时间 × 0.25　仅当面可听见</span></div>${back('离开')}</header>
+   <header><div><h3>同屏交谈</h3><span class="hint smaller">时间 × 0.25　${f.assistant?.status==='ready'?f.assistant.busy?'正在辨意…':f.assistant.name+' 本机辅助':'规范聊天'}</span></div>${back('离开')}</header>
    <div class="who">${faces||'<span class="coral">没人能听见，重逢后需重新说。</span>'}</div>
    <div class="messages scroller" id="messages" aria-live="polite" role="log">${f.chat.map(line).join('')}</div>
    <div class="phrases">${speak}${f.me.down===null?btn('more',ui.more?'收起':'更多…','phrase'):''}</div>
@@ -114,17 +123,17 @@ export function manual(ui:UI,f?:Frame){
   if(page===0){
     body=hintCard('05:00　·　先准备 5 捆干柴','按 Enter，点“备柴 5 捆”写进草稿，再按 Enter 发送。听到阿岑应下后，用 Esc 回到正常速度。他会走西侧高路，取柴后送回营箱。')+
       hintCard('等他回来时，自己也能动手','Tab 打开行囊，点 01 片石斧再装备。营地北边的枯枝堆可砍两捆；北林更多。走近按 E 开始。带柴回灯旁可直接添，或在箱旁存入。')+
-      hintCard('06:20–06:30　·　才是点灯的时候','营箱里的柴不会自己燃烧。营地西侧举红旗的高灯旁按 E，选择“营箱”，投 5 捆。每捆 20 秒；太早投入会在 08:00 天明前燃尽。')+
+      hintCard('06:20–06:30　·　才是点灯的时候','营箱里的柴不会自己燃烧。出生点左上方的风箱灯旁按 E，选择“营箱”，投 5 捆。每捆 20 秒；太早投入会在 08:00 天明前燃尽。')+
       hintCard('走出灯圈之前','夜雾里冷和迷向都会加重。回到暖区，或装备引火束并点亮。第一夜没有守住也不会结束，活着就还有明天。')
   }else if(page===1){
     body='<dl class="controls">'+[
       ['W A S D','移动。按住 Shift 奔跑，松开稍候恢复耐力。'],['右键','走到屏内落点。点同伴可以叫名字。'],
       ['E / Q','靠近交互 / 切换附近目标。按住 E 三秒施救。'],['鼠标左键','朝指针攻击。空手、潮叉、碎岩锤可战斗，斧头只砍柴。'],
-      ['Space / X','按移动方向闪步，无无敌。X 停止采集或制作。'],['T','只托管老汀，右上箭头切守营、觅食、探索。手动操作接管。'],
+      ['Space / X / R','按移动方向闪步，没有无敌时间。X 中止工作，R 向前投饵。'],['T','只托管老汀，右上箭头切守营、觅食、探索。手动操作接管。'],
       ['Tab / B / M','行囊与装备 / 制作 / 海图与路标。打开时世界仍在运行。'],['Enter','写草稿、发送。聊天只降速，不暂停。'],['Esc / F1 / F11','逐层返回或暂停 / 守灯手册 / 全屏。失焦自动暂停。']
     ].map(([k,t])=>'<dt>'+kbd(k)+'</dt><dd>'+t+'</dd>').join('')+'</dl>'
   }else if(page===2){
-    body=hintCard('同屏才听得见','独立的本机口令解析支持下面 16 种意图。一次只说一件事；对方可以拒绝或还价。屏外不补发、也不隔空更新进度。短码以实际收到为准。')+
+    body=hintCard('同屏才听得见','独立的本机口令解析支持下面 16 种意图。一次只说一件事；对方可以拒绝或还价。屏外不补发、也不隔空更新进度。短码以实际收到为准。可选本机语意辅助只会答复或建议草稿，不会自动发送。')+
       '<div class="commands">'+keys(C.intents).map(k=>btn('sample:'+k,'<b>'+C.intents[k].name+'</b>'+C.intents[k].sample,'sample',!f||!!f.diedAt)).join('')+'</div>'
   }else if(page===3){
     body=hintCard('每天至少消耗 45 点饱食','东南贝滩有潮菜，可直接吃。羹需靠近有火的锅，2 潮菜与 1 贝肉一锅出两碗；鲜食先用。吃不了的坏食可做饵。没有食物会失血。')+
@@ -134,10 +143,10 @@ export function manual(ui:UI,f?:Frame){
     body=hintCard('每个季节 7 日，每日 8 分钟','离入夜 60 秒，潮道起白泡；再过 30 秒封路。绕走西侧高路，或修栈道。地图可标记方向，不能远程发令。')+
       C.seasons.map(s=>hintCard(s.name+'　'+mmss(s.day+s.dusk)+' 入夜 · 需 '+Math.ceil(s.night/P.fuelSec)+' 捆',s.risk+'。'+s.tip+'。')).join('')
   }else if(page===5){
-    body=hintCard('起手看到轮廓，命中才计伤害','离开扇形、直道或圆圈。闪步消耗 18 耐力，横移躲避。倒地有 45 秒，施救须在剩余大于三秒时开始。自己倒地可按 Enter 向同屏求救。')+
+    body=hintCard('起手看到轮廓，命中才计伤害','剪绳獭咬桥时，朝它按 R 快速投饵，先用变质物，再用响壳饵。离开扇形、直道或圆圈。闪步消耗 18 耐力，横移躲避。倒地有 45 秒，施救须在剩余大于三秒时开始。自己倒地可按 Enter 向同屏求救。')+
       keys(C.enemies).map(id=>{const q=C.enemies[id];return hintCard(q.name+'　'+q.shape+' · '+q.windup+' 秒',q.warn+'。'+q.counter+'。')}).join('')
   }else{
-    body=hintCard('从盐洞到三座副灯','沿路牌找盐洞，搜集镜片，做出潮棱镜。东北、西北和南边都有副灯，尽量在路上留好补给。修好一座，就多一处夜间落脚点。')+
+    body=hintCard('从盐洞到三座副灯','按 M，切到“远航”，标记盐洞的大致方向。每洞 2 片镜片，加 2 废铜、1 树脂，在铆钉台制成潮棱镜。东北、西北和南边都有副灯，尽量在路上留好补给。修好一座，就多一处夜间落脚点。')+
        hintCard('东堤旧哨','沿东边绳桥或北岸高路去旧哨，当面向砚九问近况。用汤换铜，帮伤者备好苔布和住处。人有自己的判断，交易和招募需要明确确认。')+
        hintCard('第 28 夜不是终点','守住第 28 夜、续亮三座副灯并清醒迎来天明，可以发出远航信号。错过还能再试。季节循环，只有老汀死亡才结束。')
   }

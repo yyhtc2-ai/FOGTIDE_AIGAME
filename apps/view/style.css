@@ -289,7 +289,7 @@ button.voyage:hover:not(:disabled){color:#ffe5a2;background:linear-gradient(90de
 #chat header{align-items:center;margin-bottom:.46rem}
 #chat header>div{display:flex;align-items:center;gap:.73rem}
 #chat header h3{color:#fff2d9}
-.who{gap:.64rem;flex-wrap:wrap;border-bottom:1px solid #a5c1ac56;padding-bottom:.34rem}
+.who{gap:.24rem .64rem;flex-wrap:wrap;max-height:4.7rem;overflow:auto;border-bottom:1px solid #a5c1ac56;padding-bottom:.34rem}
 .listener,.phrase{color:var(--mint);padding:.04rem .18rem;letter-spacing:0;min-height:1.6em;background:none;border:none}
 .listener.called{color:var(--gold)}
 .listener:before{content:'◆';font-size:.58em;margin-right:.05rem}
@@ -302,7 +302,7 @@ button.voyage:hover:not(:disabled){color:#ffe5a2;background:linear-gradient(90de
 .utterance.self b{color:var(--gold)}
 .utterance.good b{color:#b3e2c7}
 .phrases{flex-wrap:wrap;gap:.27rem .72rem;margin-bottom:.57rem;max-height:6.65rem;overflow:auto}
-.phrase{color:var(--gold);border-bottom:1px solid #f3cc849e;font-size:.95em}
+.phrase{white-space:normal;text-align:left;color:var(--gold);border-bottom:1px solid #f3cc849e;font-size:.95em}
 .entry{gap:.45rem}
 .entry input{flex:1}
 .entry .gold{min-height:2.56rem}
@@ -487,3 +487,7 @@ button.cell.swap{border-color:#ff7857}
   .phase{font-size:.91rem}
   .callout{top:63%}
 }
+
+.place.rough b{color:#e6cca0;font-weight:500}
+.zoom{gap:.22rem}
+.zoom button{padding-inline:.23rem;white-space:nowrap}

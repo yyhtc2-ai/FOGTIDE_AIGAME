@@ -1,6 +1,7 @@
 import {C,P,DAY,HZ,VIEW_HEIGHT,at,calendar,clamp,isKey,mmss,type Create,type Packet,type Request,type SaveMeta} from '../../packages/contracts'
 import {Saves,branchOK,recover,type SaveIO} from '../../packages/core/saves'
 import {Session,newWorld,still} from '../../packages/core/world'
+import {Interpreter,type Engine} from '../../packages/orders/interpret'
 import {tick,enqueue} from '../../packages/core/simulation'
 import {project} from '../../packages/core/project'
 import {hash32} from '../../packages/core/terrain'
@@ -17,6 +18,7 @@ export class Runtime {
   private viewport=16/9
   private lastSave=0
   private serial=0
+  private helper?:Interpreter
   private saveFailed=false
   private active=false
   private faulted=false
@@ -35,15 +37,33 @@ export class Runtime {
     while(taken.has(seed))
     return seed
   }
+  connect(engine:Engine){
+    this.helper?.clear()
+    this.helper=new Interpreter(engine,this.now)
+    if(this.s){const s=this.s;s.onPhrase=d=>this.helper?.submit(s,d)??false}
+    this.post({event:'language',info:{name:engine.language,status:engine.state}})
+  }
+  private view(s:Session){
+    const frame=project(s)
+    if(this.helper)frame.assistant=this.helper.view(s)
+    return frame
+  }
   private welcome(){
+    this.helper?.clear()
     const meta=this.saves.meta()
     this.post({event:'welcome',save:meta,earlier:this.saves.history()})
+    if(this.helper){
+      const engine=this.helper.engine
+      this.post({event:'language',info:{name:engine.language,status:engine.state}})
+    }
   }
   private frame(){
     if(!this.s)return
-    this.post({event:'frame',frame:project(this.s)})
+    this.post({event:'frame',frame:this.view(this.s)})
   }
   start(s:Session,fresh:boolean){
+    this.helper?.clear()
+    if(this.helper)s.onPhrase=d=>this.helper?.submit(s,d)??false
     s.ticket=this.id()
     s.paused=true;s.ratio=this.viewport
     this.textMode=false;this.saveFailed=false
@@ -56,7 +76,7 @@ export class Runtime {
     this.saves.io.point(s.w.branch)
     this.s=s;this.lastSave=s.t
     this.accumulator=0;this.clockAt=this.now()
-    this.post({event:'start',region:s.w.region,frame:project(s)})
+    this.post({event:'start',region:s.w.region,frame:this.view(s)})
   }
   private persist(explicit=false,throwError=false){
     const s=this.s
@@ -70,7 +90,7 @@ export class Runtime {
       if(explicit)this.post({event:'saved',text:'已保存 · 第 '+s.clock.day+' 日 '+mmss(s.clock.local/HZ)})
       return true
     }catch(e){
-      this.saveFailed=true;s.paused=true;s.clearInputs()
+      this.saveFailed=true;this.helper?.clear();s.paused=true;s.clearInputs()
       if(throwError)throw e
       this.post({event:'alert',message:'存档失败，旅程已暂停。请检查磁盘后重试。'+msg(e)})
       return false
@@ -81,7 +101,7 @@ export class Runtime {
       if(!req||typeof req!=='object'||this.faulted)return
       switch(req.k){
         case 'boot':
-          if(this.s)this.post({event:'start',region:this.s.w.region,frame:project(this.s)})
+          if(this.s)this.post({event:'start',region:this.s.w.region,frame:this.view(this.s)})
           else this.welcome()
           break
         case 'viewport':
@@ -126,7 +146,7 @@ export class Runtime {
           const paused=!!(req.paused||req.blurred||s.w.diedAt!==null||this.saveFailed)
           if(paused!==s.paused){
             this.clockAt=this.now();this.accumulator=0
-            if(paused)s.clearInputs()
+            if(paused){s.clearInputs();this.helper?.clear()}
             s.paused=paused
           }
           if(req.chatting&&!this.textMode){s.steer=at(0,0);s.sprint=false;s.walk=[]}
@@ -146,7 +166,7 @@ export class Runtime {
     if(!s||s.paused||s.w.diedAt!==null||this.active)return
     if(elapsed>2000){
       // Sleeping computers never catch up a long unattended interval.
-      s.paused=true;s.clearInputs();this.accumulator=0
+      this.helper?.clear();s.paused=true;s.clearInputs();this.accumulator=0
       this.post({event:'alert',message:'检测到系统长时间挂起，旅程已暂停。'})
       this.frame();return
     }
@@ -158,6 +178,7 @@ export class Runtime {
       while(this.accumulator>=1000/HZ&&steps<5){
         this.accumulator-=1000/HZ;steps++
         tick(s)
+        this.helper?.poll(s)
         if(s.critical||s.dawn||s.t-this.lastSave>=30*HZ){
           if(!this.persist())break
         }
@@ -170,6 +191,7 @@ export class Runtime {
     }finally{this.active=false}
   }
   close(){
+    this.helper?.clear()
     return this.faulted||this.persist()
   }
 }

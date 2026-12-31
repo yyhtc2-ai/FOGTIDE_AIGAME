@@ -16,8 +16,12 @@ export function weapon(h:Human){
   const id=h.pack.gear.mainHand?.id
   return !id?C.weapons.fist:id==='spear'?C.weapons.spear:id==='hammer'?C.weapons.hammer:undefined
 }
-export function strike(s:Session,h:Human,direction:Position,confirm=false){
+export function strike(s:Session,h:Human,direction:Position,confirm=''){
   if(h.action||h.recovery>s.t||h.dashLeft||!standing(h))return '先等动作结束。'
+  if(confirm){
+    const q=s.byId.get(confirm)
+    if(h!==s.player||!q||q===h||q.side===h.side||!s.hears(q)||q.surrendered)return '对方已离开视野、停战或成为同伴。'
+  }
   const weaponInfo=weapon(h)
   if(!weaponInfo)return '手里的是工具。换潮叉、碎岩锤，或空手攻击。'
   if(h.stamina<P.swing)return '耐力不足。'
@@ -26,7 +30,7 @@ export function strike(s:Session,h:Human,direction:Position,confirm=false){
   h.facing=d
   const end=s.t+(sentinel?16:Math.round(weaponInfo.windup*HZ))
   const a:Aim={p:pos(h),d,at:end,range:weaponInfo.rangeM,angle:weaponInfo.angleDeg,width:0,shape:'扇形'}
-  h.action={kind:'strike',p:pos(h),start:s.t,end,target:confirm?'confirmed':'',before:h.pack.rev,aim:a}
+  h.action={kind:'strike',p:pos(h),start:s.t,end,target:confirm,before:h.pack.rev,aim:a}
   h.stamina-=P.swing;h.rest=0
   return ''
 }
@@ -41,7 +45,7 @@ export function humanHit(s:Session,h:Human,j:Job){
     if(h===p||!standing(p)||p.side===h.side||p.surrendered||!inAim(a,p)||!s.sight(a.p,p))continue
     const defending=p.fightUntil>s.t&&p.side==='east'&&h.side==='camp'
     const attacking=h.fightUntil>s.t&&h.side==='east'&&p.side==='camp'
-    if(defending||attacking||h===s.player&&j.target==='confirmed')candidates.push({id:p.id,d:dist2(a.p,p),person:p})
+    if(defending||attacking||h===s.player&&j.target===p.id&&s.revealed(p))candidates.push({id:p.id,d:dist2(a.p,p),person:p})
   }
   const selected=candidates.sort((a,b)=>a.d-b.d||a.id.localeCompare(b.id,'en'))[0]
   if(!selected)return false
@@ -112,12 +116,9 @@ export function beastHit(s:Session,b:Beast){
     }
     return
   }
-  if(b.kind==='bellBeast'){
-    for(const pillar of s.solids)if(inAim(a,pillar)){b.recovering=s.t+4*HZ;break}
-  }
+  // Only the charge path, not the entire fan, can collide with a pillar.
   for(const h of s.w.humans){
-    if(!standing(h)||!inAim(a,h)||!s.sight(a.p,h))continue
-    if(b.kind==='finEel'&&(s.land.get(h.x,h.z)!==Tile.Ford||s.clock.closed))continue
+    if(!standing(h)||!inAim(a,h)||!clearLine(s,a.p,h,b.kind==='finEel'))continue
     if(b.kind==='rootVine')h.rootedUntil=s.t+12
     damage(s,h,def.damage,def.name)
     s.event('injury',h.id,b.kind+' -'+def.damage)
@@ -125,7 +126,10 @@ export function beastHit(s:Session,b:Beast){
   if(['mossBoar','bellBeast','fogCrow','finEel'].includes(b.kind)){
     for(let i=0;i<Math.floor(a.range*5);i++){
       const q=at(b.x+a.d.x*.2,b.z+a.d.z*.2)
-      if(!s.land.ok(q.x,q.z,s.clock.closed)||!s.sight(b,q)||b.kind==='finEel'&&s.land.get(q.x,q.z)!==Tile.Ford)break
+      if(b.kind==='bellBeast'&&s.solids.some(v=>segmentDistance(v,b,q)<.47)){
+        b.recovering=s.t+4*HZ;break
+      }
+      if(!s.land.ok(q.x,q.z,s.clock.closed)||!clearLine(s,b,q,b.kind==='finEel'))break
       b.x=q.x;b.z=q.z
     }
   }
@@ -147,6 +151,7 @@ function choose(s:Session,b:Beast):Prize|undefined{
     if(!s.clock.dark)return
     if(s.w.fuel>0)add('lamp',lamp,0)
     for(const q of s.w.structures)if(q.kind==='beacon'&&q.fixed)add(q.key,q,0)
+    for(const q of s.w.ground)if(q.stack.id==='tinder'&&q.stack.light&&q.stack.fuel)add(q.key,q,0)
   }
   for(const h of s.w.humans){
     if(!standing(h)||dist2(h,b)>def.acquireM**2)continue
@@ -156,6 +161,17 @@ function choose(s:Session,b:Beast):Prize|undefined{
     add(h.id,h,b.kind==='lampMoth'?0:2)
   }
   return list.sort((a,c)=>a.rank-c.rank||a.distance-c.distance||(a.key<c.key?-1:1))[0]
+}
+/** Same line-of-sight test for contact and the telegraph outline. */
+export function clearLine(s:Session,p:Position,q:Position,ford=false){
+  if(!s.sight(p,q))return false
+  if(!ford)return true
+  if(s.clock.closed)return false
+  const n=Math.ceil(dist(p,q)*5)||1
+  for(let i=0;i<=n;i++){
+    if(s.land.get(p.x+(q.x-p.x)*i/n,p.z+(q.z-p.z)*i/n)!==Tile.Ford)return false
+  }
+  return true
 }
 function travel(s:Session,b:Beast,p:Position,speed:number){
   if(dist2(b,p)<.001)return
@@ -167,7 +183,17 @@ function travel(s:Session,b:Beast,p:Position,speed:number){
 }
 export function beastThink(s:Session,b:Beast){
   b.moving=false
-  if(!b.active||b.wind||b.recovering>s.t||s.w.tutorial&&s.clock.day===1&&!s.clock.dark)return
+  if(!b.active||s.w.tutorial&&s.clock.day===1&&!s.clock.dark)return
+  if(b.wind&&b.kind==='ropeOtter'&&s.w.bait.length){
+    // A lure thrown before the bite removes the locked wedge now, never retroactively.
+    const prize=choose(s,b)
+    if(prize?.key.startsWith('bait')){
+      b.wind=null;b.bites=0;b.target=prize.key
+      if(s.w.ropeHits===1)s.w.ropeHits=0
+      if(s.revealed(b))s.note('剪绳獭被引开了。','good')
+    }
+  }
+  if(b.wind||b.recovering>s.t)return
   const def=C.enemies[b.kind]
   if(b.kind==='lampMoth'&&!s.clock.dark){b.target='';b.retreat=true}
   if(b.retreat){
@@ -198,7 +224,7 @@ export function beastThink(s:Session,b:Beast){
   }
   if(bait)return
   const target=dir(b,prize.p)
-  if(target.x||target.z)b.facing=target
+  b.facing=target.x||target.z?target:unit(b.facing.x,b.facing.z)
   b.wind={p:b.kind==='lampMoth'?pos(prize.p):pos(b),at:s.t+Math.round(def.windup*HZ),d:pos(b.facing),
     range:def.reachM,angle:def.angleDeg??0,width:def.widthM??0,shape:def.shape as Aim['shape']}
   if(s.revealed(b))s.event('warn',b.key,def.warn)

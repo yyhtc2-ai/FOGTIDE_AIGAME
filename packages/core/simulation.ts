@@ -16,7 +16,7 @@ export function legal(i:unknown):i is Input{
   switch(a.k){
     case 'move':return validReal(a.x)&&validReal(a.z)&&typeof a.sprint==='boolean'
     case 'walkTo':return validReal(a.x)&&validReal(a.z)
-    case 'attack':return validReal(a.x)&&validReal(a.z)&&(a.confirm===undefined||typeof a.confirm==='boolean')
+    case 'attack':return validReal(a.x)&&validReal(a.z)&&(a.confirm===undefined||typeof a.confirm==='string'&&a.confirm.length<=32)
     case 'control':return (!a.policy||isKey(policies,a.policy))&&(a.enabled===undefined||typeof a.enabled==='boolean')
     case 'chat':return typeof a.text==='string'&&a.text.length<=120&&!!a.text.trim()&&!/[\x00-\x1f]/.test(a.text)
     case 'hold':return typeof a.value==='boolean'
@@ -39,7 +39,7 @@ function takeBack(s:Session){
   const h=s.player
   s.w.auto=false;h.mindState=still(s.t,'手动')
   // Committed actions are not rolled back, and post-strike recovery cannot be skipped.
-  if(h.action&&h.action.kind!=='strike')stopJob(s,h)
+  if(h.action)stopJob(s,h)
   s.note('老汀已交回手动。');s.event('manual',h.id,'')
 }
 function manual(s:Session,m:Input){
@@ -83,7 +83,7 @@ function manual(s:Session,m:Input){
       break
     case 'attack':{
       takeBack(s);s.walk=[]
-      const reason=strike(s,h,m,m.confirm===true)
+      const reason=strike(s,h,m,m.confirm)
       if(reason&&!h.action&&h.recovery<=s.t)s.note(reason,'alert')
       break
     }

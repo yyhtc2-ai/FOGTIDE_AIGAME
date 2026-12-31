@@ -379,6 +379,7 @@ export function say(s:Session,d:Draft){
   const p=s.player
   if(p.dead)return
   s.log('self',d.raw.slice(0,120),p)
+  if(s.onPhrase?.(d)&&d.ambiguous)return
   if(d.ambiguous){s.note(d.ambiguous,'alert');return}
   if(p.down!==null&&!['rescue','status'].includes(d.intent)&&!(d.intent==='confirm'&&s.w.offers.some(q=>q.code===d.code&&q.draft.intent==='rescue'))){
     s.note('倒地时只能求救或询问进度。','alert');return
@@ -386,6 +387,7 @@ export function say(s:Session,d:Draft){
   if(d.intent==='confirm'){confirm(s,d);return}
   const listeners=s.w.humans.filter(h=>h!==p&&s.hears(h)&&(d.who==='*'?h.side==='camp':h.name===d.who)).sort(sorted)
   if(!listeners.length){s.note('对方不在屏幕内，没能听到。','alert');return}
+  if(d.who!=='*'&&listeners.length!==1){s.note('同屏有重名的伙伴，请只对一位说话。','alert');return}
   if(d.who==='*'){
     if(['barter','recruit','raid','amend','move','build','craft'].includes(d.intent)){s.note('这件事要指名一位伙伴。');return}
     if(d.intent==='rescue'){
