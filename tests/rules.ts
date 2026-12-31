@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {registerEdges} from './edges'
 import {C,P,HZ,DAY,calendar,origin,east,well,box,lamp,north,at,pos,dir,dist,dist2,keys,items,recipes,slots,type Input,type Human,type Position,type Item,type Size} from '../packages/contracts'
 import {newWorld,Session,human,stopJob} from '../packages/core/world'
 import {Land,Tile,generate} from '../packages/core/terrain'
@@ -915,5 +916,6 @@ test('AT-09 UI offers require the real proposal, not just chat history',()=>{
   chat(s,'确认 '+code);assert(!project(s).confirmation)
   assert(s.w.chat.some(q=>q.text.includes(code)))
 })
+registerEdges(test)
 console.log('SUITE',ok,'passed,',failed,'failed in',Math.round(performance.now()-start),'ms')
 if(failed)process.exitCode=1

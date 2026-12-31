@@ -1,4 +1,5 @@
 // T20 · measure actual maps separately from the synthetic 20+80 stress host.
+import {identify,sha} from './binary-id.mjs'
 import {makeMapCase,profileMap} from './fixtures.mjs'
 import {openGame,opt,flag} from './play.mjs'
 import {mkdir,writeFile,stat,readdir} from 'node:fs/promises'
@@ -23,6 +24,8 @@ const stats=v=>{
   return {n:a.length,p50:p(.5),p95:p(.95),p99:p(.99),max:p(1)}
 }
 await mkdir(out,{recursive:true})
+const inputs=()=>!cpu&&opt('exe')?identify(opt('exe')):sha('content/catalog.json')
+const before=await inputs()
 async function render(size,site,arrival){
   const id=[size,site,arrival?'arrive':'spread'].join('-')
   const t=makeMapCase(run,size,site,arrival)
@@ -151,3 +154,5 @@ for(const size of sizes)for(const site of sites)for(const arrival of modes){
 }
 console.log('T20',scenes.length,'cases · outside budget',JSON.stringify(failures))
 assert.equal(failures.length,0)
+assert.deepEqual(await inputs(),before)
+await writeFile(path.join(out,'identity.json'),JSON.stringify({cpu,seconds:duration,inputs:before,cases:scenes.length},null,2)+'\n')

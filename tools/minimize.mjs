@@ -1,4 +1,5 @@
 /** Real wall-clock suspension test; QA profile only. Never advances the clock or edits a save. */
+import {identify} from './binary-id.mjs'
 import {openGame,opt} from './play.mjs'
 import {readFile,readdir,writeFile} from 'node:fs/promises'
 import path from 'node:path'
@@ -6,6 +7,8 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 const duration=Number(opt('seconds','7200'))*1000
 assert(Number.isFinite(duration)&&duration>0&&duration<=28800000)
+const identity=()=>opt('exe')?identify(opt('exe')):null
+const inputs=await identity()
 const game=await openGame()
 const {page,web,profile,out,launched,shot,wait,click,key,title,text,close,verify,pauseBriefly:delay}=game
 const saved=async()=>{
@@ -64,7 +67,11 @@ try{
   assert(next.humans[0].x>world.humans[0].x)
   await click('resume');await wait('.goal');await shot('after-input')
   await key('Escape');await click('menu');await title()
-  verify();ok=true
+  verify()
+  assert.deepEqual(await identity(),inputs)
+  await writeFile(path.join(out,'restored.json'),JSON.stringify({inputs,ms:Math.floor(total),samples:sample.length,
+    pausedTick:world.t,resumedTick:next.t,travelX:next.humans[0].x-world.humans[0].x},null,2)+'\n')
+  ok=true
   console.log('PASS AT-12 actual minimum ms',Math.floor(total),'paused tick',world.t,'resumed',next.t)
 } catch(e){
   console.error('Observation',await text().catch(()=>''));throw e

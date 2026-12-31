@@ -37,7 +37,7 @@ export async function openGame(profile,appDir){
  })
  page.on('request',r=>{
    const u=new URL(r.url())
-   if(['http:','https:','ws:','wss:'].includes(u.protocol)&&u.hostname!=='127.0.0.1')external.push(r.url().split('?')[0])
+   if(['http:','https:','ws:','wss:'].includes(u.protocol)&&(!web||u.hostname!=='127.0.0.1'))external.push(r.url().split('?')[0])
  })
  const click=async act=>page.locator('[data-act="'+act+'"]:visible').first().click({timeout:5000})
  const key=k=>page.keyboard.press(k)
@@ -96,6 +96,14 @@ export async function openGame(profile,appDir){
  }
  try{
    if(web)await page.goto(server.url)
+   if(flag('offline')){
+     assert(!web,'Only disconnect the isolated desktop renderer, never the host network')
+     await page.context().setOffline(true)
+     await page.reload({waitUntil:'load',timeout:20000})
+     assert.equal(await page.evaluate(()=>navigator.onLine),false)
+     assert.equal(new URL(page.url()).protocol,'file:')
+     console.log('Offline file reload; renderer reports navigator.onLine=false')
+   }
    await page.locator('#wait[hidden]').waitFor({state:'attached',timeout:23000})
    await title()
    console.log((await page.title()),await page.evaluate(()=>[innerWidth,innerHeight,devicePixelRatio,!!window.fogtide,!!document.querySelector('#sea')?.getContext('webgl2')]))
