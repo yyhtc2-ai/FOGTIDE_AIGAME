@@ -59,6 +59,7 @@ export function parse(text:string,peopleNames:readonly string[] = people.map(k=>
   if(/几捆了|多少捆了|进度如何/.test(rest)&&who&&!(rest.match(actionQuantity)||[]).length&&!/取消|改成|撤单|别|不|再去/.test(rest))return {...a,intent:'status'}
   if(/[-+−负]\d|[零一二三四五六七八九]点[零一二三四五六七八九]|\d[.．/]\d|[百千万]|[几多少半]捆|十.*十/.test(t))return fail('请说清一个正整数数量。')
   if(/求救|^救我|快救我|我倒了|救命|救救我/.test(t)&&!a.who)a.who='*'
+  if(/^(?:这次|先|还是)?算了(?:吧)?$/.test(rest))return {...a,intent:'cancel',dismiss:true}
   if(!a.who)return fail('先叫一位同屏伙伴的名字，或说“全体”。')
   let body=rest
   if(/别走浅滩|不要走浅滩|不走浅滩|高路|绕开浅滩|走高地/.test(rest)){
@@ -79,6 +80,13 @@ export function parse(text:string,peopleNames:readonly string[] = people.map(k=>
   if(!swapping&&goods.length>1)return fail(bad)
   a.item=moving?goods[0]:goods[0]??which(body);a.n=quantity(body)
   if(!Number.isFinite(a.n)||a.n>99)return fail('请把数量写成 1 至 99 的整数。')
+  // Water is a single physical bucket, not a stack of items addressed to a box.
+  const pour=body.replace(/^(?:请|麻烦)?(?:天黑前|入夜前|天亮前|黎明前)?/,'')
+  if(/^(?:把)?(?:手里|手上)?(?:的)?(?:这|那|1|一)桶(?:淡)?水(?:送到|送去|送回|倒进|交给)(?:营地)?(?:石臼)?锅(?:里|边)?$/.test(pour))
+    return {...a,intent:'gather',goal:'inHand',item:'water',n:1}
+  if(/^(?:去|到|从)?风井(?:打|提|取|采集)(?:1|一)桶(?:淡)?水(?:送到|送去|送回|倒进|交给)(?:营地)?(?:石臼)?锅(?:里|边)?$/.test(pour))
+    return {...a,intent:'gather',goal:'well',item:'water',n:1}
+  if(a.item==='water'||/打水|桶水/.test(body))return fail('水不入箱。请说“去风井打1桶淡水，送到石臼锅”。')
   if(/救|扶起|扶我|包扎|帮我起来/.test(body)&&!/改做|换岗|担任|改当|转岗/.test(body)){
     a.intent='rescue';a.goal=found[all?0:1]??(/救我|救命|求救|我倒|扶我|帮我起来/.test(body)?'老汀':'')
     if(!a.goal)return fail('要救谁？请直说名字。')

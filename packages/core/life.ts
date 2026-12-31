@@ -44,6 +44,7 @@ export function die(s:Session,h:Human){
   const p=h.pack
   for(const item of [...slots.map(k=>p.gear[k]),...p.bag])if(item){
     if(item.id==='lantern')item.light=false
+    if(item.id==='bucket'&&item.water){item.water=false;s.event('spill',h.id,item.uid)}
     s.dropped(h,item)
   }
   if(p.dry)s.dropped(h,s.make('bundle',p.dry))

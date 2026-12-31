@@ -111,6 +111,7 @@ export function consume(bag:Cell[],id:Item,n:number,t=0,wet=false){
   return true
 }
 export function receive(h:Human,p:Pack,s:Stack):string {
+  if(s.water)return '满桶不能放进行囊。'
   if(weight(p)+grams(s)>cap(h))return '超出负重上限，先存放一些物品。'
   if(s.id==='bundle'){
     if(p.gear.back?.id!=='frame')return '要先装备木背架。'
@@ -241,6 +242,10 @@ export function invariant(h:Human){
   const p=h.pack
   if(p.bag.length!==10||Object.keys(p.gear).length!==7||slots.some(k=>!(k in p.gear)))return false
   if(p.gear.mainHand?.id==='hammer'&&p.gear.offHand)return false
+  for(const key of slots){
+    const a=p.gear[key]
+    if(a&&(a.id==='bucket'?typeof a.water!=='boolean':a.water!==undefined))return false
+  }
   if(countWood(p)>P.frameCap||p.wet<0||p.dry<0||!Number.isInteger(p.wet)||!Number.isInteger(p.dry)||countWood(p)&&!p.gear.back||weight(p)>cap(h))return false
   if(slots.some(k=>p.gear[k]&&(p.gear[k]!.n!==1||wearSlot(p.gear[k]!.id)!==k)))return false
   return validCells(p.bag,false)

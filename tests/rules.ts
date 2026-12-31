@@ -510,5 +510,212 @@ test('AT-25 day 10000 is not a cap; signal and discovered lights persist, time d
   stepAt(s,10000*DAY-1);advance(s,3)
   assert.equal(s.clock.day,10001);assert.equal(s.w.signal,28);assert.equal(s.w.diedAt,null)
 })
+const waterTrip='阿岑，去风井打1桶淡水，送到石臼锅。'
+const giveWater='阿岑，把这桶水送到石臼锅。'
+test('AT-13/14 G32 water: shared pot buffer and one physical bucket through cooking and relighting',()=>{
+  const s=isolated(),pot=s.w.structures.find(q=>q.key==='camp-pot')!,p=s.player
+  const supply=s.w.nodes.find(q=>q.item==='water'&&q.name==='风井')!
+  const bc=s.make('bucket');p.pack.bag[5]=bc;assert(swapGear(p,'bucket'))
+  jump(p,supply);const before=weight(p.pack)
+  assert.equal(startHarvest(s,p,supply),'')
+  advance(s,2*HZ+1)
+  assert.equal(p.pack.gear.mainHand?.water,true)
+  assert.equal(weight(p.pack),before+1000)
+  const water=()=>playerUse(s,{k:'use',key:pot.key,verb:'water',selfRev:p.pack.rev})
+  assert.match(water(),/走近/);assert(!pot.water)
+  jump(p,pot)
+  assert.equal(water(),'');assert.equal(p.pack.gear.mainHand!.uid,bc.uid)
+  assert.equal(weight(p.pack),before);assert.equal(pot.water,true)
+  assert.match(water(),/手持/);assert(!p.pack.gear.mainHand!.water)
+  assert.equal(fillBucket(p),'');assert.match(water(),/已有/)
+  assert.equal(p.pack.gear.mainHand!.water,true)
+  const ok=s.w.humans[2]
+  jump(ok,pot);insert(ok.pack.bag,s.make('clam'));insert(ok.pack.bag,s.make('clay'))
+  assert.match(beginCraft(s,ok,'stew'),/火/)
+  s.w.fuel=2*HZ
+  assert.equal(beginCraft(s,ok,'stew'),'')
+  advance(s,6*HZ+1)
+  assert.equal(pot.water,true);assert.equal(amount(ok.pack.bag,'clay'),1)
+  assert.equal(amount(ok.pack.bag,'stew'),0)
+  s.w.fuel=24*HZ
+  assert.equal(beginCraft(s,ok,'stew'),'');advance(s,6*HZ+1)
+  assert.equal(pot.water,false);assert.equal(amount(ok.pack.bag,'stew'),1)
+  assert(p.pack.gear.mainHand!.water)
+  insert(p.pack.bag,s.make('clam'));insert(p.pack.bag,s.make('clay'))
+  assert.equal(beginCraft(s,p,'stew'),'');advance(s,6*HZ+1)
+  assert.equal(p.pack.gear.mainHand!.water,false)
+  assert.equal(amount(p.pack.bag,'stew'),1)
+  assert(invariant(ok)&&invariant(p))
+})
+test('AT-13/14 G32 Cen: real gift, bid without mutation, well lease, cancel in transit, redeliver and return to axe',()=>{
+  const s=isolated(),cen=s.w.humans[1],he=s.w.humans[2],p=s.player
+  jump(p,cen)
+  const pot=s.w.structures.find(q=>q.key==='camp-pot')!
+  const well=s.w.nodes.find(q=>q.item==='water'&&q.name==='风井')!,n=well.count
+  const bucket=s.make('bucket'),axe=cen.pack.gear.mainHand!.uid
+  p.pack.bag[5]=bucket
+  const d=parse(waterTrip)
+  assert.equal(d.ambiguous,undefined);assert.equal(d.goal,'well')
+  assert.match(estimate(s,cen,d).why,/空木桶/)
+  assert.equal(playerUse(s,{k:'use',key:'cen',verb:'give',idx:5,n:1}),'')
+  assert(!p.pack.bag[5]);assert.equal(amount(cen.pack.bag,'bucket'),1)
+  const old=structuredClone(cen.pack),e=estimate(s,cen,d)
+  assert.equal(e.n,1,e.why);assert.deepEqual(cen.pack,old)
+  chat(s,waterTrip)
+  assert.equal(cen.pack.gear.mainHand!.uid,bucket.uid,last(s))
+  assert.equal(s.available(well.key,'keeper',well.count),n-1)
+  assert.equal(s.available('water:camp-pot','keeper'),0)
+  he.pack.bag[8]=s.make('bucket')
+  assert.match(estimate(s,he,{...d,who:he.name}).why,/送水/)
+  for(let i=0;i<16*HZ&&!cen.pack.gear.mainHand?.water;i++)tick(s)
+  assert(cen.pack.gear.mainHand?.water);assert.equal(well.count,n-1)
+  assert(s.hears(cen));chat(s,'阿岑，撤单。')
+  assert(!cen.order);assert(cen.pack.gear.mainHand?.water);assert(!pot.water)
+  assert.equal(s.available('water:camp-pot','keeper'),1)
+  chat(s,q6);assert(!cen.order);assert.match(last(s)!,/满桶/)
+  chat(s,giveWater)
+  assert(cen.order,last(s));assert.equal(s.w.orders[0].cargo,1)
+  for(let i=0;i<20*HZ&&cen.order;i++)tick(s)
+  assert(!cen.order)
+  assert.equal(pot.water,true);assert.equal(well.count,n-1)
+  assert.equal(s.w.receipts.length,1)
+  assert.equal(cen.pack.gear.mainHand?.water,false)
+  assert.equal(cen.pack.gear.mainHand?.uid,bucket.uid)
+  assert.equal(amount(s.camp.bag,'water'),0)
+  assert.match(estimate(s,cen,d).why,/还有淡水/)
+  chat(s,q6)
+  assert(cen.order,last(s));assert.equal(cen.pack.gear.mainHand!.uid,axe)
+  assert.equal(amount(cen.pack.bag,'bucket'),1);assert(invariant(cen))
+})
+test('AT-13/14 G32: water delivered once at the quoted tick, no stock of abstract water',()=>{
+  const s=world(),h=s.w.humans[1],p=s.w.structures.find(q=>q.key==='camp-pot')!
+  h.pack.bag[6]=s.make('bucket')
+  for(const phrase of ['阿岑，把这桶水送到营地木箱','阿岑，去风井打2桶淡水，送到石臼锅','阿岑，别去风井打1桶淡水送到石臼锅','阿岑，去风井采集1份淡水送到营地木箱'])assert(parse(phrase).ambiguous,phrase)
+  chat(s,waterTrip)
+  const eta=s.w.orders[0].eta
+  to(s,eta);assert(!p.water)
+  advance(s,1)
+  assert(p.water,last(s));assert.equal(s.w.receipts.length,1);assert.equal(s.w.diary.find(q=>q.type==='deliver')?.tick,eta)
+  assert.equal(s.w.locks.filter(l=>l.owner===h.id).length,0)
+  assert(!h.order);assert.equal(s.w.history.at(-1)?.done,1)
+  assert(!s.w.crates.some(b=>amount(b.bag,'water')))
+})
+test('AT-04/19 dismiss a draft, not a signed order; offscreen drafts cannot be dismissed remotely',()=>{
+  const s=isolated(),h=s.w.humans[1]
+  chat(s,q6)
+  const id=h.order
+  assert(id);chat(s,'阿岑，算了。');assert.equal(h.order,id)
+  chat(s,'算了');assert.equal(h.order,id)
+  chat(s,'阿岑刚才那单算了');assert(!h.order)
+  stepAt(s,353*HZ)
+  chat(s,q6)
+  assert.equal(s.w.offers.length,1,last(s));assert(!h.order)
+  const old=pos(h)
+  jump(h,north);assert(!s.hears(h))
+  chat(s,'阿岑，算了');assert.equal(s.w.offers.length,1)
+  jump(h,old);chat(s,'算了')
+  assert.equal(s.w.offers.length,0)
+  chat(s,'同意');assert(!h.order)
+})
+test('AT-13/16 production: all 24 recipes use real material, tool and output paths for both human controllers',()=>{
+  assert.equal(recipes.length,24)
+  let runs=0
+  for(const id of recipes)for(const index of [0,1]){
+    const s=isolated(),r=C.recipes[id],h=s.w.humans[index]
+    const name=h.id+'/'+id
+    h.pack=blank();h.fitness=80;h.pack.gear.back=s.make('frame')
+    s.w.fuel=100*HZ
+    if(id==='bundle'){
+      const n=s.w.nodes.find(q=>q.key==='brush-north')!
+      const count=n.count
+      h.pack.gear.mainHand=s.make('hatchet')
+      jump(h,n)
+      assert.equal(startHarvest(s,h,n),'')
+      to(s,h.action!.end+1)
+      assert.equal(h.pack.dry,1);assert.equal(n.count,count-1)
+      assert.equal(h.pack.gear.mainHand.uses,P.axeUses-1)
+    }else{
+      if(r.station==='石臼锅')jump(h,s.w.structures.find(q=>q.kind==='pot')!)
+      if(r.station==='铆钉台'){
+        const point=id==='bridge'?at(0,-3.1):at(-2,1)
+        s.w.structures.push({...point,key:'table-test',kind:'bench'})
+        jump(h,point)
+      }
+      const initial=s.w.structures.length
+      for(const it of r.inputs){
+        if(it.id==='water'){h.pack.gear.mainHand=s.make('bucket');assert.equal(fillBucket(h),'')}
+        else assert(insert(h.pack.bag,s.make(it.id as Item,it.n)),name)
+      }
+      const before=structuredClone(h.pack)
+      const b=craftCheck(s,h,id,s.t+r.seconds*HZ)
+      assert.equal(b.info.reason,'',name+' · '+b.info.reason)
+      assert.deepEqual(before,h.pack)
+      assert.equal(beginCraft(s,h,id),'',name)
+      const end=s.t+r.seconds*HZ
+      to(s,end);assert.deepEqual(h.pack,before,name+' premature debit')
+      tick(s)
+      if(b.place){
+        assert.equal(s.w.structures.length,initial+1,name)
+        assert.equal(s.w.structures.at(-1)?.kind,id,name)
+        if(id==='bridge')assert(s.land.extra.has(s.land.index(b.place.x,b.place.z)))
+      }else{
+        const v=amount(h.pack.bag,id,s.t)
+        assert.equal(v,r.amount,name+' output')
+      }
+      for(const it of r.inputs)if(it.id!=='water')assert.equal(amount(h.pack.bag,it.id as Item),0,name+' residue')
+    }
+    assert(invariant(h));runs++
+  }
+  assert.equal(runs,48)
+})
+test('G32 Pu and Bai: one hot meal, one rain cape, interrupted claims release, no borrowing private bags',()=>{
+  const s=world(),p=s.player,cook=s.byId.get('pu')!,tailor=s.byId.get('bai')!
+  const pot=s.w.structures.find(a=>a.key==='camp-pot')!,dish=s.w.crates.find(a=>a.id===pot.key)!
+  for(const h of [cook,tailor]){
+    h.side='camp';h.pack=blank();h.hp=100;h.trust=75;h.fitness=80
+  }
+  jump(p,pot);jump(cook,pot);s.w.fuel=52*HZ
+  const potBefore=structuredClone(dish.bag)
+  assert(insert(dish.bag,s.make('clam')))
+  assert(insert(s.camp.bag,s.make('clay')))
+  assert.equal(beginCraft(s,cook,'stew'),'请先往锅里交一桶淡水，或拿着满桶。')
+  p.pack.bag[8]=s.make('bucket');assert(swapGear(p,'bucket'));assert.equal(fillBucket(p),'')
+  assert.equal(playerUse(s,{k:'use',key:pot.key,verb:'water'}),'')
+  chat(s,'蒲米，做1碗陶碗羹。');assert(cook.order,last(s))
+  assert(s.w.locks.some(a=>a.owner===cook.id&&a.id==='camp-pot:clam'))
+  assert(s.w.locks.some(a=>a.owner===cook.id&&a.id==='camp:clay'))
+  assert.match(playerUse(s,{k:'use',key:pot.key,verb:'withdraw',idx:0,n:1}),/预留/)
+  chat(s,'蒲米，撤单。');assert(pot.water);assert(!cook.order)
+  assert.equal(amount(dish.bag,'clam'),1);assert.equal(amount(s.camp.bag,'clay'),1)
+  assert(!s.w.locks.some(a=>a.owner===cook.id))
+  chat(s,'蒲米，做1碗陶碗羹。')
+  advance(s,6*HZ+1)
+  assert.equal(amount(cook.pack.bag,'stew'),1)
+  assert.equal(amount(s.camp.bag,'clay'),0);assert.deepEqual(dish.bag,potBefore);assert(!pot.water)
+  s.w.structures.push({...at(-1,2),key:'table-near-tailor',kind:'bench'})
+  jump(tailor,at(-1,2))
+  insert(tailor.pack.bag,s.make('rush',6));insert(tailor.pack.bag,s.make('downFeather',3));insert(tailor.pack.bag,s.make('cord',2))
+  chat(s,'白栎，做1件芦羽蓑衣。');assert(tailor.order,last(s))
+  advance(s,8*HZ+1)
+  assert.equal(amount(tailor.pack.bag,'coat'),1)
+  assert.equal(amount(p.pack.bag,'coat'),0)
+  assert(!tailor.pack.gear.body)
+  assert.equal(amount(tailor.pack.bag,'downFeather'),0)
+  assert(invariant(tailor)&&invariant(cook))
+})
+test('AT-13/14 spill only on actual death: the same empty bucket can be recovered safely',()=>{
+  const s=isolated(),h=s.w.humans[1],p=s.player
+  const bucket=s.make('bucket')
+  h.pack.bag[5]=bucket;assert(swapGear(h,'bucket'));assert.equal(fillBucket(h),'')
+  damage(s,h,100,'受伤')
+  assert(!h.dead);assert(h.pack.gear.mainHand?.water)
+  assert.match(receive(p,p.pack,h.pack.gear.mainHand!),/满桶/)
+  die(s,h)
+  const d=s.w.ground.find(g=>g.stack.uid===bucket.uid)!
+  assert.equal(d.stack.water,false);jump(p,d)
+  assert.equal(playerUse(s,{k:'use',key:d.key,verb:'take'}),'')
+  assert(p.pack.bag.some(q=>q?.uid===bucket.uid))
+  assert(invariant(p));assert(!s.w.ground.some(g=>g.stack.uid===bucket.uid))
+})
 console.log('SUITE',ok,'passed,',failed,'failed in',Math.round(performance.now()-start),'ms')
 if(failed)process.exitCode=1

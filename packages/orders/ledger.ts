@@ -4,7 +4,7 @@ import {
 } from '../contracts'
 import {Session,planAt,standing,follow,stopJob,still} from '../core/world'
 import {swapGear,cap,weight,room,woodRoom,transfer,amount,consume,fork,insert,receive,takeAt,valid,food,nameOf,copyStack} from '../core/items'
-import {beginCraft,craftCheck,finishWork,gatherSeconds,startHarvest} from '../core/work'
+import {deliverWater,beginCraft,craftCheck,finishWork,gatherSeconds,startHarvest} from '../core/work'
 import {retireOrder,beginAid,canReachPatient} from '../core/life'
 import {parse} from './parse'
 
@@ -20,7 +20,8 @@ const defaultDue=(s:Session,d:Draft)=>{
 }
 export function acceptScore(s:Session,h:Human,d:Draft,risk=0,conflict=false){
   const role=h.duty||h.role
-  const expert=(d.intent==='gather'&&d.item==='bundle'&&/伐木|炭工|采集|备柴/.test(role))||
+  const expert=(d.intent==='gather'&&d.item==='water'&&(h.pack.gear.mainHand?.id==='bucket'||amount(h.pack.bag,'bucket')>0))||
+    (d.intent==='gather'&&d.item==='bundle'&&/伐木|炭工|采集|备柴/.test(role))||
     (d.intent==='gather'&&/药师|渔人|采石|拾荒|采集/.test(role))||
     (isMaker(d)&&/修械|厨师|制衣|伐木|炭/.test(role))||
     (d.intent==='rescue'&&/药师|救援/.test(role))||
@@ -43,7 +44,8 @@ export function getNode(s:Session,h:Human,d:Draft){
   return availablePatches(s,h,d)[0]
 }
 function containers(s:Session,d:Draft){
-  const dish=s.w.crates.find(c=>c.id!=='camp'&&c.id!=='east')
+  const dish=s.w.crates.find(c=>c.id==='camp-pot')
+  if(d.item==='water')return {src:undefined,dst:dish}
   return d.intent==='raid'?{src:s.outpost,dst:s.camp}:d.intent==='move'?
     d.goal==='toPot'?{src:s.camp,dst:dish}:{src:dish,dst:s.camp}:{src:undefined,dst:s.camp}
 }
@@ -55,6 +57,16 @@ function takeQty(h:Human,item:Item){
   const w=C.items[item].grams
   return w?Math.min(room(h.pack.bag,item),Math.floor((cap(h)-weight(h.pack))/w)):0
 }
+function prepareHands(h:Human,d:Draft){
+  const tool=d.intent==='gather'?(d.item==='bundle'?'hatchet':d.item==='water'?'bucket':null):null
+  if(!tool)return {pack:h.pack,why:''}
+  if(h.pack.gear.mainHand?.water&&tool!=='bucket')
+    return {pack:h.pack,why:'手里是满桶，先让我把这桶水送到石臼锅。'}
+  // Quotes, group bidding and counteroffers must not equip or evict anything.
+  const trial={...h,pack:fork(h.pack)}
+  const ready=swapGear(trial,tool)
+  return {pack:trial.pack,why:ready?'':tool==='hatchet'?'我需要能换上片石斧。':'请先给我一只空木桶。'}
+}
 export type Estimate={n:number;due:number;end:number;seconds:number;steps:number;why:string;key:string;goal:Position;route:Position[];low:boolean;stops?:Order['stops']}
 export function estimate(s:Session,h:Human,d:Draft):Estimate{
   const due=defaultDue(s,d),low=d.route==='low'
@@ -64,11 +76,32 @@ export function estimate(s:Session,h:Human,d:Draft):Estimate{
   if(low&&s.clock.closed)return fail('浅滩已封，不能走低路。')
   let available=d.n,goal:Position=origin,key='',work=0,baseCost=0
   if(d.intent==='gather'){
+    const equip=prepareHands(h,d)
+    if(equip.why)return fail(equip.why)
+    h={...h,pack:equip.pack}
+    let depot:Position=origin
+    const water=d.item==='water'
+    if(water){
+      if(d.n!==1)return fail('一趟只能交一桶水。')
+      const pot=s.w.structures.find(q=>q.key==='camp-pot'&&q.kind==='pot')
+      if(!pot||!containers(s,d).dst)return fail('没有可交水的石臼锅。')
+      if(pot.water)return fail('锅里还有淡水，用完再打。')
+      if(!s.available('water:'+pot.key,h.id))return fail('已经有人在送水。')
+      if(h.pack.gear.mainHand?.water){
+        const route=path(s,h,pot,low)
+        if(!route)return fail('去锅边的路断了。')
+        const steps=Math.max(1,Math.ceil(s.land.pathLength(h,route)/WALK*HZ-1e-7))+P.unload*HZ
+        if(s.t+steps>due)return fail('送不及了。')
+        return {...result,key:pot.key,goal:pos(pot),route,n:1,end:s.t+steps,steps,seconds:Math.ceil(steps/HZ)}
+      }
+      if(d.goal==='inHand')return fail('桶里没水，先让我去风井打水吧。')
+      if(weight(h.pack)+C.items.water.grams>cap(h))return fail('还差 1 kg 余重，打不了水。')
+      depot=pot
+    }
     const patches=availablePatches(s,h,d)
     if(!patches.length)return fail('附近没有可用的采集点。')
     if(d.item==='bundle'&&(h.pack.gear.mainHand?.id!=='hatchet'||!h.pack.gear.back))return fail('我需要片石斧和空的背架位置。')
-    if(d.item==='water')return fail('井水要装在木桶里，不能放入营箱。')
-    const max=Math.min(d.n,takeQty(h,d.item!),room(s.camp.bag,d.item!,true),
+    const max=water?1:Math.min(d.n,takeQty(h,d.item!),room(s.camp.bag,d.item!,true),
       d.item==='bundle'?h.pack.gear.mainHand?.uses??0:99)
     if(!max)return fail('没有足够的格位、余重或耐久。')
     const stops:{key:string;n:number}[]=[]
@@ -80,7 +113,7 @@ export function estimate(s:Session,h:Human,d:Draft):Estimate{
     while(patches.length&&result.n<max){
       if(stops.length)patches.sort((a,b)=>dist2(a,here)-dist2(b,here))
       const node=patches.shift()!
-      const trip=path(s,here,node,low),back=path(s,node,origin,low)
+      const trip=path(s,here,node,low),back=path(s,node,depot,low)
       if(!trip||!back)continue
       const there=travel(here,trip),remaining=travel(node,back)+P.unload*HZ
       const interval=Math.round(gatherSeconds(h,node.item)*HZ)
@@ -143,6 +176,7 @@ function planRoute(h:Human,o:Order,route:Position[],label:string){
 const cargoKey=(o:Order)=>o.request.intent==='gather'?o.target:o.target+':'+o.request.item
 function reserveRemainder(s:Session,h:Human,o:Order){
   s.release(h,o.id)
+  if(o.request.item==='water')s.reserve('water:camp-pot',h,1,o.id)
   const left=o.wanted-o.received-o.cargo
   if(left<=0){o.stops=undefined;return}
   if(!o.stops){s.reserve(cargoKey(o),h,left,o.id);return}
@@ -165,11 +199,19 @@ function startCargo(s:Session,h:Human,d:Draft,confirmed=false){
   }
   if(score<P.counter&&!confirmed){s.reply(h,'我没把握办成，换个人问问吧。');return}
   if(e.n<d.n||score<P.accept&&!confirmed){
-    propose(s,h,d,e.n,'算上回程，最多能交 '+e.n+(d.item==='bundle'?' 捆。':' 份。'));return
+    propose(s,h,d,e.n,'算上回程，最多能交 '+e.n+(d.item==='bundle'?' 捆。':d.item==='water'?' 桶。':' 份。'));return
   }
+  const eq=prepareHands(h,d)
+  if(eq.why){s.reply(h,eq.why);return}
   const o=freshOrder(s,h,d,e.due,e.goal,e.key,e.end)
+  if(eq.pack.rev!==h.pack.rev){
+    h.pack=eq.pack
+    s.event('equip',h.id,'mainHand '+eq.pack.gear.mainHand!.id,true)
+  }
+  const carrying=d.item==='water'&&h.pack.gear.mainHand?.water
+  if(carrying){o.cargo=1;o.phase='returning'}
   o.stops=e.stops
-  reserveRemainder(s,h,o);planRoute(h,o,e.route,'去取'+nameOf(d.item!))
+  reserveRemainder(s,h,o);planRoute(h,o,e.route,carrying?'送水到石臼锅':'去取'+nameOf(d.item!))
   const time=mmss((e.end-o.at+s.clock.local)/HZ)
   s.reply(h,'#'+o.id+' 收到，'+(e.low?'趁退潮':'走高路')+'。'+nameOf(d.item!)+' ×'+o.wanted+'，预计 '+time+' 送到。')
 }
@@ -384,6 +426,16 @@ export function say(s:Session,d:Draft){
   if(p.down!==null&&!['rescue','status'].includes(d.intent)&&!(d.intent==='confirm'&&s.w.offers.some(q=>q.code===d.code&&q.draft.intent==='rescue'))){
     s.note('倒地时只能求救或询问进度。','alert');return
   }
+  if(d.dismiss){
+    const list=s.w.offers.filter(v=>{
+      const h=s.byId.get(v.by)
+      return h&&s.hears(h)&&(!d.who||d.who==='*'||d.who===h.name)
+    })
+    if(list.length!==1){s.note(list.length?'请指名要放弃谁的提议。':'没有待定提议；已接工作要明确说“撤单”。');return}
+    s.w.offers=s.w.offers.filter(v=>v!==list[0])
+    s.note('已放弃待定提议。已接的工作不变。')
+    return
+  }
   if(d.intent==='confirm'){confirm(s,d);return}
   const listeners=s.w.humans.filter(h=>h!==p&&s.hears(h)&&(d.who==='*'?h.side==='camp':h.name===d.who)).sort(sorted)
   if(!listeners.length){s.note('对方不在屏幕内，没能听到。','alert');return}
@@ -452,6 +504,13 @@ function receiveCargo(s:Session,h:Human,o:Order){
   if(!dst||!s.near(h,dst)){failOrder(s,h,'交接点不在身边。');return}
   const key=o.id+':'+o.rev+':'+(o.deliveries+1)
   if(s.w.receipts.includes(key)){failOrder(s,h,'交货回执已存在。');return}
+  if(item==='water'){
+    if(o.cargo!==1||o.received||o.wanted!==1){failOrder(s,h,'送水记录对不上。');return}
+    const why=deliverWater(s,h,dst.id)
+    if(why){failOrder(s,h,why);return}
+    receipt(s,h,o,key,item,1,'石臼锅')
+    return
+  }
   const stored=item==='bundle'?h.pack.dry:amount(h.pack.bag,item,s.t)
   const n=Math.min(o.wanted-o.received,o.cargo,stored,room(dst.bag,item,true))
   if(n<=0){failOrder(s,h,stored?'箱子满了。':'没有可以交付的干货。');return}
@@ -468,13 +527,16 @@ function receiveCargo(s:Session,h:Human,o:Order){
   }
   h.pack=p;h.pack.rev++
   dst.bag=bag;dst.rev++
+  receipt(s,h,o,key,item,n,dst.name)
+}
+function receipt(s:Session,h:Human,o:Order,key:string,item:Item,n:number,destination:string){
   o.deliveries++;o.received+=n;o.cargo-=n
   s.w.receipts.push(key)
   if(s.w.receipts.length>128)s.w.receipts.shift()
   s.event('deliver',h.id,key+' '+item+' '+n,true)
   if(item==='bundle')s.observe('wood')
   const full=o.received>=o.wanted
-  s.reply(h,'#'+o.id+' '+o.received+' '+(item==='bundle'?'捆':'份')+nameOf(item)+'进了'+dst.name+'。'+(item==='bundle'&&s.w.fuel===0?'灯还没添。':''))
+  s.reply(h,'#'+o.id+' '+o.received+' '+(item==='bundle'?'捆':'份')+nameOf(item)+'进了'+destination+'。'+(item==='bundle'&&s.w.fuel===0?'灯还没添。':''))
   retireOrder(s,h,full?'已交付':'部分交付',full?4:0)
 }
 function stepCargo(s:Session,h:Human,o:Order,j:Job){

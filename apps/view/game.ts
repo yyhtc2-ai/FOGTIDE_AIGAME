@@ -384,7 +384,7 @@ class Game{
     const p=this.pref
     document.body.classList.toggle('large',p.large)
     document.body.classList.toggle('reduce',p.reduced)
-    if(!window.foamPreview)try{localStorage.setItem(this.stamp,JSON.stringify(p))}catch{}
+    if(!__PAGE_SESSION__&&!window.foamPreview)try{localStorage.setItem(this.stamp,JSON.stringify(p))}catch{}
     this.music.refresh()
   }
 
@@ -503,6 +503,8 @@ class Game{
       }
       case 'uproot':
         this.panel('');this.input({k:'use',verb:'pluck',key:ui.site,n:2});return
+      case 'water':
+        this.input({k:'use',key:ui.site,verb:'water',selfRev:f.me.pack.rev});return
       case 'hang':case 'collect':case 'repair':{
         this.input({k:'use',key:ui.site,verb:cmd,idx:Number(arg)})
         if(cmd==='repair')this.panel('')

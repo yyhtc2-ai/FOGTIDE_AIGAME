@@ -97,6 +97,7 @@ export function examples(f:Frame,ui:UI):[string,string][]{
   const code=recent.map(q=>q.text.match(/\bC\d{1,8}\b/)?.[0]||q.text.match(/C\d{1,8}/)?.[0]).find(Boolean)
   if(code)out.unshift(['确认 '+code,'确认 '+code])
   if(ui.more&&!down){
+    out.push(['打水入锅',who+'，去风井打1桶淡水，送到石臼锅。'],['送手里的水',who+'，把这桶水送到石臼锅。'],['放弃提议',who+'，算了。'])
     for(const k of ['follow','return','guard','move','craft','build','rescue','job','barter','recruit','raid'] as Intent[]){
       out.push([C.intents[k].name,C.intents[k].sample])
     }
@@ -133,11 +134,12 @@ export function manual(ui:UI,f?:Frame){
       ['Tab / B / M','行囊与装备 / 制作 / 海图与路标。打开时世界仍在运行。'],['Enter','写草稿、发送。聊天只降速，不暂停。'],['Esc / F1 / F11','逐层返回或暂停 / 守灯手册 / 全屏。失焦自动暂停。']
     ].map(([k,t])=>'<dt>'+kbd(k)+'</dt><dd>'+t+'</dd>').join('')+'</dl>'
   }else if(page===2){
-    body=hintCard('同屏才听得见','独立的本机口令解析支持下面 16 种意图。一次只说一件事；对方可以拒绝或还价。屏外不补发、也不隔空更新进度。短码以实际收到为准。可选本机语意辅助只会答复或建议草稿，不会自动发送。')+
+    body=hintCard('同屏才听得见','独立的本机口令解析支持下面 16 种意图。一次只说一件事；对方可以拒绝或还价。屏外不补发、也不隔空更新进度。短码以实际收到为准。“算了”只放弃待定提议；已接的工作要说“撤单”。本机语意辅助只答复或建议草稿，不会自动发送。')+
       '<div class="commands">'+keys(C.intents).map(k=>btn('sample:'+k,'<b>'+C.intents[k].name+'</b>'+C.intents[k].sample,'sample',!f||!!f.diedAt)).join('')+'</div>'
   }else if(page===3){
     body=hintCard('每天至少消耗 45 点饱食','东南贝滩有潮菜，可直接吃。羹需靠近有火的锅，2 潮菜与 1 贝肉一锅出两碗；鲜食先用。吃不了的坏食可做饵。没有食物会失血。')+
       hintCard('配方、工位和背架','B 看配方。背包固定十格，随身与装备都算重量。干柴、湿柴共用背架六捆，晒架最多放两捆。锤占双手，换装前留出足够空格。')+
+      hintCard('提水入锅','装备木桶，在风井打水。到石臼锅按 E 交水，木桶留手、淡水入锅；再用黏土和贝肉煮陶碗羹。也可把空桶交给阿岑，在交谈“更多”里请他打水。')+
       hintCard('一份储备，三种去处','营箱供近处制作；风箱灯能直接接收营箱或背架的干柴。刀斧的耐久随实际工作扣减，留一点材料补做。主角不能打开同伴私包，近旁可赠物。')
   }else if(page===4){
     body=hintCard('每个季节 7 日，每日 8 分钟','离入夜 60 秒，潮道起白泡；再过 30 秒封路。绕走西侧高路，或修栈道。地图可标记方向，不能远程发令。')+

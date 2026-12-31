@@ -52,10 +52,11 @@ export function findPlace(s:Session,h:Human,k:StationType,custom?:Position){
       &&(k!=='pot'||dist2(lamp,p)<=P.warmZone**2)
   }
   if(custom)return free(custom)?pos(custom):null
-  for(let i=0;i<16;i++){
+  // Being exactly at the workbench leaves no legal 1.32 m slot. Try the next reachable ring.
+  for(const gap of [1.32,1.86])for(let i=0;i<16;i++){
     const angle=Math.atan2(h.facing.z,h.facing.x)+i*Math.PI/8
-    const p=at(Math.round((h.x+Math.cos(angle)*1.32)*10)/10,Math.round((h.z+Math.sin(angle)*1.32)*10)/10)
-    if(free(p))return p
+    const p=at(Math.round((h.x+Math.cos(angle)*gap)*10)/10,Math.round((h.z+Math.sin(angle)*gap)*10)/10)
+    if(free(p)&&s.sight(h,p))return p
   }
   return null
 }
@@ -68,7 +69,7 @@ export function workshop(s:Session,h:Human,id:Recipe,chosen?:Position){
   if(id==='pot'&&!s.warm(h))reason='要在点亮的主灯旁建锅。'
   if(r.station==='石臼锅'||r.station==='铆钉台'){
     const k=r.station==='石臼锅'?'pot':'bench'
-    station=s.w.structures.find(q=>q.kind===k&&s.near(h,q))
+    station=s.w.structures.filter(q=>q.kind===k&&s.near(h,q)).sort((a,b)=>dist2(a,h)-dist2(b,h))[0]
     if(!station)reason='请靠近'+r.station+'。'
     else if(k==='pot'&&!s.warm(station))reason='锅边主灯没有火。'
     else label+=' · 近身'
@@ -84,32 +85,44 @@ function materialBox(s:Session,h:Human,station?:Station){
 }
 export function craftCheck(s:Session,h:Human,id:Recipe,end:number,chosen?:Position,apply=false){
   const r=C.recipes[id],base=workshop(s,h,id,chosen)
+  const dish=base.station?.kind==='pot'?s.w.crates.find(q=>q.id===base.station!.key&&q.faction===h.side):undefined
   const b=materialBox(s,h,base.station)
-  const p=fork(h.pack),bag=b?.bag.map(copyStack)
+  const sources=(dish?b?[dish,b]:[dish]:b?[b]:[]).map(box=>({box,bag:box.bag.map(copyStack),changed:false}))
+  const p=fork(h.pack)
   const counts:number[]=[],claims:{key:string;n:number}[]=[]
-  let reason=base.reason,boxChanged=false
+  let reason=base.reason,fromPot=false
   for(const input of r.inputs){
     const item=input.id as Item,n=input.n
     if(item==='water'){
-      const count=p.gear.mainHand?.water?1:0
+      fromPot=!!base.station?.water
+      const bucket=p.gear.mainHand
+      const count=Number(fromPot)+Number(bucket?.id==='bucket'&&!!bucket.water)
       counts.push(count)
-      if(!count&&!reason)reason='需要手持一桶淡水。'
-      if(count)p.gear.mainHand!.water=false
+      if(!count&&!reason)reason='请先往锅里交一桶淡水，或拿着满桶。'
+      if(!fromPot&&bucket?.water)bucket.water=false
       continue
     }
-    const key=(b?.id??'')+':'+item
     const owned=amount(p.bag,item,end)
-    const shared=bag?s.available(key,h.id,amount(bag,item,end)):0
-    counts.push(owned+shared)
-    if(owned+shared<n){
-      if(!reason)reason='还缺 '+(n-owned-shared)+' 份'+nameOf(item)+'。'
+    let total=owned
+    const shared=sources.map(src=>{
+      const key=src.box.id+':'+item
+      const free=s.available(key,h.id,amount(src.bag,item,end))
+      total+=free
+      return {src,key,free}
+    })
+    counts.push(total)
+    if(total<n){
+      if(!reason)reason='还缺 '+(n-total)+' 份'+nameOf(item)+'。'
       continue
     }
     const takeSelf=Math.min(n,owned)
     if(takeSelf)consume(p.bag,item,takeSelf,end)
-    if(takeSelf<n&&bag){
-      consume(bag,item,n-takeSelf,end);boxChanged=true
-      claims.push({key,n:n-takeSelf})
+    let left=n-takeSelf
+    for(const {src,key,free} of shared){
+      const take=Math.min(left,free)
+      if(!take)continue
+      consume(src.bag,item,take,end);src.changed=true
+      claims.push({key,n:take});left-=take
     }
   }
   if(!reason&&!base.type){
@@ -117,8 +130,9 @@ export function craftCheck(s:Session,h:Human,id:Recipe,end:number,chosen?:Positi
     reason=receive(h,p,out)
   }
   if(!reason&&apply){
+    if(fromPot&&base.station)base.station.water=false
     p.rev++;h.pack=p
-    if(b&&bag&&boxChanged){b.bag=bag;b.rev++}
+    for(const {box,bag,changed} of sources)if(changed){box.bag=bag;box.rev++}
     if(base.type&&base.place){
       const key=base.type+'-'+s.uid()
       const q:Station={...pos(base.place),key,kind:base.type}
@@ -144,6 +158,20 @@ export function beginCraft(s:Session,h:Human,id:Recipe,order?:number,chosen?:Pos
   if(c.lock)s.reserve('tool:'+c.lock,h)
   if(c.place)s.reserve('site:'+s.land.index(c.place.x,c.place.z),h)
   h.action={kind:'craft',target:id,start:s.t,end,p:pos(h),before:h.pack.rev,item:id,order,location:c.place??undefined}
+  return ''
+}
+/** One measured dose stays in the pot. A full bucket never becomes a bag stack. */
+export function deliverWater(s:Session,h:Human,key:string){
+  const pot=s.w.structures.find(q=>q.key===key&&q.kind==='pot')
+  if(!standing(h)||!pot||!s.near(h,pot))return '请走近石臼锅。'
+  const bucket=h.pack.gear.mainHand
+  if(bucket?.id!=='bucket'||!bucket.water)return '需要手持一桶淡水。'
+  if(pot.water)return '锅里已有一份淡水。'
+  if(!s.available('water:'+key,h.id))return '已经有人在送这桶水了。'
+  if(!s.available('tool:'+key,h.id))return '锅里正在做饭。水留在桶里，稍后再交。'
+  pot.water=true;bucket.water=false;h.pack.rev++
+  s.event('water',h.id,key+' +1 '+bucket.uid,true)
+  s.for(h,'淡水已入锅，木桶还在手里。','good')
   return ''
 }
 export function gatherSeconds(h:Human,id:Item){
@@ -277,7 +305,7 @@ export function listTargets(s:Session,h=s.player,onlyNear=true):Target[]{
   for(const a of s.w.structures)if(a.kind!=='bridge'&&a.kind!=='pillar'){
     const label=a.kind==='beacon'?s.mark(a.key).name:stationName[a.kind]
     make(a,a.key,'station',a.kind==='beacon'&&!a.fixed?'修复'+label:'查看'+label,label,
-      a.kind==='beacon'?a.fixed?'火种已续':'消耗一枚潮棱镜':a.kind==='tent'?'遮阳避雨':'靠近使用','use',3)
+      a.kind==='beacon'?a.fixed?'火种已续':'消耗一枚潮棱镜':a.kind==='tent'?'遮阳避雨':a.kind==='pot'?a.water?'已有淡水 · 1 份':'可交水 · 0 / 1':'靠近使用','use',3)
   }
   if(s.w.ropeHits)make(rope,'rope','rope','修补绳桥','西桥桩','需要草绳 ×1','repair',1)
   return all.sort((a,b)=>a.score-b.score||(a.key<b.key?-1:1))
@@ -328,6 +356,7 @@ export function playerUse(s:Session,x:Use):string{
     if(x.to===undefined||!Number.isInteger(x.to)||x.to<0||x.to>=10||!g)return '请选择实际物品。'
     p.bag[i]=p.bag[x.to];p.bag[x.to]=g;p.rev++
   }
+  if(x.verb==='water')return deliverWater(s,h,k)
   if(x.verb==='pour'){
     if(!p.gear.mainHand?.water)return '没拿着满桶。'
     p.gear.mainHand.water=false;p.rev++

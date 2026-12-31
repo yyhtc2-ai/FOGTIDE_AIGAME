@@ -14,7 +14,7 @@ await mkdir(path.join(view,'art'),{recursive:true})
 const desktop={bundle:true,platform:'node',target:'node22',external:['electron'],format:'cjs',outdir:target,
   outExtension:{'.js':'.cjs'},minify:false,legalComments:'inline',logLevel:'info'}
 const web={bundle:true,platform:'browser',external:['art/*'],target:'chrome127',outdir:view,format:'iife',charset:'utf8',
-  minify:true,legalComments:'inline',logLevel:'info',define:{__VERSION__:version}}
+  minify:true,legalComments:'inline',logLevel:'info',define:{__VERSION__:version,__PAGE_SESSION__:'false'}}
 await Promise.all([
   build({...desktop,entryPoints:{main:'apps/desktop/main.ts',preload:'apps/desktop/preload.ts',simulation:'apps/sim/utility.ts'}}),
   build({...web,entryPoints:{game:'apps/view/game.ts',style:'apps/view/style.css',world:'apps/sim/worker.ts'}}),

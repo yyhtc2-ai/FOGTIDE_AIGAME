@@ -76,7 +76,7 @@ export type Pack = {
 export type Box = { id:string; name:string; rev:number; bag:Cell[]; faction:Faction } & Position
 export type Deposit = Position & { key:string; item:Item; count:number; cap:number; next:number; name:string; place?:string; planted?:boolean }
 export type StationType = 'pot'|'bench'|'rack'|'chime'|'bed'|'bridge'|'beacon'|'tent'|'pillar'|'shelter'
-export type Station = Position & { key:string; kind:StationType; fixed?:boolean; dry?:number[]; owner?:string; ringUntil?:number }
+export type Station = Position & { key:string; kind:StationType; fixed?:boolean; water?:boolean; dry?:number[]; owner?:string; ringUntil?:number }
 export type Mark = Position & {id:string; name:string; kind:'camp'|'forest'|'well'|'salt'|'light'|'village'|'cove'|'hill'|'beach'|'gate'|'grove' }
 export type Drop = Position & {key:string; stack:Stack}
 export type Lease = {id:string; owner:string; order:number; n:number; until:number; renewed:number; changed:number }
@@ -109,7 +109,7 @@ export type LanguageStatus='unavailable'|'starting'|'ready'
 export type LanguageInfo={name:Language;status:LanguageStatus;busy?:boolean;draft?:string}
 export type Draft = {
   intent:Intent; who:string; n:number; item?:Item; goal?:string; route?:'safe'|'low'; deadline?:'dusk'|'dawn'
-  code?:string; raw:string; ambiguous?:string; offer?:Item; offerN?:number
+  code?:string; dismiss?:boolean; raw:string; ambiguous?:string; offer?:Item; offerN?:number
 }
 export type Proposal = {by:string; until:number; draft:Draft; version:string; code?:string}
 export type Order = {

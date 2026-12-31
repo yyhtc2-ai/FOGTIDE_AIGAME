@@ -29,8 +29,18 @@ export function validateSave(w:World,branch:string){
   if(!!w.humans[0].dead!==(w.diedAt!==null)||!Number.isInteger(w.fuel)||w.fuel<0||w.fuel>3200)throw Error('生存状态损坏。')
   if(w.crates[0]?.id!=='camp'||w.crates[1]?.id!=='east'||w.crates.some(b=>b.bag.length!==(b.id==='camp'||b.id==='east'?20:6)||!validCells(b.bag,true)))throw Error('营箱记录损坏。')
   if(!Array.isArray(w.orders)||w.orders.some(o=>!ids.has(o.actor)||o.wanted<o.received||o.cargo<0)||new Set(w.receipts).size!==w.receipts.length)throw Error('委托进度异常。')
+  if(!Array.isArray(w.structures)||w.structures.some(p=>p.water!==undefined&&(p.kind!=='pot'||typeof p.water!=='boolean')))throw Error('工位存水异常。')
   if(w.nodes.some(n=>!isKey(C.items,n.item)||!Number.isSafeInteger(n.count)||n.count<0||n.count>n.cap))throw Error('资源记录异常。')
   if(w.beasts.some(b=>!isKey(C.enemies,b.kind)))throw Error('未知巢点。')
+  const physical=new Set<string>()
+  const checkId=(thing:{uid:string}|null)=>{
+    if(!thing)return
+    if(typeof thing.uid!=='string'||!thing.uid||physical.has(thing.uid))throw Error('物品实例缺失或重复。')
+    physical.add(thing.uid)
+  }
+  for(const h of w.humans){h.pack.bag.forEach(checkId);Object.values(h.pack.gear).forEach(checkId)}
+  for(const box of w.crates)box.bag.forEach(checkId)
+  for(const drop of w.ground)checkId(drop.stack)
   if(w.known.some(k=>!w.region.marks.some(m=>m.id===k)))throw Error('未知位置。')
 }
 export function recover(w:World){

@@ -141,7 +141,7 @@ export function packPanel(ui:UI,k:Papers,f:Frame){
     detail=itemDetails(s,f)+(preview?.err?'<p class="coral">'+safe(preview.err)+'</p>':'<p class="hint">'+safe(special)+'</p>')
     if(worn){
       if(s.id==='lantern')choices.push(s.fuel?use('toggle',s.light?'熄灭':'点亮',true):use('refuel','装树脂并点亮',true))
-      if(s.water)choices.push(use('pour','倒水',true))
+      if(s.water)choices.push(use('pour','倒弃淡水',true))
       choices.push(use('unequip','卸下',!choices.length,!!preview?.err))
     }else{
       if(wearSlot(s.id))choices.push(use('equip','装备',true,!!preview?.err))
@@ -298,7 +298,9 @@ export function stationPanel(ui:UI,k:Papers,f:Frame){
       (s.fixed?'<b class="mint">已修复</b>':btn('repair','修灯 · 3 秒','gold')),'spread')
   }else if(s.kind==='pot'||s.kind==='bench'){
     const pot=s.kind==='pot'
-    body='<p>'+(pot?'靠近正在燃烧的风箱灯与锅，烹制食物。餐盘可暂放材料与口粮。':'近身加工。可以制作桥段、锤、棱镜、蓑衣和灯。')+'</p>'+hr+
+    const full=f.me.pack.gear.mainHand?.water
+    const stored=pot?row('<b>锅中淡水　'+(s.water?'1':'0')+' / 1</b>'+btn('water',s.water?'锅中已有水':full?'交水 · 留下木桶':'需手持满桶',!s.water&&full?'gold':'',!!s.water||!full),'spread')+hr:''
+    body=stored+'<p>'+(pot?'点亮主灯才能煮羹。依次取用随身、餐盘、近旁营箱的材料。陶碗羹先用锅中水。':'近身加工。可以制作桥段、锤、棱镜、蓑衣和灯。')+'</p>'+hr+
       row((pot?btn('box:'+s.key,'餐盘'):'')+btn('bench:'+(pot?'soup':'lens'),pot?'烹饪':'加工','gold'),'spread')
   }else{
     const note=s.kind==='chime'?'站在铃旁 6 米内，遇到同屏威胁或附近的主灯余火将尽，风信铃会示警。它不能跨屏传话。':s.kind==='bed'?'一张铺位可以接纳一名来客。':'挡雨遮阳；不会跳过时间。'

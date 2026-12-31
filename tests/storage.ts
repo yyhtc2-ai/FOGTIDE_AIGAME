@@ -153,4 +153,31 @@ test('date and identity retained for a random new island; launch does not reuse 
   rt.handle({k:'resume',branch})
   assert.equal(rt.s!.w.region.seed,first)
 })
+test('AT-13/14 G32 save in transit: one bucket UID across two generations and one receipt; reject duplicate physical items',io=>{
+  const s=sample(),cen=s.w.humans[1]
+  const bucket=s.make('bucket')
+  cen.pack.bag[6]=bucket
+  assert(enqueue(s,1,{k:'chat',text:'阿岑，去风井打1桶淡水，送到石臼锅。'}))
+  for(let j=0;j<HZ*17&&!cen.pack.gear.mainHand?.water;j++)tick(s)
+  assert(cen.pack.gear.mainHand?.water)
+  assert.equal(s.w.orders[0].cargo,1)
+  const db=new Saves(io)
+  db.save(s)
+  const snapshot=()=>recover(new Saves(io).read(id)!.world)
+  const restored=snapshot()
+  restored.paused=false
+  const eta=restored.w.orders[0].eta
+  advance(restored,eta-restored.t+1)
+  assert(restored.w.structures.find(p=>p.key==='camp-pot')!.water)
+  db.save(restored)
+  const w=snapshot().w
+  assert.equal(w.receipts.length,1)
+  assert.equal(w.humans[1].pack.gear.mainHand!.uid,bucket.uid)
+  assert.equal(w.humans[1].pack.gear.mainHand!.water,false)
+  assert(w.structures.find(p=>p.key==='camp-pot')!.water)
+  assert.equal(w.orders.length,0)
+  w.humans[0].pack.bag[8]={...bucket,water:false}
+  assert.throws(()=>validateSave(w,w.branch),/实例/)
+  assert.equal(snapshot().w.receipts.length,1)
+})
 console.log('STORAGE',passed,'passed ·',path.relative(process.cwd(),root))

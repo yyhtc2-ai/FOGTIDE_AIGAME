@@ -8,7 +8,7 @@ export type Preferences=Look&Level&{large:boolean;guide:boolean}
 export const defaults:Preferences={large:false,music:51,fx:57,mute:false,reduced:false,names:false,soft:false,guide:true}
 export function preferences(){
   const current={...defaults}
-  if(window.foamPreview)return current
+  if(__PAGE_SESSION__||window.foamPreview)return current
   try{
     const saved=JSON.parse(localStorage.getItem('coast.preferences.1')||'{}')
     for(const k of keys(current)){

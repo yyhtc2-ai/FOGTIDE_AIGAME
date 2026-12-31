@@ -2,9 +2,9 @@ import {makeFixture} from './fixtures.mjs'
 import {openGame,opt,flag} from './play.mjs'
 import assert from 'node:assert/strict'
 assert(!flag('web'),'The field trials load isolated Windows saves.')
-const name=opt('run','field'),list=opt('cases','combat,kitchen,forge,lure').split(',')
+const name=opt('run','field'),list=opt('cases','combat,kitchen,forge,lure,water,pour').split(',')
 for(const kind of list){
-  assert(['combat','kitchen','forge','lure'].includes(kind))
+  assert(['combat','kitchen','forge','lure','water','pour'].includes(kind))
   const sample=makeFixture(name,kind)
   const g=await openGame(sample.profile)
   const {page,resize,click,key,wait,shot,verify,text,pauseBriefly:pause}=g
@@ -52,6 +52,37 @@ for(const kind of list){
       assert.equal(w.ropeHits,0);assert.equal(b.wind,null);assert.equal(b.bites,0)
       assert(b.target.startsWith('bait'));assert.equal(w.bait.length,1)
       console.log('PASS lure cancels second bite, bridge intact')
+    }
+    if(kind==='water'||kind==='pour'){
+      const before=sample.snapshot(),npc=kind==='water'
+      const id=npc?before.humans[0].pack.bag[5].uid:before.humans[0].pack.gear.mainHand.uid
+      if(npc){
+        await key('Tab');await click('bag:5');await click('guest')
+        await wait('[data-act="give:cen"]');await snap('gift')
+        await click('give:cen');await wait('[data-act="bag:5"]')
+        await key('Escape');await key('Enter');await wait('#say')
+        await click('more')
+        await click('write:阿岑，去风井打1桶淡水，送到石臼锅。')
+        await key('Enter');await visible('淡水 ×1');await snap('bid')
+        await key('Escape')
+      }
+      await rotate('camp-pot');await key('e');await wait('.station.panel')
+      if(!npc){await snap('carried');await click('water')}
+      await visible('锅中已有水',33000)
+      assert(await page.locator('[data-act=water]').isDisabled())
+      await snap('stored')
+      await click('bench:soup');await wait('#recipes')
+      await click('recipe:stew');await snap('formula')
+      await click('makeBatch:stew');await wait('.working')
+      await visible('完成：陶碗羹',12000);await snap('result')
+      const w=await save(),h=w.humans[npc?1:0],bucket=h.pack.gear.mainHand
+      assert.equal(bucket.uid,id)
+      assert.equal(bucket.water,false)
+      assert.equal(w.structures.find(q=>q.key==='camp-pot').water,false)
+      assert.equal(w.humans[0].pack.bag.find(q=>q?.id==='stew')?.n,1)
+      assert(!w.crates.some(b=>b.bag.some(q=>q?.id==='water')))
+      assert.equal(w.receipts.length,npc?1:0)
+      console.log('PASS water transfer, empty bucket stays with',h.id,'UID',id,'at',w.t,'· one stew')
     }
     if(kind==='kitchen'||kind==='forge'){
       const cook=kind==='kitchen',recipe=cook?'soup':'lens',site=cook?'camp-pot':'bench-near-light'
