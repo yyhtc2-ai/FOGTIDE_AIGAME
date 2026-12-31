@@ -1,0 +1,13 @@
+asset,source,license,cost,role,status
+art/headland.png,FOGTIDE-concept,project,existing,title coastline,used
+art/icon.png,FOGTIDE,project,included,game emblem,used
+art/cast.png,FOGTIDE-Review05,project,existing,cast illustration plates,used
+art/shore.png,FOGTIDE,project,included,shore trees rocks and grass,used
+art/grove.png,FOGTIDE,project,included,grove and tidal accents,used
+art/terrain.png,FOGTIDE,project,included,terrain texture,used
+art/wild.png,FOGTIDE,project,included,threats and animals,used
+art/stations.png,FOGTIDE,project,included,work sites camp structures and well,used
+art/states.png,FOGTIDE,project,included,interactive state variants,used
+art/harvest.png,FOGTIDE,project,included,resource nodes,used
+between-tides.ogg,FOGTIDE-original-Sound,project,included,background music,used
+items.svg,FOGTIDE-Review05,project,existing,inline inventory atlas,embedded
