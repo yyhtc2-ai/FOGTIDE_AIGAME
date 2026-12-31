@@ -103,9 +103,17 @@ async function render(size,site,arrival){
       await controller.filter({hasText:'手动'}).waitFor()
       if(i===1||i===2){
         await key('Tab');await wait('[data-act="bag:0"]')
-        const slot=i===1?'bag:0':'bag:1'
-        await click(slot);await click('item:equip')
-        await page.locator('[data-act="gear:mainHand"]').filter({hasText:i===1?'片石斧':'潮叉'}).waitFor()
+        // Guard AI may already have put on the axe to prepare wood. Select a
+        // real item by the label, and exercise both directions on every map.
+        const hand=page.locator('[data-act="gear:mainHand"]')
+        const swap=async label=>{
+          const cell=page.locator('.pockets .cell').filter({hasText:label}).first()
+          await cell.click({timeout:4000});await click('item:equip')
+          await hand.filter({hasText:label}).waitFor({timeout:4000})
+        }
+        const wanted=i===1?'潮叉':'片石斧'
+        if((await hand.innerText()).includes(wanted))await swap(i===1?'片石斧':'潮叉')
+        await swap(wanted)
         await key('Escape')
       }
       await delay(Math.max(0,begin+((i+1===tests)?duration:(i+1)*5)*1000-performance.now()))
@@ -128,6 +136,10 @@ async function render(size,site,arrival){
     assert.equal(failed,0);assert.equal(times.length,tests)
     verify();ok=true
     return {size,site,arrival,...t.measured,loadMs,dimensions,frame,takeover,alloc,active,snapshotBytes:Math.max(...sizes),end:w.t}
+  }catch(e){
+    console.error(id,await g.text().catch(()=>''))
+    await shot(id+'-failed').catch(()=>{})
+    throw e
   }finally{await g.close(ok)}
 }
 for(const size of sizes)for(const site of sites)for(const arrival of modes){

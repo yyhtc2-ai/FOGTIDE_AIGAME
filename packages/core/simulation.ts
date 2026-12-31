@@ -156,22 +156,31 @@ export function tick(s:Session){
   s.clock=calendar(w.t)
   const requests=s.input
   s.input=[]
-  const words:Draft[]=[],actions:Input[]=[]
+  const next:(Draft|Input)[]=[]
+  let manualAction=false
   for(const h of w.humans){h.moving=false;h.running=false}
   for(const m of requests){
     if(m.k==='chat'){
       const d=hear(s,m.text)
       if(!d.ambiguous&&d.intent==='cancel')say(s,d)
-      else words.push(d)
-    }else if(['stop','move','control','hold','cancel','walkTo'].includes(m.k))manual(s,m)
-    else actions.push(m)
+      else next.push(d)
+    }else if(m.k==='hold'){
+      // A release cancels an existing hold before its commit boundary. Keep its
+      // queue position too: E-down + E-up within one 50 ms step is NOT a hold.
+      if(!m.value)s.holding=false
+      next.push(m)
+    }else if(['stop','move','control','cancel','walkTo'].includes(m.k))manual(s,m)
+    else{
+      if(m.k==='use'||m.k==='dash'||m.k==='attack')manualAction=true
+      next.push(m)
+    }
   }
   beginHazards(s)
   if(w.diedAt!==null)return
   for(const h of w.humans)vitalDamage(s,h)
   for(const b of w.beasts)if(b.wind&&b.wind.at<=s.t)beastHit(s,b)
   // A press before a strike or harvest commits takes control first.
-  if(actions.some(m=>m.k==='use'||m.k==='dash'||m.k==='attack'))takeBack(s)
+  if(manualAction)takeBack(s)
   for(const h of w.humans){
     const had=h.action
     if(had)finish(s,h)
@@ -179,8 +188,12 @@ export function tick(s:Session){
     if(h.order)actorStep(s,h)
   }
   maintain(s)
-  for(const m of actions)manual(s,m)
-  for(const d of words)say(s,d)
+  // New instructions share a single ordered inbox. A confirmation submitted
+  // before E in the same step must be consumed before evaluating that E press.
+  for(const m of next){
+    if('k' in m)manual(s,m)
+    else say(s,m)
+  }
   manualMovement(s)
   for(const h of w.humans)if(!h.order&&s.controllable(h))actorStep(s,h)
   for(const b of w.beasts)beastThink(s,b)

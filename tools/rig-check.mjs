@@ -13,7 +13,9 @@ const base=[
  ['keeper',outfit(1,1,'hammer')],['cen',outfit(0,1,'spear','tinder')],['keeper',outfit(0,0,'hatchet','tinder','lantern')],['he',outfit(0,0,'bucket')]
 ]
 const chars=base.map(([base,gear],i)=>({base,gear,oil:true,torch:true,carries:i===5?6:0,full:i===3}))
-const all=[...chars,...['lu','yan','shao','shi','bai','jiao','du','pu','chi','wen'].map(base=>({base,gear:outfit(0,0)}))]
+const family={...chars[2],id:'yan-family'}
+const states=[family,{...chars[3],full:false},{...chars[3],torch:false},{...chars[3],oil:false},{...chars[5],wet:true}]
+const all=[...chars,...states,...['lu','yan','shao','shi','bai','jiao','du','pu','chi','wen'].map(base=>({base,gear:outfit(0,0)}))]
 let n=0,empty=0,edge=0,by={}
 for(const a of all) for(const d of ['E','W','S','N'])for(const [pose,N] of Object.entries(poses))for(let i=0;i<N;i++){
  const g=paint(a,d,pose,i).getContext('2d'),data=g.getImageData(0,0,192,192).data
@@ -41,7 +43,16 @@ for(const [j,pose] of ['walk','work','strike','carry','down'].entries()){
  const a={...chars[j===2?4:j===3?5:j===4?0:j===1?1:6]}
  for(let i=0;i<poses[pose];i++)p.drawImage(paint(a,'E',pose,i),132*i,132*j,132,132)
 }
-document.title=JSON.stringify({n,empty,edge,by})
+const comparisons=[]
+const viewer=mount(5*180,2*183)
+states.forEach((newState,i)=>{
+  const prev=chars[[2,3,3,3,5][i]],direction=i===4?'N':'E'
+  const a=paint(prev,direction,'idle',0),b=paint(newState,direction,'idle',0)
+  viewer.drawImage(a,180*i,0,180,180)
+  viewer.drawImage(b,180*i,183,180,180)
+  comparisons.push(a.toDataURL()!==b.toDataURL())
+})
+document.title=JSON.stringify({n,empty,edge,by,comparisons})
 `},write:false,bundle:true,platform:'browser'})
 const browser=await chromium.launch({channel:'msedge',headless:true})
 try{
@@ -50,6 +61,7 @@ try{
   await page.addScriptTag({content:bundle.outputFiles[0].text})
   const result=JSON.parse(await page.title())
   console.log(result)
-  for(let i=0;i<2;i++)await page.locator('canvas').nth(i).screenshot({path:path.join(output,i?'motion.png':'costumes.png')})
-  if(result.empty)throw Error('empty frames')
+  for(const [i,file] of ['costumes.png','motion.png','states.png'].entries())
+    await page.locator('canvas').nth(i).screenshot({path:path.join(output,file)})
+  if(result.empty||result.edge||result.n!==2944||result.comparisons.some(q=>!q))throw Error('Incomplete, clipped or indistinguishable paper characters')
 }finally{await browser.close()}

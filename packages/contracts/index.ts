@@ -164,7 +164,7 @@ export type CraftInfo = { id:Recipe; reason:string; counts:number[]; station:str
 export type Frame = {
   t:number; session:string; seq:number; paused:boolean; auto:boolean; policy:Policy; me:Human; actors:PublicActor[]
   threats:Beast[]; fauna:Fauna[]; resources:Deposit[]; boxes:Box[]; stations:Station[]; drops:Drop[]; bait:World['bait']; visible:string[]
-  targets:Target[]; craft:CraftInfo[]; chat:Speech[]; known:string[]; explored:number[]; fuel:number; chestWood:number|null;hopper?:{free:number;rev:number}
+  targets:Target[]; craft:CraftInfo[]; chat:Speech[]; confirmation?:string; known:string[]; explored:number[]; fuel:number; chestWood:number|null;hopper?:{free:number;rev:number}
   night:string; nights:number; diedAt:number|null; signal:number; beacons:number; relit:string[]; ropeHits:number; notices:string[]
   tutorial:boolean; tutorialDone:string[]; historyCount:number; guide:string; assistant?:LanguageInfo; opened?:string; saved?:string; alarm?:number; stats?:{wood:number;food:number}
 }

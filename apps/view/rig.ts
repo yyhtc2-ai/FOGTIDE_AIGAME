@@ -276,10 +276,15 @@ export function paint(a:PublicActor,side:Side,pose:Pose,f:number){
     },bodyWide)
     if(front||back)arm(false)
     face()
-    if(gear.waist&&!back)group(sideways?17:22,101,.06,()=>tool(g,'lantern',a.oil,false,f),.91,.91)
     if(back||sideways&&!gear.mainHand)arm(true)
     coat()
     if(back)rack()
+    // Belt lamp hooks over the coat. Mount it behind the hip opposite the
+    // bucket; in rear view it hangs below the rack, not underneath the cape.
+    if(gear.waist){
+      const belt=back?-21:sideways?gear.mainHand==='bucket'?-11:12:14
+      group(belt,back?111:103,.06-lean*.5,()=>tool(g,'lantern',a.oil,false,f),.88,.88)
+    }
     if(!back&&(!sideways||gear.mainHand))arm(true)
   })
 }

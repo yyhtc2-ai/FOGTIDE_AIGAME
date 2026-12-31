@@ -91,6 +91,19 @@ export function project(s:Session):Frame{
     ropeHits:w.ropeHits,notices:nByState(s,h),tutorial:w.tutorial,tutorialDone:w.tutorialDone,
     historyCount:w.chat.filter(a=>a.kind==='npc').length,guide:guidance(s,stock),alarm:s.alarm
   }
+  // A transcript is not a wallet of reusable consent codes. Only expose a
+  // live offer that actually reached the player, and only while in view.
+  const live=w.offers.findLast(o=>{
+    if(!o.code||o.until<=s.t)return false
+    const actor=s.byId.get(o.by)
+    if(!actor||actor!==h&&!s.hears(actor))return false
+    if(actor===h){
+      const patient=s.byId.get(o.draft.who)
+      if(!patient||patient.dead||patient.down===null||!s.near(h,patient)||!s.revealed(patient))return false
+    }
+    return w.chat.some(q=>q.kind!=='self'&&q.text.match(/确认 (C\d+)/)?.[1]===o.code)
+  })
+  if(live)frame.confirmation=live.code
   if(s.near(h,lamp)&&stock!==null)frame.hopper={free:s.available('camp:bundle',h.id,stock),rev:s.camp.rev}
   if(s.opened){frame.opened=s.opened;s.opened=undefined}
   return frame

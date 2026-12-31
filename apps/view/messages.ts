@@ -69,7 +69,12 @@ export function hud(ui:UI,f:Frame,pref:Preferences,target?:Target){
     <nav class="quick">
     ${btn('bag',kbd('Tab')+' 行囊','key')+btn('make',kbd('B')+' 制作','key')+btn('map',kbd('M')+' 地图','key')}
     ${btn('pause','<span class="pause-icon">Ⅱ</span>','key',''===auto,'暂停 · Esc')}</nav>`:''
-  const milestone=f.night&&c.local<7*HZ&&!d&&c.day>1?shell('<b>第 '+c.day+' 日　·　天亮了</b><p>'+safe(f.night)+'</p>','dawn'):''
+  // Ordinary dawn and the first signal arrive in the same step. The chat
+  // preview only shows the latest line; the signal needs its own HUD state.
+  const answered=f.signal>0&&c.day===f.signal+1
+  const milestone=!f.night||c.local>=(answered?10:7)*HZ||d||c.day===1?'':answered?
+    shell('<small>第 '+c.day+' 日　·　天亮了</small><b>三座副灯应答了远航信号</b><p>灯火未断，岛上的故事还在继续。</p>','dawn answered'):
+    shell('<b>第 '+c.day+' 日　·　天亮了</b><p>'+safe(f.night)+'</p>','dawn')
   return self+controls+task+milestone
 }
 
@@ -93,8 +98,7 @@ export function examples(f:Frame,ui:UI):[string,string][]{
   const out:[string,string][]=down?[['向同屏求救','全体，快救我！'],['问情况',who+'，汇报进度。']]:
     [['备柴 5 捆',cast('gather').replace('6','5')],['备柴 6 捆',cast('gather')],['改为 4 捆',cast('amend')],
       ['查进度',cast('status')],['撤单',cast('cancel')],['同意','同意']]
-  const recent=f.chat.filter(q=>q.kind!=='self'&&q.tick+20*HZ>f.t).slice(-4).reverse()
-  const code=recent.map(q=>q.text.match(/\bC\d{1,8}\b/)?.[0]||q.text.match(/C\d{1,8}/)?.[0]).find(Boolean)
+  const code=f.confirmation
   if(code)out.unshift(['确认 '+code,'确认 '+code])
   if(ui.more&&!down){
     out.push(['打水入锅',who+'，去风井打1桶淡水，送到石臼锅。'],['送手里的水',who+'，把这桶水送到石臼锅。'],['放弃提议',who+'，算了。'])

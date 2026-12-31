@@ -873,5 +873,47 @@ test('AT-08 one personal story only: role variants cannot start the family quest
   assert(!s.w.outpost.guest,last(s));assert(!s.byId.has('yan-family'))
   assert(!s.w.offers.length)
 })
+test('AT-06/09 last bandage: Enter then E in one tick, stale confirmations gone, sub-tick tap is NOT a hold',()=>{
+  for(const tap of [true,false]){
+    const s=world(),p=s.player,h=s.w.humans[1]
+    jump(h,at(p.x+1,p.z));damage(s,h,100,'试验')
+    jump(s.byId.get('he')!,east) // isolate this hold from the autonomous medic
+    const aid={k:'use',key:h.id,verb:'rescue'} as const
+    const press=(a:Input)=>assert(enqueue(s,s.acknowledged+1,a))
+    issue(s,aid)
+    const code=project(s).confirmation
+    assert(code&&code===s.w.offers[0]?.code)
+    press({k:'chat',text:'确认 '+code});press(aid)
+    if(tap)press({k:'hold',value:false})
+    tick(s)
+    assert.equal(project(s).confirmation,undefined)
+    assert.equal(s.w.offers.length,0)
+    assert.equal(s.holding,!tap)
+    assert.equal(h.rescue,p.id)
+    advance(s,3*HZ)
+    assert.equal(amount(p.pack.bag,'bandage'),tap?1:0)
+    assert.equal(h.rescue,'')
+    assert.equal(h.down===null,!tap)
+    if(tap){
+      issue(s,aid)
+      const next=project(s).confirmation
+      assert(next&&next!==code)
+      chat(s,'确认 '+code)
+      assert.equal(project(s).confirmation,next)
+      jump(p,east);assert.equal(project(s).confirmation,undefined)
+    }
+  }
+})
+test('AT-09 UI offers require the real proposal, not just chat history',()=>{
+  const s=world(),h=s.byId.get('yan')!,p=s.player
+  jump(h,at(p.x+.2,p.z+.2));insert(p.pack.bag,s.make('soup',2))
+  chat(s,C.intents.barter.sample)
+  const code=s.w.offers[0]?.code
+  assert(code&&project(s).confirmation===code)
+  const saved=pos(p);jump(p,east);assert(!project(s).confirmation)
+  jump(p,saved);assert.equal(project(s).confirmation,code)
+  chat(s,'确认 '+code);assert(!project(s).confirmation)
+  assert(s.w.chat.some(q=>q.text.includes(code)))
+})
 console.log('SUITE',ok,'passed,',failed,'failed in',Math.round(performance.now()-start),'ms')
 if(failed)process.exitCode=1

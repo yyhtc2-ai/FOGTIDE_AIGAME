@@ -89,7 +89,10 @@ for(const variant of list){
         const prompt=await button.innerText()
         await button.click()
         assert.equal(await page.locator('#say').inputValue(),prompt)
-        await key('Enter');await visible('已确认向')
+        const accepted=page.locator('#messages .utterance').filter({hasText:'已确认向'})
+        const n=await accepted.count()
+        await key('Enter');await accepted.nth(n).waitFor()
+        await button.waitFor({state:'hidden'})
         await key('Escape');await wait('.goal')
         return prompt
       }

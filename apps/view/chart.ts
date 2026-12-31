@@ -38,7 +38,7 @@ export function mapPanel(ui:UI,c:Coast,f:Frame){
         <b>${lost?'最后的路标':voyage?'巡灯路线':'标记方向'}</b><div class="scroller places">${voyage?route:places}</div>
         ${btn('unpin','移除标记','text',!c.pin)}
       </div></div>
-      <footer><span>${lost?'仅保留最后一个已记路标。':voyage?'每洞 2 片镜片 · 回铆钉台制潮棱镜':cross}</span><span class="hint">副灯 ${f.beacons} / 3　·　${f.signal?'已发信号':'守夜 '+f.nights+' 次'}</span></footer>`,'map')
+      <footer><span>${lost?'仅保留最后一个已记路标。':voyage?'每洞 2 片镜片 · 回铆钉台制潮棱镜':cross}</span><span class="hint">副灯 ${f.beacons} / 3　·　${f.signal?'第 '+f.signal+' 夜已发信号':'守夜 '+f.nights+' 次'}</span></footer>`,'map')
 }
 
 export class Chart{
