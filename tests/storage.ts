@@ -201,4 +201,22 @@ test('AT-13/14 G32 save in transit: one bucket UID across two generations and on
   assert.throws(()=>validateSave(w,w.branch),/实例/)
   assert.equal(snapshot().w.receipts.length,1)
 })
+test('pending path blocked: no skipped generation, no absolute profile path in the alert',(io,dir)=>{
+  const s=sample(),db=new Saves(io)
+  const a=db.save(s),b=db.save(s)
+  const pages=()=>[a,b].map(p=>readFileSync(pageAt(dir,p.slot)))
+  const before=pages()
+  // A real filesystem failure on this test's temporary file, not a mocked save.
+  mkdirSync(pageAt(dir,a.slot)+'.pending')
+  advance(s,9)
+  assert.throws(()=>db.save(s),e=>{
+    assert(e instanceof Error)
+    assert(!e.message.includes(dir)&&!e.message.includes('.pending'))
+    assert.match(e.message,/（E[A-Z0-9_]+）/)
+    return true
+  })
+  assert.deepEqual(pages(),before)
+  assert.equal(new Saves(io).read(id)!.rev,b.rev)
+  assert.equal(db.read(id)!.world.t,s.t-9)
+})
 console.log('STORAGE',passed,'passed ·',path.relative(process.cwd(),root))
