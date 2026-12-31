@@ -76,13 +76,18 @@ export type Pack = {
 export type Box = { id:string; name:string; rev:number; bag:Cell[]; faction:Faction } & Position
 export type Deposit = Position & { key:string; item:Item; count:number; cap:number; next:number; name:string; place?:string; planted?:boolean }
 export type StationType = 'pot'|'bench'|'rack'|'chime'|'bed'|'bridge'|'beacon'|'tent'|'pillar'|'shelter'
-export type Station = Position & { key:string; kind:StationType; fixed?:boolean; water?:boolean; dry?:number[]; owner?:string; ringUntil?:number }
+export type Station = Position & { key:string; kind:StationType; fixed?:boolean; built?:Faction; water?:boolean; dry?:number[]; owner?:string; ringUntil?:number }
+/** Only built stations return materials: each input rounds down separately. */
+export function refunds(q:Station){
+  if(!q.built||!isKey(C.recipes,q.kind))return []
+  return C.recipes[q.kind].inputs.map(v=>({id:v.id as Item,n:Math.floor(v.n/2)})).filter(v=>v.n>0)
+}
 export type Mark = Position & {id:string; name:string; kind:'camp'|'forest'|'well'|'salt'|'light'|'village'|'cove'|'hill'|'beach'|'gate'|'grove' }
 export type Drop = Position & {key:string; stack:Stack}
 export type Lease = {id:string; owner:string; order:number; n:number; until:number; renewed:number; changed:number }
 export type Aim = { outline?:Position[]; tied?:boolean; duration?:number; at:number; p:Position; d:Vec; range:number; angle:number; width:number; shape:'扇形'|'直道'|'圆形' }
 export type Job = {
-  kind:'harvest'|'craft'|'unload'|'rescue'|'repair'|'carry'|'strike'
+  kind:'harvest'|'craft'|'unload'|'rescue'|'repair'|'salvage'|'carry'|'strike'
   start:number; end:number; p:Position; target:string; before:number
   order?:number; item?:Item; aim?:Aim; location?:Position; reserved?:string[]; held?:boolean
 }
@@ -96,7 +101,7 @@ export type Human = Position & {
   down:number|null; dead:boolean; facing:Vec; moving:boolean; running:boolean; pack:Pack; action:Job|null
   mindState:Thought; trust:number; loyalty:number; memories:{id:string; note:string; at:number}[]
   fightUntil:number; surrendered:boolean; duty:string; dutyUntil:number; order:number|null; rescue:string
-  cooldown:number; talkUntil?:number; aidConsent:number; aidTarget?:string; baseRole?:string
+  cooldown:number; settling?:number; talkUntil?:number; aidConsent:number; aidTarget?:string; baseRole?:string
 }
 export type Beast = Position & {
   key:string; kind:Species; nest:Position; hp:number; active:boolean; spawnDay:number; generation:number
@@ -130,7 +135,7 @@ export type World = {
   outpost:{short:number;refused:boolean;knows:boolean;raid:number;warned:number;guest:boolean;guestSafe:boolean;promised:boolean;hired:boolean}
 }
 export type Create = {size:Size;seed:string;tutorial:boolean}
-export const gearVerbs = ['equip','unequip','drop','eat','heal','stow','withdraw','pour','refuel','toggle','bait','give','put','take','hang','collect','pluck','fuel','repair','rescue','aid','feed','bridge','rest','chime','sow','plant','empty','water','use','swap','confirm'] as const
+export const gearVerbs = ['equip','unequip','drop','eat','heal','stow','withdraw','pour','refuel','toggle','bait','give','put','take','hang','collect','pluck','fuel','repair','salvage','rescue','aid','feed','bridge','rest','chime','sow','plant','empty','water','use','swap','confirm'] as const
 export type Verb = typeof gearVerbs[number]
 /** Commands have no actor id: there is exactly one human under manual control. */
 export type Input =

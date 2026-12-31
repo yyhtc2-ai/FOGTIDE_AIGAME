@@ -34,6 +34,23 @@ export function enqueue(s:Session,seq:number,data:unknown){
   s.input.push(data);s.acknowledged=seq
   return true
 }
+/**
+ * Hand the controller over as soon as the sole writer accepts a directional
+ * input. No extra world step: the queued input still moves the actor at 20 Hz.
+ * Preserve ordering for mixed batches (e.g. T then W in one tick). Return
+ * true only when the host should publish an authoritative same-tick frame.
+ */
+export function latchInput(s:Session,seq:number,data:unknown){
+  if(!enqueue(s,seq,data)||s.input.length!==1||!s.w.auto||!standing(s.player))return false
+  const m=s.input[0]
+  if(m.k==='control'&&m.enabled!==true){
+    // A toggle must not re-enable automation when it runs at the next boundary.
+    s.input[0]={...m,enabled:false}
+  }else if(m.k!=='cancel'&&(m.k!=='move'||!(m.x||m.z)))return false
+  takeBack(s)
+  s.walk=[]
+  return true
+}
 function takeBack(s:Session){
   if(!s.w.auto)return
   const h=s.player
@@ -99,7 +116,7 @@ function manual(s:Session,m:Input){
         if(amount(h.pack.bag,'bandage')<=1){s.note('需要额外一卷苔布，保留最后一卷救命。','alert');break}
         consume(h.pack.bag,'bandage',1);h.pack.rev++;s.w.outpost.guestSafe=true
         const yan=s.byId.get('yan')!
-        s.record(yan,'sister','妹妹得救',15);s.record(yan,'medicine','履约送药',4)
+        yan.talkUntil=0;s.record(yan,'sister','妹妹得救',15);s.record(yan,'medicine','履约送药',4)
         s.note('伤者已经安顿。再备两张草铺，去东堤告诉砚九。','good')
         s.event('guest',h.id,'sent medicine',true);break
       }

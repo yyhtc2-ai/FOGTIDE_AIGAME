@@ -3,7 +3,7 @@
  * The desktop executable has no test mode; all interactions go through normal input.
  */
 import path from 'node:path'
-import {mkdirSync,mkdtempSync,copyFileSync,writeFileSync} from 'node:fs'
+import {cpSync,mkdirSync,mkdtempSync,copyFileSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {at,east,box,HZ,rope,pos,north,origin,type Size,type Gear} from '../packages/contracts'
 import {newWorld,still,Session} from '../packages/core/world'
@@ -15,7 +15,28 @@ import {disk} from '../apps/desktop/storage'
 import {Saves} from '../packages/core/saves'
 
 const seed='FOG-01'
-type Sample='rescue'|'death'|'hammer'|'one'|'both'|'bench'|'forge'|'combat'|'kitchen'|'lure'|'pour'|'water'
+export function signalSample(run:string,source:string,pact=false){
+  assert(/^[\w-]+$/.test(run)&&/^sailing-[\w-]+$/.test(source))
+  const root=path.resolve('build','proof',run)
+  mkdirSync(root,{recursive:true})
+  const profile=mkdtempSync(path.join(root,pact?'pact-':'signal-')),files=path.join(profile,'Voyages')
+  cpSync(path.resolve('build','tests',source,'Voyages'),files,{recursive:true,errorOnExist:true})
+  const snapshot=()=>{
+    const db=new Saves(disk(files))
+    assert.equal(db.io.latest(),'lanterns')
+    return db.read('lanterns')!.world
+  }
+  const w=snapshot()
+  if(pact){
+    assert(w.outpost.guestSafe&&!w.outpost.hired)
+    assert.equal(w.structures.filter(q=>q.kind==='bed'&&!q.owner).length,2)
+  }else{
+    assert.equal(w.signal,0);assert.equal(w.t,268640)
+    assert.equal(w.structures.filter(q=>q.kind==='beacon'&&q.fixed).length,3)
+  }
+  return {profile,snapshot}
+}
+type Sample='rescue'|'death'|'hammer'|'one'|'both'|'bench'|'forge'|'combat'|'kitchen'|'lure'|'pour'|'water'|'salvage'
 export function makeFixture(run:string,kind:Sample,size:Size='medium',prepare?:(s:Session)=>void){
   assert(/^[\w-]+$/.test(run))
   const root=path.resolve('build','proof',run)
@@ -41,6 +62,9 @@ export function makeFixture(run:string,kind:Sample,size:Size='medium',prepare?:(
       damage(s,cen,100,'盐螯蟹')
       assert.equal(amount(h.pack.bag,'bandage'),1)
     }
+  }
+  if(kind==='salvage'){
+    s.w.structures.push({kind:'rack',built:'camp',key:'my-rack',x:h.x-.85,z:h.z,dry:[]})
   }
   if(kind==='hammer'){
     Object.assign(h,at(box.x,box.z+1))

@@ -23,10 +23,11 @@ const cast:Record<Person,Design>={
   chi:['#4d6979','#354553','#ae6040','#bbb4a2',1],
   wen:['#af8b57','#615037','#5b7869','#422c22',3]
 }
+const kin:Design=['#568080','#3b595f','#da9360','#463433',2]
 const edges=[-.94,-.5,.44,.94,.5,-.44]
 const timing=[-.6,-1.14,-.82,.92,1.42]
 const phase=(a:PublicActor,t:number,reduce:boolean)=>{
-  const work=['harvest','craft','repair','rescue','unload'].includes(a.pose)
+  const work=['harvest','craft','repair','salvage','rescue','unload'].includes(a.pose)
   const pose:Pose=a.down?'down':a.pose==='strike'?'strike':work?'work':
     a.moving?(a.carries?'carry':'walk'):'idle'
   const n=poses[pose]
@@ -39,16 +40,29 @@ const phase=(a:PublicActor,t:number,reduce:boolean)=>{
 }
 
 export class Rig{
+  // Working set for 25 walkers alternating directions: 25 * 6 * 2.
+  // Keep headroom for a few strike/carry cycles. At 192² RGBA the CPU pixel
+  // budget for the pose cache alone is at most 54 MiB (not GPU overhead).
   frames=new Map<string,Paper>()
+  private recent=new Set<string>()
+  clear(){this.frames.clear();this.recent.clear()}
   get(a:PublicActor,t:number,reduce=false){
     const {side,f,pose}=phase(a,t,reduce)
-    const code=[a.base,side,pose,f,...slots.map(s=>a.gear[s]||'-'),a.full,a.torch,a.oil,Math.ceil(a.carries/2),a.wet].join('/')
+    const code=[a.id==='yan-family'?a.id:a.base,side,pose,f,...slots.map(s=>a.gear[s]||'-'),a.full,a.torch,a.oil,Math.ceil(a.carries/2),a.wet].join('/')
     let card=this.frames.get(code)
     if(!card){
       card=paint(a,side,pose,f)
-      if(this.frames.size>=200)this.frames.delete(this.frames.keys().next().value!)
+      // Second chance, rather than FIFO: avoid continuously repainting the
+      // first actor as a large party enters shot. Sweeps only occur on misses.
+      if(this.frames.size>=384){
+        for(const [key,frame] of this.frames){
+          this.frames.delete(key)
+          if(!this.recent.delete(key))break
+          this.frames.set(key,frame)
+        }
+      }
       this.frames.set(code,card)
-    }
+    }else this.recent.add(code)
     return card
   }
 }
@@ -100,7 +114,7 @@ function tool(g:Ink,item:Item,lit:boolean,water:boolean,f:number){
 }
 
 export function paint(a:PublicActor,side:Side,pose:Pose,f:number){
-  const [tunic,shade,scarf,hair,hairKind]=cast[a.base]
+  const [tunic,shade,scarf,hair,hairKind]=a.id==='yan-family'?kin:cast[a.base]
   const old=a.base==='keeper',medic=a.base==='he',red=a.base==='cen'
   const skirt=medic||a.base==='bai'||a.base==='wen'
   const bulky=a.base==='shi'||a.base==='shao'||a.base==='pu'

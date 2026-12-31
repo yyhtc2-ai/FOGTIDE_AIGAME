@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {C,P,HZ,DAY,calendar,origin,east,well,box,lamp,north,at,pos,dir,dist,dist2,keys,items,recipes,slots,type Input,type Human,type Position,type Item,type Size} from '../packages/contracts'
 import {newWorld,Session,human,stopJob} from '../packages/core/world'
 import {Land,Tile,generate} from '../packages/core/terrain'
-import {tick,advance,enqueue,legal} from '../packages/core/simulation'
+import {tick,advance,enqueue,legal,latchInput} from '../packages/core/simulation'
 import {nameOf,valid,amount,weight,blank,cap,room,empty,stack,insert,equip,receive,unequip,fillBucket,transfer,consume,swapGear,woodRoom,lights,eat,invariant} from '../packages/core/items'
 import {beginCraft,craftCheck,finishWork,loadable,startHarvest,feed,playerUse,listTargets} from '../packages/core/work'
 import {damage,dayStart,beginHazards,advanceLights,die,deplete,advanceNeeds,updateAid,vitalDamage,beginAid,canReachPatient} from '../packages/core/life'
@@ -11,6 +11,7 @@ import {acceptScore,estimate,hear,say,maintain,completeContractWork} from '../pa
 import {footprint} from '../packages/core/footprint'
 import {parse} from '../packages/orders/parse'
 import {project} from '../packages/core/project'
+import {validateSave,recover} from '../packages/core/saves'
 
 let ok=0,failed=0
 const start=performance.now()
@@ -716,6 +717,161 @@ test('AT-13/14 spill only on actual death: the same empty bucket can be recovere
   assert.equal(playerUse(s,{k:'use',key:d.key,verb:'take'}),'')
   assert(p.pack.bag.some(q=>q?.uid===bucket.uid))
   assert(invariant(p));assert(!s.w.ground.some(g=>g.stack.uid===bucket.uid))
+})
+test('AT-03/07/16 builder walks to the pier; interrupted dismantling leaves everything; half per ingredient once',()=>{
+  const s=isolated(),h=s.player,worker=s.w.humans[1]
+  for(const [item,n] of [['twig',3],['cord',2]] as const)assert(insert(s.camp.bag,s.make(item,n),true))
+  chat(s,C.intents.build.sample)
+  const order=s.w.orders[0]
+  assert(order,last(s))
+  assert.equal(order.phase,'going');assert(!worker.action)
+  assert(s.w.locks.some(q=>q.id==='camp:cord'&&q.n===2))
+  const end=order.eta
+  to(s,end);assert.equal(s.w.humans[1].action?.kind,'craft')
+  assert.equal(amount(s.camp.bag,'cord'),2)
+  tick(s)
+  const rack=s.w.structures.find(q=>q.kind==='rack'&&q.built==='camp')!
+  assert(rack,last(s));assert.equal(amount(s.camp.bag,'cord'),0)
+  assert(dist(rack,worker)<=1.9);assert(!worker.order)
+  jump(h,rack)
+  const remove=()=>playerUse(s,{k:'use',key:rack.key,verb:'salvage'})
+  rack.dry=[0];assert.match(remove(),/架上/)
+  rack.dry=[];assert.equal(remove(),'')
+  advance(s,2*HZ)
+  issue(s,{k:'cancel'});assert(s.w.structures.includes(rack));assert.equal(amount(h.pack.bag,'cord'),0)
+  assert.equal(remove(),'');advance(s,2*HZ+1)
+  assert(!s.w.structures.includes(rack))
+  assert.equal(amount(h.pack.bag,'twig'),1);assert.equal(amount(h.pack.bag,'cord'),1)
+  assert(remove());assert.equal(amount(h.pack.bag,'twig'),1)
+  assert.equal(s.w.diary.filter(e=>e.type==='salvage').length,1)
+})
+test('AT-07/13/16 protected structures and contents: no magic refunds or lost meals with a full bag',()=>{
+  const s=isolated(),p=s.player
+  const remove=(key:string)=>playerUse(s,{k:'use',key,verb:'salvage'})
+  const pot=s.w.structures.find(q=>q.kind==='pot')!
+  jump(p,pot);assert.match(remove(pot.key),/只能拆/)
+  s.w.fuel=100*HZ
+  assert(insert(p.pack.bag,s.make('flake',3)))
+  assert(insert(p.pack.bag,s.make('twig',2)))
+  assert.equal(beginCraft(s,p,'pot'),'');advance(s,6*HZ+1)
+  const extra=s.w.structures.find(q=>q.kind==='pot'&&q.built==='camp')!
+  jump(p,extra)
+  const tray=s.w.crates.find(b=>b.id===extra.key)!
+  assert(tray);tray.bag[0]=s.make('clam')
+  assert.match(remove(extra.key),/餐盘/)
+  tray.bag[0]=null;extra.water=true;assert.match(remove(extra.key),/水/)
+  extra.water=false
+  for(let i=0;i<10;i++)p.pack.bag[i]=s.make('rush')
+  const before=JSON.stringify(p.pack)
+  assert.match(remove(extra.key),/放不下/);assert.equal(JSON.stringify(p.pack),before)
+  p.pack.bag[1]=null;assert.match(remove(extra.key),/放不下/)
+  p.pack.bag[9]=null;assert.equal(remove(extra.key),'');advance(s,41)
+  assert(!s.w.crates.includes(tray));assert(s.w.structures.includes(pot))
+  assert.equal(amount(p.pack.bag,'twig'),1);assert.equal(amount(p.pack.bag,'flake'),1)
+  const bed={...pos(p),key:'my-bed',kind:'bed',built:'camp',owner:'cen'} as const
+  s.w.structures.push(bed);assert.match(remove(bed.key),/有人住/)
+})
+test('AT-15 pier continuity under both tides: clear the deck and remove the outer segment first',()=>{
+  const s=isolated(),p=s.player
+  const add=(n:number)=>{
+    const q={...at(0,n),key:'bridge'+n,kind:'bridge',built:'camp'} as const
+    s.w.structures.push(q);s.syncTerrain();return q
+  }
+  const land=s.land,before=land.flood(true).count
+  const first=add(-4),second=add(-5)
+  assert.equal(land.flood(true).count,before+2)
+  const remove=(key:string)=>playerUse(s,{k:'use',key,verb:'salvage'})
+  jump(p,first);assert.match(remove(first.key),/桥面/)
+  jump(p,at(0,-3));assert.match(remove(first.key),/断开/)
+  jump(p,first);stepAt(s,360*HZ);assert.match(remove(second.key),/涨潮/)
+  stepAt(s,302*HZ)
+  const low=land.flood(false).count
+  assert.equal(remove(second.key),'');advance(s,41)
+  assert.equal(land.flood(true).count,before+1)
+  jump(p,at(0,-3));assert.equal(remove(first.key),'');advance(s,41)
+  assert.equal(land.flood(true).count,before);assert.equal(land.flood(false).count,low)
+  assert.equal(amount(p.pack.bag,'twig'),4)
+  assert.equal(amount(p.pack.bag,'cord'),2)
+  assert.equal(amount(p.pack.bag,'copper'),0)
+  assert.equal(amount(p.pack.bag,'lensShard'),0)
+})
+test('AT-02/12 real input latch: immediate authority switch without time travel or uncommitted movement',()=>{
+  const m={k:'move',x:0,z:-1,sprint:false} as const
+  for(const command of [m,{k:'cancel'} as const,{k:'control'} as const]){
+    const s=isolated(),vanilla=isolated()
+    for(const q of [s,vanilla]){
+      q.w.auto=true
+      q.player.action={kind:'harvest',p:pos(q.player),target:'brush-north',before:q.player.pack.rev,start:q.t-20,end:q.t,item:'bundle'}
+    }
+    const before=pos(s.player),stamp=s.t
+    assert(!latchInput(s,0,m));assert(s.w.auto)
+    assert(latchInput(s,1,command))
+    assert.equal(s.t,stamp)
+    assert.deepEqual(pos(s.player),before)
+    const f=project(s)
+    assert.equal(f.seq,1);assert.equal(f.auto,false);assert(!s.player.action)
+    assert(!latchInput(s,1,m))
+    assert.equal(s.w.diary.filter(e=>e.type==='manual').length,1)
+    enqueue(vanilla,1,command)
+    tick(s);tick(vanilla)
+    assert.deepEqual(s.w,vanilla.w)
+  }
+  const s=isolated()
+  assert(!latchInput(s,1,{k:'control'}))
+  assert(!latchInput(s,2,m));tick(s)
+  assert(!s.w.auto);assert.equal(s.w.diary.filter(e=>e.type==='manual').length,1)
+})
+test('AT-08 a day of refusal, new rescue reopens a family pact; two beds, two independently mortal residents',()=>{
+  for(const size of keys(C.sizes)){
+    const s=world(size),h=s.byId.get('yan')!,p=s.player,w=s.w
+    const count=w.humans.length,invite=C.intents.recruit.sample
+    const talkToYan=()=>{jump(p,h);chat(s,invite)}
+    const aid=()=>issue(s,{k:'use',key:'guest',verb:'aid'})
+    assert.equal(h.trust,25);assert.equal(h.loyalty,30)
+    talkToYan()
+    assert(w.outpost.guest,last(s));assert.equal(h.talkUntil,s.t-1+DAY)
+    assert.equal(w.offers.length,0)
+    jump(p,well);aid();assert.equal(amount(p.pack.bag,'bandage'),1);assert(!w.outpost.guestSafe)
+    assert(insert(p.pack.bag,s.make('bandage',1)))
+    aid();aid()
+    assert.equal(amount(p.pack.bag,'bandage'),1)
+    assert.equal(h.trust,44);assert(!h.talkUntil)
+    const bed=(key:string,x:number)=>w.structures.push({key,kind:'bed',...at(x,-2),built:'camp'})
+    bed('cot1',1);talkToYan()
+    assert.equal(w.offers.length,0);assert.equal(h.trust,44)
+    bed('cot2',3);talkToYan()
+    assert.equal(w.offers.length,1,last(s))
+    const first='确认 '+w.offers[0].code
+    const second=w.structures.at(-1)!
+    second.owner='other';chat(s,first);assert(!w.outpost.hired)
+    assert.equal(w.humans.length,count);assert.equal(h.trust,44)
+    delete second.owner
+    talkToYan()
+    const code='确认 '+w.offers[0].code
+    chat(s,code);chat(s,code)
+    assert.equal(h.trust,60,last(s));assert.equal(h.side,'camp');assert(w.outpost.hired)
+    const kin=s.byId.get('yan-family')!
+    assert(kin&&kin.name==='砚宁'&&kin.side==='camp'&&invariant(kin))
+    assert.equal(kin.pack.bag.length,10);assert.notEqual(kin.pack,h.pack)
+    assert.equal(w.humans.length,count+1);assert(dist(kin,well)<1,'No teleport')
+    assert.equal(second.owner,kin.id);assert.equal(w.structures.at(-2)!.owner,h.id)
+    assert.equal(w.diary.filter(e=>e.type==='join').length,1)
+    validateSave(w,w.branch)
+    const reload=recover(structuredClone(w)),sister=reload.byId.get(kin.id)!
+    assert(sister&&dist(sister,kin)<.01);const from=dist(sister,sister.home)
+    assert(reload.paused);reload.paused=false
+    advance(reload,HZ*3);assert(dist(sister,sister.home)<from)
+    die(reload,sister)
+    assert(!reload.w.structures.at(-1)!.owner);assert.equal(reload.w.structures.at(-2)!.owner,h.id)
+    assert.equal(reload.w.diedAt,null);validateSave(reload.w,reload.w.branch)
+  }
+})
+test('AT-08 one personal story only: role variants cannot start the family quest or reuse the beds',()=>{
+  const s=world(),copy=s.w.humans.find(h=>h.id!=='yan'&&h.base==='yan')!
+  assert(copy);jump(s.player,copy)
+  chat(s,copy.name+'，加入我们吧。')
+  assert(!s.w.outpost.guest,last(s));assert(!s.byId.has('yan-family'))
+  assert(!s.w.offers.length)
 })
 console.log('SUITE',ok,'passed,',failed,'failed in',Math.round(performance.now()-start),'ms')
 if(failed)process.exitCode=1

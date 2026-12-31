@@ -1,5 +1,5 @@
 import {
-  C,P,DAY,HZ,SCALE_Z,at,clamp,dist,mmss,calendar,isKey,keys,slots,policies,
+  C,P,DAY,HZ,SCALE_Z,refunds,at,clamp,dist,mmss,calendar,isKey,keys,slots,policies,
   type Frame,type Packet,type Input,type Request,type Region,type Size,type Item,type Slot,type Verb,type Policy,type Target,type Gear,type Recipe
 } from '../../packages/contracts'
 import {Papers} from './papers'
@@ -265,6 +265,14 @@ class Game{
       if(name==='attack')html=boxPanel(head('确定对'+safe(ui.pointing?.name||'非敌对者')+'动手？')+
         '<p>一旦命中，伤者和目击者会记住这件事，可能引发冲突。</p>'+hr+
         btn('attack','确认出手','warn')+btn('back','放下武器','gold'),'regular')
+      if(name==='salvage'){
+        const site=f.stations.find(q=>q.key===ui.site&&q.built==='camp')
+        const name=f.targets.find(q=>q.key===ui.site)?.title||'设施'
+        const receipt=site?refunds(site).map(v=>C.items[v.id].name+' ×'+v.n).join('、'):''
+        html=boxPanel(head('拆除'+name+'？')+
+          '<p>收回：'+(receipt||'没有可回收的材料')+'。</p><p>需要 2 秒。若行囊放不下或有人在用，就不会拆除。</p>'+hr+
+          btn('removeSite','确认拆除','warn',!receipt)+btn('back','保留设施','gold'),'regular')
+      }
       if(name==='reset')html=boxPanel(head('拔去最后的树根？')+
         '<p>多得一捆柴。失去自然再生能力，须消耗一根枝条补栽，等两晨恢复。</p>'+hr+
         btn('uproot','连根砍下','warn')+btn('back','保留树根','gold'),'regular')
@@ -307,6 +315,7 @@ class Game{
     if(ui.talk){this.closeTalk();return}
     if(ui.screen==='death')return
     if(ui.screen==='guest'){this.panel('bag');return}
+    if(ui.screen==='salvage'){this.panel('stand');return}
     if(['help','settings'].includes(ui.screen)){
       const dest=ui.prior;ui.prior='';this.panel(dest);return
     }
@@ -503,6 +512,12 @@ class Game{
       }
       case 'uproot':
         this.panel('');this.input({k:'use',verb:'pluck',key:ui.site,n:2});return
+      case 'salvage':this.panel('salvage');return
+      case 'removeSite':
+        if(ui.screen==='salvage'){
+          this.panel('');this.input({k:'use',key:ui.site,verb:'salvage',selfRev:f.me.pack.rev})
+        }
+        return
       case 'water':
         this.input({k:'use',key:ui.site,verb:'water',selfRev:f.me.pack.rev});return
       case 'hang':case 'collect':case 'repair':{

@@ -14,7 +14,7 @@ export const bar=(label:string,v:number,cls:string)=>
   `<span class="meter ${cls}"><span>${label}</span><i><b style="width:${clamp(v)}%"></b></i><strong>${Math.ceil(v)}</strong></span>`
 const shell=(content:string,cls:string)=>`<div class="shell ${cls}">${content}</div>`
 const riskScreen=(c:Time)=>c.closed?'×　潮道封闭':c.foam?'白泡 · '+Math.ceil((c.flood-c.local)/HZ)+' 秒后封路':'≈　潮道可通'
-export const jobName:Record<string,string>={craft:'制作',harvest:'采集',unload:'入箱',repair:'修补',rescue:'施救',strike:'出击',carry:'搬运'}
+export const jobName:Record<string,string>={craft:'制作',harvest:'采集',unload:'入箱',repair:'修补',salvage:'拆除',rescue:'施救',strike:'出击',carry:'搬运'}
 const lit=(f:Frame)=>f.fuel?'余火 '+Math.ceil(f.fuel/HZ)+' 秒':'风箱灯未点'
 export function hud(ui:UI,f:Frame,pref:Preferences,target?:Target){
   const c=calendar(f.t),h=f.me,d=h.down!==null,down=d||!!f.diedAt
@@ -135,11 +135,13 @@ export function manual(ui:UI,f?:Frame){
     ].map(([k,t])=>'<dt>'+kbd(k)+'</dt><dd>'+t+'</dd>').join('')+'</dl>'
   }else if(page===2){
     body=hintCard('同屏才听得见','独立的本机口令解析支持下面 16 种意图。一次只说一件事；对方可以拒绝或还价。屏外不补发、也不隔空更新进度。短码以实际收到为准。“算了”只放弃待定提议；已接的工作要说“撤单”。本机语意辅助只答复或建议草稿，不会自动发送。')+
+      hintCard('东堤的两个铺位','同屏问砚九“汇报进度”。拿至少两卷苔布去风井，按 E 交一卷，余下一卷自保。在营地附近搭两张空草铺，请砚九带同伴来养伤；收到短码后原样回复“确认 C…”才算约定。砚宁会从风井自己走回来。')+
       '<div class="commands">'+keys(C.intents).map(k=>btn('sample:'+k,'<b>'+C.intents[k].name+'</b>'+C.intents[k].sample,'sample',!f||!!f.diedAt)).join('')+'</div>'
   }else if(page===3){
     body=hintCard('每天至少消耗 45 点饱食','东南贝滩有潮菜，可直接吃。羹需靠近有火的锅，2 潮菜与 1 贝肉一锅出两碗；鲜食先用。吃不了的坏食可做饵。没有食物会失血。')+
       hintCard('配方、工位和背架','B 看配方。背包固定十格，随身与装备都算重量。干柴、湿柴共用背架六捆，晒架最多放两捆。锤占双手，换装前留出足够空格。')+
       hintCard('提水入锅','装备木桶，在风井打水。到石臼锅按 E 交水，木桶留手、淡水入锅；再用黏土和贝肉煮陶碗羹。也可把空桶交给阿岑，在交谈“更多”里请他打水。')+
+      hintCard('拆除自建设施','靠近按 E，选择拆除，再确认。各种原料分别返还一半、向下取整。先取走存货；有人住的草铺不能拆，桥面需等退潮。')+
       hintCard('一份储备，三种去处','营箱供近处制作；风箱灯能直接接收营箱或背架的干柴。刀斧的耐久随实际工作扣减，留一点材料补做。主角不能打开同伴私包，近旁可赠物。')
   }else if(page===4){
     body=hintCard('每个季节 7 日，每日 8 分钟','离入夜 60 秒，潮道起白泡；再过 30 秒封路。绕走西侧高路，或修栈道。地图可标记方向，不能远程发令。')+

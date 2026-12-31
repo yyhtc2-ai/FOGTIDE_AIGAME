@@ -21,7 +21,7 @@ const animals:Record<Species,[number,number,boolean]>={
   saltCrab:[1.3,.86,false],ropeOtter:[1.69,.88,true],rootVine:[1.87,.91,true],fogCrow:[1.51,.98,false],
   mossBoar:[2.14,.98,false],bellBeast:[2.87,.96,true],lampMoth:[1.19,.91,false],finEel:[1.55,.91,false]
 }
-const bigJob=(k:string)=>k==='work'||k==='harvest'||k==='craft'||k==='repair'||k==='unload'||k==='rescue'
+const bigJob=(k:string)=>k==='work'||k==='harvest'||k==='craft'||k==='repair'||k==='salvage'||k==='unload'||k==='rescue'
 export class Coast{
   v:Stage
   kit:Papers
@@ -59,7 +59,7 @@ export class Coast{
     this.resize()
   }
   open(region:Region,f:Frame){
-    this.v.reset();this.rig.frames.clear()
+    this.v.reset();this.rig.clear()
     this.pin=undefined;this.clicked=undefined;this.hover=undefined;this.focused=''
     this.air.world=this.island=new Island(region,this.kit)
     this.f=this.prev=undefined

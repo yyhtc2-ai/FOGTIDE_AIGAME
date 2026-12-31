@@ -9,7 +9,7 @@ import {LocalLanguage} from '../apps/desktop/language'
 import {Interpreter} from '../packages/orders/interpret'
 import {newWorld,human,Session,still} from '../packages/core/world'
 import {project} from '../packages/core/project'
-import {tick,enqueue} from '../packages/core/simulation'
+import {tick,latchInput} from '../packages/core/simulation'
 import {HZ,DAY,at,pos,calendar,clamp,type Packet,type Request} from '../packages/contracts'
 import {swapGear} from '../packages/core/items'
 
@@ -134,7 +134,7 @@ port.on('message',({data})=>{
     if(s.paused){s.clearInputs();assistant?.clear()}
     send({event:'frame',frame:project(s)})
   }
-  if(q.k==='input'&&q.session===s.ticket)enqueue(s,q.seq,q.data)
+  if(q.k==='input'&&q.session===s.ticket&&latchInput(s,q.seq,q.data))send({event:'frame',frame:project(s)})
 })
 port.postMessage({event:'listening'})
 setInterval(pump,8)

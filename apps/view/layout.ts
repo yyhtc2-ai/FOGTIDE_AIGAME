@@ -3,7 +3,7 @@ import type {Look} from './scene'
 import type {Level} from './sounds'
 import type {Papers} from './papers'
 import {bagName} from '../../packages/contracts'
-export type Screen=''|'new'|'log'|'settings'|'pause'|'help'|'bag'|'make'|'box'|'lamp'|'stand'|'map'|'duty'|'death'|'guest'|'attack'|'reset'
+export type Screen=''|'new'|'log'|'settings'|'pause'|'help'|'bag'|'make'|'box'|'lamp'|'stand'|'map'|'duty'|'death'|'guest'|'attack'|'reset'|'salvage'
 export type Preferences=Look&Level&{large:boolean;guide:boolean}
 export const defaults:Preferences={large:false,music:51,fx:57,mute:false,reduced:false,names:false,soft:false,guide:true}
 export function preferences(){
@@ -115,7 +115,7 @@ export class UI{
   more=false
   pointing?:{x:number;z:number;id:string;name:string}
   get held(){
-    return ['pause','settings','help','attack','reset','death'].includes(this.screen)
+    return ['pause','settings','help','attack','reset','salvage','death'].includes(this.screen)
   }
   get locked(){return this.held||this.busy}
   get selBag(){return this.sel.area==='bag'||this.sel.area==='self'}

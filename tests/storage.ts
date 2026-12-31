@@ -142,6 +142,27 @@ test('runtime: no old ticket injection, fixed/quarter time, blur, sleep detectio
   rt.handle({k:'menu'});ms+=86400000;rt.handle({k:'resume'})
   assert.equal(rt.s!.t,6007);assert(rt.s!.paused)
 })
+test('AT-02/12 runtime acknowledges handover immediately, without advancing world time or consuming a move twice',io=>{
+  let ms=0
+  const out:Packet[]=[]
+  const rt=new Runtime(io,e=>out.push(e),()=>ms)
+  rt.handle({k:'enter',init})
+  const s=rt.s!,session=s.ticket
+  rt.handle({k:'mode',paused:false,chatting:false,blurred:false})
+  rt.handle({k:'input',session,seq:1,data:{k:'control',enabled:true}})
+  ms+=50;rt.pump();assert.equal(s.w.auto,true)
+  const before=s.t,x=s.player.x,n=out.length
+  const input={k:'input',session,seq:2,data:{k:'move',x:1,z:0,sprint:false}} as const
+  rt.handle(input)
+  const p=out.at(-1)
+  assert(p?.event==='frame'&&p.frame.seq===2&&!p.frame.auto)
+  assert.equal(p.frame.t,before);assert.equal(p.frame.me.x,x)
+  rt.handle(input);assert.equal(out.length,n+1)
+  ms+=49;rt.pump();assert.equal(s.t,before)
+  ms+=1;rt.pump();assert.equal(s.t,before+1)
+  assert(s.player.x>x);assert(!s.w.auto)
+  assert.equal(s.w.diary.filter(q=>q.type==='manual').length,1)
+})
 test('date and identity retained for a random new island; launch does not reuse edited state',io=>{
   const rt=new Runtime(io,()=>{})
   rt.handle({k:'enter',init:{...init,seed:'',tutorial:false}})

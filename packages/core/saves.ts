@@ -19,13 +19,15 @@ const str=(err:unknown)=>err instanceof SyntaxError?'档案正文不完整。':e
 export function validateSave(w:World,branch:string){
   if(!w||w.schema!==FORMAT||w.config!==C.fingerprint)throw Error('需要与存档匹配的程序和内容版本。')
   if(!w.region||w.region.ver!==MAP_VERSION||!isKey(C.sizes,w.region.size)||w.branch!==branch||!Number.isSafeInteger(w.t)||w.t<0)throw Error('旅程标识或时间错误。')
-  if(!Array.isArray(w.humans)||w.humans[0]?.id!=='keeper'||w.humans.length!==1+C.sizes[w.region.size].npc)throw Error('队伍资料不完整。')
+  if(!Array.isArray(w.humans)||w.humans[0]?.id!=='keeper'||w.humans.length!==1+C.sizes[w.region.size].npc+Number(w.outpost.hired))throw Error('队伍资料不完整。')
   const ids=new Set<string>()
   for(const h of w.humans){
     if(!h||ids.has(h.id)||!isKey(C.people,h.base)||!invariant(h)||![h.hp,h.x,h.z,h.food,h.stamina,h.mist,h.cold].every(Number.isFinite)||
       h.hp<0||h.hp>100||!['camp','east','traveller'].includes(h.side))throw Error('角色或背包数据损坏。')
     ids.add(h.id)
   }
+  if(ids.has('yan-family')!==w.outpost.hired||w.outpost.hired&&(!w.outpost.guestSafe||!w.outpost.promised))
+    throw Error('安置记录不完整。')
   if(!!w.humans[0].dead!==(w.diedAt!==null)||!Number.isInteger(w.fuel)||w.fuel<0||w.fuel>3200)throw Error('生存状态损坏。')
   if(w.crates[0]?.id!=='camp'||w.crates[1]?.id!=='east'||w.crates.some(b=>b.bag.length!==(b.id==='camp'||b.id==='east'?20:6)||!validCells(b.bag,true)))throw Error('营箱记录损坏。')
   if(!Array.isArray(w.orders)||w.orders.some(o=>!ids.has(o.actor)||o.wanted<o.received||o.cargo<0)||new Set(w.receipts).size!==w.receipts.length)throw Error('委托进度异常。')

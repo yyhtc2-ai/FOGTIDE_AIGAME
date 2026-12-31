@@ -1,10 +1,10 @@
 import {
-  C,P,HZ,at,box,lamp,rope,well,pier,origin,dist2,dist,pos,keys,slots,isKey,clamp,
+  C,P,HZ,refunds,at,box,lamp,rope,well,pier,origin,dist2,dist,pos,keys,slots,isKey,clamp,
   type Recipe,type Pack,type Human,type Position,type Item,type CraftInfo,type Job,type Box,type Station,
   type StationType,type Deposit,type Input,type Target,type Slot,type Gear,type Cell,type Stack
 } from '../contracts'
 import {Session,standing,stopJob} from './world'
-import {Tile} from './terrain'
+import {Tile,Land} from './terrain'
 import {
   amount,empty,copyStack,cap,weight,room,receive,fork,insert,consume,stack,takeAt,woodRoom,
   useTool,nameOf,valid,food,unequip,equip,eat,transfer,fillBucket,countWood
@@ -39,8 +39,9 @@ export function feed(s:Session,h:Human,source:'self'|'box',n:number){
 }
 export function findPlace(s:Session,h:Human,k:StationType,custom?:Position){
   if(k==='bridge'){
-    const p=s.land.nearest(h,false,3,q=>s.land.get(q.x,q.z)===Tile.Ford&&!s.land.extra.has(s.land.index(q.x,q.z)))
-    return p&&dist(p,h)<=3.65?p:null
+    const free=(q:Position)=>s.land.get(q.x,q.z)===Tile.Ford&&!s.land.extra.has(s.land.index(q.x,q.z))
+    const p=custom||s.land.nearest(h,false,3,free)
+    return p&&free(p)&&dist(p,h)<=3.65&&s.sight(h,p)?pos(p):null
   }
   const free=(p:Position)=>{
     const tile=s.land.get(p.x,p.z)
@@ -51,7 +52,7 @@ export function findPlace(s:Session,h:Human,k:StationType,custom?:Position){
       &&s.w.crates.every(a=>dist2(a,p)>1.6)
       &&(k!=='pot'||dist2(lamp,p)<=P.warmZone**2)
   }
-  if(custom)return free(custom)?pos(custom):null
+  if(custom)return free(custom)&&s.near(h,custom,1.9)?pos(custom):null
   // Being exactly at the workbench leaves no legal 1.32 m slot. Try the next reachable ring.
   for(const gap of [1.32,1.86])for(let i=0;i<16;i++){
     const angle=Math.atan2(h.facing.z,h.facing.x)+i*Math.PI/8
@@ -66,6 +67,7 @@ export function workshop(s:Session,h:Human,id:Recipe,chosen?:Position){
   let station:Station|undefined
   let reason='',label=r.station
   if(id==='bundle')reason='要装备片石斧，靠近枯枝堆按 E。'
+  if(id==='bridge'&&s.clock.closed)reason='浅滩已封，退潮后才能施工。'
   if(id==='pot'&&!s.warm(h))reason='要在点亮的主灯旁建锅。'
   if(r.station==='石臼锅'||r.station==='铆钉台'){
     const k=r.station==='石臼锅'?'pot':'bench'
@@ -135,7 +137,7 @@ export function craftCheck(s:Session,h:Human,id:Recipe,end:number,chosen?:Positi
     for(const {box,bag,changed} of sources)if(changed){box.bag=bag;box.rev++}
     if(base.type&&base.place){
       const key=base.type+'-'+s.uid()
-      const q:Station={...pos(base.place),key,kind:base.type}
+      const q:Station={...pos(base.place),key,kind:base.type,built:h.side}
       if(base.type==='rack')q.dry=[]
       s.w.structures.push(q)
       if(base.type==='pot')s.w.crates.push({...pos(q),id:key,name:'锅边餐盘',faction:h.side,bag:empty(6),rev:0})
@@ -244,11 +246,60 @@ export function finishWork(s:Session,h:Human,j:Job){
   else if(h.pack.rev!==j.before&&j.kind!=='carry')reason='背包发生变化，请重新操作。'
   else if(j.kind==='craft'&&isKey(C.recipes,j.target))reason=craftCheck(s,h,j.target,s.t,j.location,true).info.reason
   else if(j.kind==='harvest')reason=harvest(s,h,j)
+  else if(j.kind==='salvage')reason=salvage(s,h,j.target,true)
   else if(j.kind==='repair')reason=finishRepair(s,h,j.target)
   else reason='没有对应的动作。'
   stopJob(s,h)
   if(reason)s.for(h,reason,'alert')
   return reason
+}
+// A new bridge can only add traversable tiles. Removing one needs a real
+// before/after flood-fill: a lone remaining platform must not become an island.
+function bridgeRemoval(s:Session,target:Station){
+  const land=s.land,i=land.index(target.x,target.z)
+  if(s.clock.closed||s.clock.foam)return '涨潮时不能拆栈桥，请等退潮。'
+  const onDeck=(p:Position)=>land.index(p.x,p.z)===i
+  if(s.w.humans.some(p=>!p.dead&&onDeck(p))||s.w.ground.some(onDeck))return '桥面上还有人或东西，先清空桥面。'
+  const without=new Land(land.size,land.data)
+  without.broken=land.broken
+  for(const n of land.extra)if(i!==n)without.extra.add(n)
+  for(const high of [false,true]){
+    const before=land.flood(high).seen,after=without.flood(high).seen
+    for(let n=0;n<after.length;n++)if(n!==i&&before[n]&&!after[n])return '会留下断开的栈桥，请从尽头往回拆。'
+  }
+  return ''
+}
+export function salvage(s:Session,h:Human,key:string,apply=false){
+  const w=s.w,q=w.structures.find(p=>p.key===key)
+  if(!q||q.built!==h.side||!isKey(C.recipes,q.kind)||buildables[q.kind]!==q.kind)return '只能拆除自己营地搭建的设施。'
+  if(!standing(h)||!s.near(h,q))return '请走到设施旁。'
+  if(q.owner)return '铺位已经有人住，不能拆。'
+  if(q.dry?.length)return '请先取下架上的柴。'
+  const tray=w.crates.find(b=>b.id===key)
+  if(q.water||tray?.bag.some(Boolean))return '请先用完锅里的水，取走餐盘里的东西。'
+  if(!s.available('tool:'+key,h.id)||!s.available('water:'+key,h.id)||w.locks.some(a=>a.id.startsWith(key+':')))
+    return '工位有人使用或有预留材料。'
+  if(q.kind==='bridge'){
+    const why=bridgeRemoval(s,q)
+    if(why)return why
+  }
+  const plan=refunds(q),pack=fork(h.pack)
+  let serial=w.serial
+  for(const v of plan){
+    const why=receive(h,pack,stack(v.id,v.n,'i'+(++serial).toString(36),s.t))
+    if(why)return '返还材料放不下。'+why
+  }
+  if(!apply)return ''
+  // One commit after all slots, ownership and both tides have been checked again.
+  w.serial=serial
+  h.pack=pack;h.pack.rev++
+  w.structures.splice(w.structures.indexOf(q),1)
+  if(tray)w.crates.splice(w.crates.indexOf(tray),1)
+  s.syncTerrain()
+  const what=plan.map(v=>nameOf(v.id)+' ×'+v.n).join('、')
+  s.for(h,'拆下'+stationName[q.kind]+'，收回'+what+'。','good')
+  s.event('salvage',h.id,key+' '+what,true)
+  return ''
 }
 function repairNeed(s:Session,h:Human,key:string){
   if(key==='rope'){
@@ -302,7 +353,7 @@ export function listTargets(s:Session,h=s.player,onlyNear=true):Target[]{
     else if(n.planted===false)make(n,n.key,'resource','补栽树根','空树穴','需要枝条 ×1','sow',3)
   }
   for(const g of s.w.ground)make(g,g.key,'drop','拾取'+nameOf(g.stack.id),nameOf(g.stack.id),'×'+g.stack.n,'take',1)
-  for(const a of s.w.structures)if(a.kind!=='bridge'&&a.kind!=='pillar'){
+  for(const a of s.w.structures)if((a.kind!=='bridge'||a.built===h.side)&&a.kind!=='pillar'){
     const label=a.kind==='beacon'?s.mark(a.key).name:stationName[a.kind]
     make(a,a.key,'station',a.kind==='beacon'&&!a.fixed?'修复'+label:'查看'+label,label,
       a.kind==='beacon'?a.fixed?'火种已续':'消耗一枚潮棱镜':a.kind==='tent'?'遮阳避雨':a.kind==='pot'?a.water?'已有淡水 · 1 份':'可交水 · 0 / 1':'靠近使用','use',3)
@@ -443,6 +494,13 @@ export function playerUse(s:Session,x:Use):string{
       rack.dry.splice(i,1)
     }
     p.rev++
+  }
+  if(x.verb==='salvage'){
+    const why=salvage(s,h,k)
+    if(why)return why
+    s.reserve('tool:'+k,h)
+    h.action={kind:'salvage',target:k,start:s.t,end:s.t+HZ*2,p:pos(h),before:p.rev}
+    return ''
   }
   if(x.verb==='repair'){
     const why=repairNeed(s,h,k)

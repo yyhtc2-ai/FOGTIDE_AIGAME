@@ -136,6 +136,22 @@ function daily(s:Session,h:Human){
   if(h.side!=='camp'&&lightPlan(s,h))return
   if(takeShelter(s,h))return
   if((h.food<55||s.clock.dark&&h.side==='camp')&&sustain(s,h))return
+  // Arrival depends on actually reaching the assigned bed. A detour, a save
+  // or an urgent rescue cannot skip the trip or replay the greeting.
+  if(h.settling!==undefined){
+    if(!h.settling){
+      if(dist2(h,h.home)>1){
+        if(planAt(s,h,h.home,'home','到新铺位安顿'))return
+      }else{
+        h.settling=t+36*HZ
+        s.event('arrived',h.id,'home')
+        s.reply(h,h.id==='yan-family'?'铺上的灯草还是暖的。多谢你送来的苔布。':
+          h.id==='yan'?'有地方落脚了。明天把坏掉的东西拿来，我帮你看。':'我到了。这铺位挺好。')
+      }
+    }
+    if(h.settling>t){h.mindState=still(t+HZ,'安顿行李');return}
+    if(h.settling)delete h.settling
+  }
   if(!s.clock.dark&&lightReserve(s,h))return
   if(auto&&s.w.strategy==='roam'){
     const mark=s.w.region.marks.filter(m=>!s.w.known.includes(m.id)).sort((a,b)=>dist2(a,h)-dist2(b,h))[0]

@@ -54,7 +54,9 @@ export function guidance(s:Session,stock:number|null){
     const earliest=mmss((DAY-min*P.fuelSec*HZ)/HZ)
     return c.local>=DAY-min*P.fuelSec*HZ?'现在靠近风箱灯，按 E 添柴。':'柴已够。'+earliest+' 后在灯旁按 E 添柴。'
   }
-  if(w.outpost.guest&&!w.outpost.guestSafe)return '去风井送一卷苔布。给自己另留一卷。'
+  if(w.outpost.guest&&!w.outpost.guestSafe&&!s.byId.get('yan')?.dead)return '去风井送一卷苔布。给自己另留一卷。'
+  if(w.outpost.guestSafe&&!w.outpost.hired&&!s.byId.get('yan')?.dead)
+    return '在营地搭两张空草铺，再到东堤邀请砚九。'
   if(c.day>1&&c.phase==='白昼')return w.signal?'远航信号已发。今天仍要照顾营地。':amount(h.pack.bag,'lens')?'按 M 看远航图，带潮棱镜去副灯。':amount(h.pack.bag,'lensShard')>=2?'到铆钉台打磨潮棱镜。按 B 查配方。':'按 M 看远航图，循着旧图找盐洞。'
   return '今晚至少 '+min+' 捆 · '+(stock===null?'回营查箱':'营箱 '+stock+' 捆')
 }

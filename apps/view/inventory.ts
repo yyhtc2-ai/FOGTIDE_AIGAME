@@ -296,6 +296,8 @@ export function stationPanel(ui:UI,k:Papers,f:Frame){
   }else if(s.kind==='beacon'){
     body='<p>续亮副灯，可以驱散四周的夜雾。</p>'+hr+row(`潮棱镜 ${amount(f.me.pack.bag,'lens')} / 1`+
       (s.fixed?'<b class="mint">已修复</b>':btn('repair','修灯 · 3 秒','gold')),'spread')
+  }else if(s.kind==='bridge'){
+    body='<p>一格栈桥。涨潮时仍可通行。要回收这段桥，请在退潮时站到旁边。</p>'
   }else if(s.kind==='pot'||s.kind==='bench'){
     const pot=s.kind==='pot'
     const full=f.me.pack.gear.mainHand?.water
@@ -306,5 +308,6 @@ export function stationPanel(ui:UI,k:Papers,f:Frame){
     const note=s.kind==='chime'?'站在铃旁 6 米内，遇到同屏威胁或附近的主灯余火将尽，风信铃会示警。它不能跨屏传话。':s.kind==='bed'?'一张铺位可以接纳一名来客。':'挡雨遮阳；不会跳过时间。'
     body=`<p>${note}</p>`+hr+btn('bag','打开行囊','gold')
   }
+  if(s.built==='camp')body+=hr+btn('salvage','拆除'+a.title+'…','text')
   return boxPanel(head(a.title)+body+latest(f),'regular station')
 }

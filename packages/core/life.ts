@@ -88,7 +88,7 @@ export function updateAid(s:Session,h:Human,j:Job){
   p.rescue='';p.down=null;p.hp=P.aidHp;p.hit=-1000
   p.mindState=still(s.t+5,'刚刚恢复');p.hungerTicks=p.coldTicks=p.mistTicks=0
   if(p===s.player){s.w.auto=false;s.clearInputs();s.note(h.name+' 用一卷苔布救起了你。','good')}
-  if(h===s.player){s.record(p,'saved'+injury,'老汀伸出了手',15);s.note(p.name+' 已经醒来。','good')}
+  if(h===s.player){p.talkUntil=0;s.record(p,'saved'+injury,'老汀伸出了手',15);s.note(p.name+' 已经醒来。','good')}
   s.event('rescue',h.id,p.id,true)
   stopJob(s,h)
   if(j.order)retireOrder(s,h,'完成救援',4)

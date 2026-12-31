@@ -2,9 +2,9 @@ import {makeFixture} from './fixtures.mjs'
 import {openGame,opt,flag} from './play.mjs'
 import assert from 'node:assert/strict'
 assert(!flag('web'),'The field trials load isolated Windows saves.')
-const name=opt('run','field'),list=opt('cases','combat,kitchen,forge,lure,water,pour').split(',')
+const name=opt('run','field'),list=opt('cases','combat,kitchen,forge,lure,water,pour,salvage').split(',')
 for(const kind of list){
-  assert(['combat','kitchen','forge','lure','water','pour'].includes(kind))
+  assert(['combat','kitchen','forge','lure','water','pour','salvage'].includes(kind))
   const sample=makeFixture(name,kind)
   const g=await openGame(sample.profile)
   const {page,resize,click,key,wait,shot,verify,text,pauseBriefly:pause}=g
@@ -83,6 +83,23 @@ for(const kind of list){
       assert(!w.crates.some(b=>b.bag.some(q=>q?.id==='water')))
       assert.equal(w.receipts.length,npc?1:0)
       console.log('PASS water transfer, empty bucket stays with',h.id,'UID',id,'at',w.t,'· one stew')
+    }
+    if(kind==='salvage'){
+      const before=sample.snapshot()
+      const stock=(w,id)=>w.humans[0].pack.bag.reduce((n,q)=>n+(q?.id===id?q.n:0),0)
+      await rotate('my-rack');await key('e');await wait('.station.panel')
+      await click('salvage');await visible('确认拆除');await snap('quote')
+      await key('Escape');await wait('.station.panel')
+      await click('salvage');await click('removeSite');await wait('.working')
+      await key('x');await page.locator('.working').waitFor({state:'hidden'})
+      await rotate('my-rack');await key('e');await wait('.station.panel')
+      await click('salvage');await click('removeSite');await wait('.working')
+      await visible('，收回');await snap('reclaimed')
+      const w=await save()
+      for(const id of ['twig','cord'])assert.equal(stock(w,id)-stock(before,id),1)
+      assert(!w.structures.some(q=>q.key==='my-rack'))
+      assert.equal(w.diary.filter(e=>e.type==='salvage').length,1)
+      console.log('PASS dismantle: Esc kept site, X interrupted, final receipt twig +1, cord +1')
     }
     if(kind==='kitchen'||kind==='forge'){
       const cook=kind==='kitchen',recipe=cook?'soup':'lens',site=cook?'camp-pot':'bench-near-light'

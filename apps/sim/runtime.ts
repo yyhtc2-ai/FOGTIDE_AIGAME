@@ -2,7 +2,7 @@ import {C,P,DAY,HZ,VIEW_HEIGHT,at,calendar,clamp,isKey,mmss,type Create,type Pac
 import {Saves,branchOK,recover,type SaveIO} from '../../packages/core/saves'
 import {Session,newWorld,still} from '../../packages/core/world'
 import {Interpreter,type Engine} from '../../packages/orders/interpret'
-import {tick,enqueue} from '../../packages/core/simulation'
+import {tick,latchInput} from '../../packages/core/simulation'
 import {project} from '../../packages/core/project'
 import {hash32} from '../../packages/core/terrain'
 
@@ -155,7 +155,7 @@ export class Runtime {
           break
         }
         case 'input':
-          if(this.s&&req.session===this.s.ticket)enqueue(this.s,req.seq,req.data)
+          if(this.s&&req.session===this.s.ticket&&latchInput(this.s,req.seq,req.data))this.frame()
           break
       }
     }catch(e){this.post({event:'alert',message:msg(e),fatal:!this.s})}

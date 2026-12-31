@@ -24,6 +24,7 @@
     "test:storage": "node tools/run-tests.mjs --storage",
     "test:speech": "node tools/run-tests.mjs --speech",
     "test:language": "node tools/run-tests.mjs --language",
+    "test:voyage": "node tools/run-tests.mjs --voyage",
     "test:regions": "node tools/region-check.mjs --cpu",
     "test:unit": "npm run check && npm test && npm run test:storage && npm run test:speech && npm run test:language"
   },

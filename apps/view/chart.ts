@@ -22,7 +22,7 @@ export function mapPanel(ui:UI,c:Coast,f:Frame){
   const marks=lost?nearby.filter(m=>m.id===f.known.at(-1)):nearby
   const voyage=ui.zoom===2&&!lost
   const title=lost?'雾中迷向':voyage?'远航旧图':'海岸手图'
-  const info=lost?'退回亮处，路线才会重新清晰。':voyage?'虚线圈是旧海图的估计范围。走近后，才会记下确切位置。':s.size+' m　·　'+s.npc+' 名 NPC　·　'+safe(r.seed)
+  const info=lost?'退回亮处，路线才会重新清晰。':voyage?'虚线圈是旧海图的估计范围。走近后，才会记下确切位置。':s.size+' m　·　开局 '+s.npc+' 名 NPC　·　'+safe(r.seed)
   const cross=t.closed?'潮道封闭，请走西岸高路。':'潮道 '+mmss(t.flood/HZ)+' 封闭，西岸高路常通。'
   const places=marks.map(a=>btn('pin:'+a.id,`<b>${safe(a.name)}</b><span>${Math.round(dist(f.me,a))} m</span>`,
     'place'+(c.pin?.name===a.name?' on':''))).join('')

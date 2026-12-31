@@ -50,7 +50,7 @@ const frames=ds=>{
   const ms=ds.reduce((a,b)=>a+b,0)
   return {...roll(ds),seconds:+(ms/1000).toFixed(2),fps:+(ds.length*1000/ms).toFixed(2),over20:ds.filter(v=>v>20).length,over50:ds.filter(v=>v>50).length}
 }
-const stat=[],sessions=[],lengths=[],latency=[],missed=[]
+const stat=[],sessions=[],lengths=[],latency=[],missed=[],attempts=[]
 const store=async(file,data)=>writeFile(path.join(out,file+'.json'),JSON.stringify(data,null,2))
 let interrupted=0
 try{
@@ -123,6 +123,7 @@ try{
       if(sample.celsius>=86)throw Error('stopped on high GPU temperature')
       await delay(Math.max(0,end+paused-performance.now()))
       const data=await read()
+      attempts.push({n:trial,key:k,wallMs:Date.now()-wall,latencyMs:data.delay,dropped:data.bad,worstFrameMs:roll(data.dt).max})
       ds.push(...data.dt);dt.push(...data.delay);missed.push(...data.bad)
     }
     done+=section
@@ -131,6 +132,7 @@ try{
     console.log('SAMPLE',JSON.stringify(row))
     sessions.push(row)
     await store('intervals',sessions)
+    await store('switches',attempts)
   }
   const age=(Date.now()-wall)/1000
   verify()
@@ -147,7 +149,7 @@ try{
   await store('report',data)
   await store('device',stat)
   console.log('BENCH',JSON.stringify(data))
-  assert(!missed.length&&latency.length===trial)
+  assert(!missed.length&&latency.length===trial&&attempts.every(t=>t.latencyMs.length===1))
   assert(sim.visible.min>=near&&sim.steps>=duration*19.7)
   if(language)assert(sim.stats.requests>0&&sim.stats.failures===0)
   assert(data.frame.p95<=20&&data.takeover.max<=100&&sim.cpu.p95<=10)
