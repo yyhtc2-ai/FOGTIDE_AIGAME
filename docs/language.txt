@@ -1,0 +1,31 @@
+可选语意辅助（实验功能）　／　Windows x64
+
+直接双击 FOGTIDE.exe 就能游玩。默认没有语言服务。规范指令、同屏判定、同伴自主行动和托管不需要模型。
+这不是语音聊天、自由问答或云端服务。模型只给文字意图贴标签，可能误解。
+检查建议后再按 Enter。背包、订单、伤害和死亡始终由规则裁决。
+
+如果要试：
+1. 关闭游戏。先核对游戏压缩包的 SHA-256；请只使用项目发布包提供的清单和脚本。
+2. 在“可选语意辅助”目录的 PowerShell 中查看 2B 所需的两个下载地址与散列：
+   .\Install-Language.ps1 -Model 2B -ListOnly
+   4B 用同一指令替换 2B。也可以用记事本打开 language-pack.json 查看 source。
+   自行了解并遵守上游的许可，选择一个档位下载。提供者：ggml-org 和 unsloth。
+   先尝试 2B。压缩包约 31 MB，权重约 1.28 GB（2B）或 2.74 GB（4B）。
+   不改文件名，保留原 ZIP，不要手工运行其中的程序。首次导入还需一份本地副本的空间。
+3. 把上面下载好的 ZIP 和 GGUF 放到同一目录。例如放在 D:\模型 后执行：
+   .\Install-Language.ps1 -Model 2B -Source 'D:\模型'
+   在本机校验并复制至 %LOCALAPPDATA%\FOGTIDE\Language；
+   脚本不联网、不替换已有文件、不注册系统服务。不需要管理员权限。
+   如果本机限制脚本执行，请保持系统策略；可以不用这个模块，或由开发者按仓库说明核验后手工布置。
+4. 双击本目录的“2B.cmd”（或“4B.cmd”）。回到普通版请正常退出，再双击游戏主程序。
+
+若游戏文件夹与 Language 目录并列，启动脚本优先选择该便携目录，其次使用默认位置。
+启动后菜单会显示本机模型状态；首次载入需要等待。有问题时仍可使用规范指令。
+使用示例：“阿岑，你是谁呀”“阿岑，去北林备五捆柴火”。请以实际回复为准。
+只连接本机回环地址，正常退出游戏同时关闭语言子进程。模型文件不写进旅程。
+卸载：退出游戏。确认目录只含自行导入的文件，再移走相应权重或整个 Language 目录。
+不要移动或删除 %APPDATA%\FOGTIDE\Voyages，那里是存档。
+
+上游：https://github.com/ggml-org/llama.cpp/releases/tag/b13858
+      https://huggingface.co/unsloth/Qwen3.5-2B-GGUF
+      https://huggingface.co/unsloth/Qwen3.5-4B-GGUF

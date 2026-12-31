@@ -12,13 +12,19 @@ const run=opt('run','bench'),duration=Number(opt('seconds','1800')),near=Number(
 assert(/^[a-zA-Z0-9-]+$/.test(run))
 assert([3,20].includes(near)&&duration>=5&&duration<=3600)
 const dir=path.resolve('build','crowd',run)
+// Reuse one already compiled synthetic host when comparing optional modes.
+const reference=opt('reference')
+assert(!reference||(/^[a-zA-Z0-9-]+$/.test(reference)&&reference.toLowerCase()!==run.toLowerCase()))
+const source=reference?path.resolve('build','crowd',reference):'build/runtime'
 await mkdir(dir,{recursive:true})
 process.env.FOG_CROWD=String(near)
-await cp('build/runtime',dir,{recursive:true})
-await build({entryPoints:['tests/crowd.ts'],bundle:true,platform:'node',target:'node22',external:['electron'],format:'cjs',outfile:path.join(dir,'simulation.cjs')})
+await cp(source,dir,{recursive:true})
+if(!reference)await build({entryPoints:['tests/crowd.ts'],bundle:true,platform:'node',target:'node22',external:['electron'],format:'cjs',outfile:path.join(dir,'simulation.cjs')})
 const checksum=async p=>createHash('sha256').update(await readFile(p)).digest('hex')
 const renderer=await checksum(path.join(dir,'view/game.js'))
-assert.equal(renderer,await checksum('build/runtime/view/game.js'))
+const fixture=await checksum(path.join(dir,'simulation.cjs'))
+assert.equal(renderer,await checksum(path.join(source,'view/game.js')))
+if(reference)assert.equal(fixture,await checksum(path.join(source,'simulation.cjs')))
 const g=await openGame(undefined,dir)
 const {launched,page,wait,resize,click,key,shot,out,profile,verify}=g
 const gpu=async()=>{
@@ -133,7 +139,7 @@ try{
   await launched.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].close())
   await closed
   const sim=JSON.parse(await readFile(path.join(profile,'samples.json'),'utf8'))
-  const data={language:language||'rules',near,version:'0.6.0',renderer,canvas,requestedSeconds:duration,realSeconds:age,
+  const data={language:language||'rules',near,version:'0.6.0',reference,fixture,renderer,canvas,requestedSeconds:duration,realSeconds:age,
     frame:frames(lengths),takeover:roll(latency),missing:missed.length,controlled:trial,interruptions:interrupted,
     worst:sessions.slice().sort((a,b)=>a.frames.fps-b.frames.fps)[0].done,
     hardware:{deviceUsed:roll(stat.map(p=>p.gpuMiB).filter(Boolean)),gpuBusy:roll(stat.map(p=>p.gpuBusy).filter(v=>v!=null)),

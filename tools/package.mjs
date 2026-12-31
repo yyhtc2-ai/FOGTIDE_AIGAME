@@ -1,4 +1,5 @@
 import {packager} from '@electron/packager'
+import {listPackage,extractFile} from '@electron/asar'
 import {createHash} from 'node:crypto'
 import {readdir,readFile,writeFile,access,stat,mkdir} from 'node:fs/promises'
 import {createReadStream} from 'node:fs'
@@ -42,6 +43,8 @@ assert.equal(runtime.version,pkg.version)
 const baked=(await readdir(dir)).sort()
 assert.deepEqual(baked,['main.cjs','package.json','preload.cjs','simulation.cjs','view'],'Unexpected file in the app root')
 assert.deepEqual((await readdir(path.join(dir,'view'))).sort(),['art','between-tides.ogg','game.js','index.html','style.css','world.js'])
+const art='cast grove harvest headland icon shore states stations terrain wild'.split(' ').map(n=>n+'.png')
+assert.deepEqual((await readdir(path.join(dir,'view/art'))).sort(),art,'Unexpected artwork in build; use a clean workspace')
 const paths=await packager({
   dir,out,name,platform:'win32',arch:'x64',electronVersion,electronZipDir:await zipDir(),
   appVersion:pkg.version,buildVersion:pkg.version,appBundleId:'fogtide.keepersonshore.game',
@@ -51,13 +54,36 @@ const paths=await packager({
 assert.equal(paths.length,1)
 const target=path.resolve(paths[0])
 assert.equal(target,path.join(out,folder))
+const packed=path.join(target,'resources','app.asar')
+const included=(await listPackage(packed)).map(s=>s.replaceAll('\\','/').replace(/^\/+/,'')).sort()
+const expected=[...baked,'view/art','view/index.html','view/between-tides.ogg','view/game.js','view/world.js',
+  'view/style.css',...art.map(p=>'view/art/'+p)].sort()
+assert.deepEqual(included,expected,'Only the allowlisted runtime may enter app.asar')
+for(const file of included.filter(f=>!['view','view/art'].includes(f))){
+  const bytes=await extractFile(packed,path.normalize(file))
+  if(file==='package.json')assert.equal(JSON.parse(bytes.toString()).version,pkg.version)
+  else assert.equal(createHash('sha256').update(bytes).digest('hex'),await hash(path.join(dir,file)),'Archive differs: '+file)
+  if(/\.(js|cjs)$/.test(file))assert(!bytes.includes('__omGame')&&!bytes.includes('FOG_CROWD'),'Test hook in release')
+}
+console.log('Verified ASAR file manifest and hashes',expected.length-2)
 const text=async(name,data)=>writeFile(path.join(target,name),'\ufeff'+data.replace(/\r?\n/g,'\r\n'),'utf8')
 const notes=(await readFile('docs/windows.txt','utf8')).replaceAll('%VERSION%',pkg.version)
 await text('开始游戏.txt',notes)
+const opt='可选语意辅助/'
+await mkdir(path.join(target,opt))
+await text(opt+'说明.txt',await readFile('docs/language.txt','utf8'))
+await text(opt+'Install-Language.ps1',await readFile('tools/Install-Language.ps1','utf8'))
+await writeFile(path.join(target,opt+'language-pack.json'),await readFile('apps/desktop/language-pack.json'))
+for(const variant of ['2B','4B']){
+  const cli=['@echo off','setlocal','cd /d "%~dp0.."',
+    'if exist "..\\Language\\Qwen3.5-'+variant+'-Q4_K_M.gguf" for %%i in ("..\\Language") do set "FOGTIDE_LANGUAGE_HOME=%%~fi"',
+    'start "" "%CD%\\FOGTIDE.exe" --language='+variant,'endlocal','']
+  await writeFile(path.join(target,opt+variant+'.cmd'),cli.join('\r\n'),'ascii')
+}
 const three=await readFile('node_modules/three/LICENSE','utf8')
 const notice='FOGTIDE v'+pkg.version+'\n\nRuntime: Electron '+electronVersion+' (see LICENSE, LICENSES.chromium.html).\nThe engine and browser components remain under their respective notices.\n\nThree.js r'+pkg.devDependencies.three.split('.')[1]+'\n'+three
 await text('THIRD-PARTY.txt',notice)
-for(const name of ['FOGTIDE.exe','resources/app.asar','LICENSE','LICENSES.chromium.html','THIRD-PARTY.txt','开始游戏.txt','locales/zh-CN.pak']){
+for(const name of ['FOGTIDE.exe','resources/app.asar','LICENSE','LICENSES.chromium.html','THIRD-PARTY.txt','开始游戏.txt','locales/zh-CN.pak',opt+'Install-Language.ps1',opt+'language-pack.json',opt+'说明.txt',opt+'2B.cmd',opt+'4B.cmd']){
   const filename=path.join(target,name)
   console.log(name,(await stat(filename)).size,await hash(filename))
 }

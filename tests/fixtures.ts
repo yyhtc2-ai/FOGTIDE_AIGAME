@@ -5,16 +5,17 @@
 import path from 'node:path'
 import {mkdirSync,mkdtempSync,copyFileSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-import {at,east,box,HZ,rope,pos,type Size} from '../packages/contracts'
-import {newWorld,still,type Session} from '../packages/core/world'
-import {stack,invariant,amount,swapGear} from '../packages/core/items'
-import {advance} from '../packages/core/simulation'
+import {at,east,box,HZ,rope,pos,north,origin,type Size,type Gear} from '../packages/contracts'
+import {newWorld,still,Session} from '../packages/core/world'
+import {stack,invariant,amount,swapGear,fillBucket} from '../packages/core/items'
+import {project} from '../packages/core/project'
+import {tick,advance} from '../packages/core/simulation'
 import {damage} from '../packages/core/life'
 import {disk} from '../apps/desktop/storage'
 import {Saves} from '../packages/core/saves'
 
 const seed='FOG-01'
-type Sample='rescue'|'death'|'hammer'|'one'|'both'|'bench'|'forge'|'combat'|'kitchen'|'lure'
+type Sample='rescue'|'death'|'hammer'|'one'|'both'|'bench'|'forge'|'combat'|'kitchen'|'lure'|'pour'|'water'
 export function makeFixture(run:string,kind:Sample,size:Size='medium',prepare?:(s:Session)=>void){
   assert(/^[\w-]+$/.test(run))
   const root=path.resolve('build','proof',run)
@@ -56,6 +57,20 @@ export function makeFixture(run:string,kind:Sample,size:Size='medium',prepare?:(
     h.pack.bag[5]=s.make('lensShard',2)
     h.pack.bag[6]=s.make('copper',2)
     h.pack.bag[7]=s.make('resin',1)
+  }
+  if(kind==='pour'||kind==='water'){
+    const pot=s.w.structures.find(q=>q.key==='camp-pot')!
+    Object.assign(h,at(pot.x+.05,pot.z+.45))
+    Object.assign(cen,at(h.x-.78,h.z+.22))
+    cen.mindState=still(s.t+HZ*60,'在锅旁等候')
+    s.w.fuel=HZ*100
+    h.pack.bag[5]=s.make('bucket')
+    h.pack.bag[6]=s.make('clay')
+    h.pack.bag[7]=s.make('clam')
+    if(kind==='pour'){
+      assert(swapGear(h,'bucket'))
+      assert.equal(fillBucket(h),'')
+    }
   }
   if(kind==='kitchen'){
     const pot=s.w.structures.find(q=>q.key==='camp-pot')!
@@ -104,4 +119,64 @@ export function makeFixture(run:string,kind:Sample,size:Size='medium',prepare?:(
     return reader.read(branch||reader.io.latest(),dawn)!.world
   }
   return {profile,id,snapshot,files}
+}
+
+/** Preserve the actual terrain and population of the specified size. For the
+ * concentrated contrast only, have everyone arrive together in mixed gear.
+ * This does not run on the user's saves and does not patch the desktop app. */
+export function makeMapCase(run:string,size:Size,site:'forest'|'camp'|'ford',arrival:boolean){
+  const atSite=site==='camp'?origin:site==='forest'?north:at(0,-4.3)
+  const tools:Gear[]=['hatchet','bucket','spear','hammer']
+  let measured:Record<string,unknown>={}
+  const files=makeFixture(run,'bench',size,s=>{
+    const h=s.player
+    if(site!=='camp')Object.assign(h,atSite)
+    if(arrival){
+      for(const [i,a] of s.w.humans.slice(1).entries()){
+        const x=h.x+((i%6)-2.5)*(site==='ford'?.48:1.48),z=h.z+(Math.floor(i/6)-1.5)*1.72
+        const p=s.land.nearest(at(x,z),false,5)!
+        Object.assign(a,p)
+        const tool=tools[i%4]
+        if(a.pack.gear.mainHand?.id!==tool){
+          a.pack.bag[9]=s.make(tool,1)
+          assert(swapGear(a,tool))
+        }
+        if(tool!=='hammer'&&i%3){
+          a.pack.bag[8]=s.make('tinder',1)
+          assert(swapGear(a,'tinder'))
+        }
+        assert(invariant(a))
+        const path=Array.from({length:46},(_,j)=>at(p.x+(j%2?.36:-.36),p.z))
+        a.mindState={mode:'patrol',next:s.t+1,path,score:60,label:'列队巡岸'}
+      }
+    }
+    const initial=project(s)
+    if(arrival)assert.equal(initial.actors.length,s.w.humans.length)
+    measured={people:s.w.humans.length,visible:initial.actors.length,t:s.t,x:h.x,z:h.z}
+  })
+  return {...files,measured}
+}
+export function profileMap(size:Size,site:'forest'|'camp'|'ford',arrival:boolean,run:string,horizon=30){
+  const sheet=makeMapCase(run,size,site,arrival)
+  const s=newWorld({size,seed,tutorial:true},'voyage-bench')
+  const saved=sheet.snapshot()
+  const q=new Session(saved,s.land)
+  q.ratio=16/9
+  const step:number[]=[],frame:number[]=[],seen:number[]=[]
+  for(let i=0;i<horizon*HZ;i++){
+    const a=performance.now()
+    tick(q)
+    const b=performance.now()
+    const f=project(q)
+    const c=performance.now()
+    step.push(b-a);frame.push(c-b);seen.push(f.actors.length)
+  }
+  const metrics=(a:number[])=>{
+    const series=a.sort((x,y)=>x-y)
+    const p=(v:number)=>+series[Math.ceil(v*series.length)-1].toFixed(4)
+    return {p50:p(.5),p95:p(.95),p99:p(.99),max:p(1)}
+  }
+  assert.equal(q.t,saved.t) // Session is the sole writer of this snapshot.
+  assert.equal(q.t,(sheet.measured.t as number)+horizon*HZ)
+  return {size,site,arrival,steps:step.length,...sheet.measured,tick:metrics(step),projection:metrics(frame),minShown:Math.min(...seen),maxShown:Math.max(...seen)}
 }

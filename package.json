@@ -20,9 +20,15 @@
     "start": "npm run build && electron .",
     "preview": "npm run build && node tools/preview.mjs",
     "package": "npm run check && npm run build && node tools/package.mjs",
-    "test:desktop": "node tools/desktop-test.mjs"
+    "test:desktop": "node tools/desktop-test.mjs",
+    "test:storage": "node tools/run-tests.mjs --storage",
+    "test:speech": "node tools/run-tests.mjs --speech",
+    "test:language": "node tools/run-tests.mjs --language",
+    "test:regions": "node tools/region-check.mjs --cpu",
+    "test:unit": "npm run check && npm test && npm run test:storage && npm run test:speech && npm run test:language"
   },
   "devDependencies": {
+    "@electron/asar": "4.3.4",
     "@electron/packager": "20.3.1",
     "@types/node": "24.10.1",
     "@types/three": "0.188.0",
