@@ -1,0 +1,255 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>雾潮守灯人 · 美术与 UI 细化 0.5</title><style>*{box-sizing:border-box}
+:root{--ink:#193b3e;--dim:#476664;--sea:#165e5d;--red:#a1402f;--line:#cccbb8;--paper:#faf6eb;--yellow:#f8c35f}
+body{margin:0;background:#273e40;color:var(--ink);font:19px/1.5 "Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+nav{height:58px;display:flex;gap:14px;align-items:center;padding:8px 3%;background:#0e292b;color:#ffeed0;position:sticky;z-index:10;top:0}
+nav span{font:700 17px Georgia;letter-spacing:.12em;margin-right:auto}button,select,input{font:inherit;accent-color:#ae462c}
+button,select,nav a{cursor:pointer;color:inherit;background:transparent;text-decoration:none;border:1px solid #77928d;font-size:16px;padding:5px 12px;border-radius:3px}
+nav option{color:#163534}button:hover,nav a:hover{background:#34615a;color:white}
+main{padding:22px 0}.leaf{width:1280px;height:800px;margin:0 auto 22px;position:relative;background:var(--paper);padding:40px 62px 58px;break-after:page;overflow:hidden}
+header,footer,.row{display:flex;justify-content:space-between;gap:22px;align-items:center}
+header,footer{font-size:16px;letter-spacing:.04em;font-weight:600}
+header{color:var(--sea);border-bottom:1.5px solid var(--ink);padding-bottom:12px}
+header b{color:var(--red)}
+footer{position:absolute;bottom:23px;left:62px;right:62px;padding-top:11px;border-top:1px solid var(--line);color:var(--dim);font-size:15px}
+footer b{white-space:nowrap;font-variant-numeric:tabular-nums}
+h1,h2{font-family:"STSong","SimSun",serif;font-weight:700;letter-spacing:.015em}
+h1{font-size:44px;line-height:1.25;margin:18px 0 8px}h2{font-size:26px;line-height:1.35;margin:0 0 10px}
+p{margin:0 0 12px}.dek{font-size:20px;color:var(--dim);margin-bottom:21px}strong,em{font-style:normal;color:var(--red);font-weight:700}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:32px}.cols>div{min-width:0}
+table{width:100%;border-collapse:collapse;font-size:18px;line-height:1.44;font-variant-numeric:tabular-nums;margin-bottom:17px}
+th,td{text-align:left;padding:10px 13px;vertical-align:top;border-bottom:1px solid var(--line)}
+th{background:var(--ink);color:#fff8e8;font-weight:500}td:first-child{font-weight:bold;color:var(--sea)}
+tbody tr:nth-child(even){background:#f1ecdf}
+.fine td,.fine th{padding:7px 10px;font-size:17px}.dense td,.dense th{padding:6px 9px;font-size:16px}
+.note{padding:15px 20px;border-left:5px solid var(--red);background:#f2e6d4;font-size:18px;margin-top:12px}
+.note b{color:var(--red);margin-right:12px}
+.flow{display:flex;gap:4px;margin:0 0 22px}.flow>div{background:#e4ebe1;flex:1;border-top:3px solid #64867b;padding:12px 16px;font-size:17px}.flow b{display:block;margin-bottom:4px;color:var(--sea);font-size:20px}
+.formula{background:#153d40;color:white;padding:15px 20px;margin:8px 0 17px;line-height:1.5;font-size:19px}.formula b{color:var(--yellow)}.sm{font-size:16px;color:var(--dim)}
+.hero{color:#fff3d8;background:#103b3e}.hero header,.hero footer{color:#afc9bf;border-color:#62847f}.hero b,.hero strong{color:var(--yellow)}.hero h1{font-size:68px;line-height:1.2;margin-top:55px}.hero .dek{color:#bad7ce;width:90%;font-size:23px}
+.hero a{color:inherit;text-decoration:none;display:block;font-size:20px;padding:10px 0;border-bottom:1px solid #486f6d}.hero a:hover{color:#ffd58a}.hero .cols{grid-template-columns:5fr 4fr;gap:72px}
+.hero .way{padding-top:41px}.hero a b{font-family:Georgia;margin-right:24px}
+.form{background:#e7ecdf;padding:18px 24px}.form label{display:grid;grid-template-columns:150px 1fr 87px;gap:10px;margin-bottom:12px;align-items:center;font-size:18px}
+.form input{min-width:0;width:100%}.form output{font-variant-numeric:tabular-nums;text-align:right;color:var(--sea);font-weight:bold}.form select{grid-column:2/4;background:#fffcf3}
+.num{display:block;font:700 45px Georgia,'SimSun';color:#a44029}.metric{display:flex;justify-content:space-between;margin-bottom:14px;font-size:17px}
+.scale{height:20px;background:#d5dacc;display:flex;margin-top:7px}.scale i{height:100%;background:#367e75}.scale i.lack{background:#ad4934}
+svg{display:block;max-width:100%}
+@media(max-width:880px){nav span,nav a{display:none}nav{gap:4px}nav select{max-width:57vw}nav button{padding:5px 10px}}
+@page{size:1280px 800px;margin:0}
+@media print{body{background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}main{padding:0}nav{display:none}.leaf{margin:0;zoom:1!important}.leaf:last-of-type{break-after:auto}button{visibility:hidden}}
+#p6 .fine td,#p9 .fine td,#p12 .fine td,#p14 .fine td{padding-block:5px}#p7 .flow{margin-bottom:10px}#p7 .flow>div{padding:8px 11px}#p7 .fine td{padding:5px 9px;font-size:16.5px}#p7 .note{font-size:17px;padding-block:9px}#p13 td,#p13 th{padding-block:6px}#p13 .cols p,#p9 .cols p{font-size:18px}#p13 .note,#p6 .note{margin-top:6px;padding-block:9px}#p12 .flow{margin-bottom:12px}#p14 p{font-size:18px}#p8 .sm{font-size:15px}
+.leaf{background:#f8f2e3}
+.leaf.dark{background:#102d31;color:#fff3dc}
+.dark header,.dark footer{color:#bcdbcb;border-color:#739689}.dark header b,.dark footer b,.dark h3{color:#f2c679}
+.dark .dek,.dark .sm{color:#bcd5ca}
+.leaf h1{font-size:39px;margin-top:19px}.leaf .dek{font-size:19px;line-height:1.45;margin-bottom:18px}
+.leaf h3{margin:0 0 5px;font-size:20px;color:#a7472c}
+.leaf.dark h3{color:#f2c679}
+.spec{font-size:18px;line-height:1.48}.spec p{margin-bottom:17px}
+.leaf .cols{gap:27px}
+figure{margin:0}figcaption{font-size:16.5px;line-height:1.5;margin-top:10px}
+figure img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain}
+a.slink{text-decoration:none;color:inherit}.slink:hover img{outline:3px solid #da8a42;outline-offset:2px}
+.pair figcaption{font-size:17px}
+.pair .two{margin-top:6px}
+.legendline{font-size:17px;line-height:1.55;padding:12px 17px;margin-top:17px;background:#e9e4d3}.dark .legendline{background:#1f4345}
+.legendline b{margin-right:12px;color:#a44729}.dark .legendline b{color:#f4c576}
+.leaf#v1{background:#17373b url('assets/Review05/u1.jpg') center center/cover}.leaf#v1::before{position:absolute;inset:0;content:"";background:linear-gradient(90deg,#0a252afa 0%,#0d2829e8 30%,#0a252a1a 74%),linear-gradient(#0a252a9e,transparent 22%,transparent 70%,#0a252aed 100%)}
+#v1 > *{position:relative}#v1 footer{position:absolute}
+#v1 h1{margin-top:118px;font-size:64px;letter-spacing:.07em;line-height:1.28}
+#v1 .deck{width:476px;font-size:22px;margin-top:32px;color:#e5efe2;line-height:1.6}
+#v1 a{color:#0e3637;display:inline-block;padding:12px 25px;margin-top:23px;text-decoration:none;font-weight:bold;background:#f8ca7f}
+.asset{background:#e8dcbe;padding:0 18px}.asset img{object-fit:contain;width:100%;display:block}
+.iconlist{display:grid;grid-template-columns:repeat(8,1fr);gap:7px;list-style:none;padding:0;margin:0}
+.iconlist div{background:#e9dfc3;text-align:center;color:#283836;font-size:17px;height:130px;padding-top:6px}.iconlist svg{margin:auto;width:91px;height:91px}
+.tonal{display:flex;gap:9px;margin:18px 0}.tonal div{font-size:16px;line-height:1.45;padding:12px 14px;flex:1}.tonal b{display:block}
+.token{display:flex;gap:12px;align-items:center}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.mark{display:block;width:100%;height:158px;background:#184346}
+.legend3 h3{margin-top:11px}.legend3 p{font-size:17px}
+#v1 header,#v1 footer{background:#0d2829ba;padding:9px 12px}
+#v1 footer{bottom:24px}
+@media print{#v1 a{display:none}}
+
+#v1.leaf{background-image:url('assets/Review05/09-saltwind.png')}#v1 .content:after{content:"";position:absolute;pointer-events:none;top:-12px;right:170px;width:418px;height:418px;background:url('assets/Review05/10-cast.png') 0 0/400% 200% no-repeat;filter:drop-shadow(0 12px 4px #3b2b2144)}#v1 .content:before{content:"";position:absolute;pointer-events:none;right:-54px;top:68px;width:320px;height:320px;background:url('assets/Review05/10-cast.png') 33.333333% 100%/400% 200% no-repeat;filter:drop-shadow(0 11px 6px #3f302944)}
+#v1 .content:after{right:231px}#v1 .content:before{right:5px}
+</style><body><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+<defs>
+  <symbol id="it-axe" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#c08043" d="M8 52Q21 40 38 8l6 3Q27 44 14 58L8 56Z"/>
+      <path fill="#a5b5b0" d="M27 11l8-3 11 11q5 4 11 5-2 13-14 20l-6-12-15-12Z"/>
+      <path fill="#5e7977" stroke="none" d="M24 20l6-7q5 13 21 13l-10 9-3-5Z"/>
+      <path fill="#fff0ce" d="M38 34q10-3 19-10-2 13-14 20Z"/>
+      <path fill="#f1b44e" d="M25 25L39 11l6 7-13 13Z"/>
+      <path stroke-width="2.4" d="M34 18l5 6"/>
+    </g>
+  </symbol>
+  <symbol id="it-torch" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#b97b42" d="M12 55l12-30 14 5-19 28Z"/>
+      <path fill="#cd502b" d="M24 33Q12 23 29 11l-1 10Q38 15 37 6q11 5 10 16l7-4q2 16-20 20Z"/>
+      <path fill="#ffd25e" stroke="none" d="M29 34q-2-7 6-13v6l8-7q3 10-8 16Z"/>
+      <path fill="#f1b44e" d="M23 29l15 8-5 7-14-7Z"/>
+      <path stroke-width="2.5" d="M29 33l-4 7"/>
+    </g>
+  </symbol>
+  <symbol id="it-hammer" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#bc8049" d="M8 51l31-40 7 6-30 41Z"/>
+      <path fill="#b95335" d="M8 51l10-13 9 7-11 13Z"/>
+      <path fill="#869899" d="M19 16l8-10 9 1 22 18-1 9-8 10-9-2-21-18Z"/>
+      <path fill="#445c61" stroke="none" d="M21 19l19 15 1 6-20-17Z"/>
+      <path fill="#ded9be" d="M40 34l10-13 8 4-1 9-8 10-9-2Z"/>
+      <path fill="none" d="M21 17l19 17"/>
+      <path fill="#edac48" d="M26 29L39 10l6 5-13 19Z"/>
+    </g>
+  </symbol>
+  <symbol id="it-bucket" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="none" stroke-width="6" d="M15 28Q16 7 32 7t17 21"/>
+      <path fill="none" stroke="#e2b275" stroke-width="2.5" d="M15 28Q16 7 32 7t17 21"/>
+      <path fill="#cd8a45" d="M10 25h44l-5 28q-16 8-34 0Z"/>
+      <path fill="#87512f" stroke="none" d="M12 27l4 25 10 3-3-24Z"/>
+      <path fill="#72452a" d="M10 25c1-9 42-9 44 0-2 9-43 9-44 0Z"/>
+      <path fill="none" stroke-width="2.5" d="M24 32l2 23m14-23-2 23"/>
+      <path fill="#a2b9aa" d="M12 35q20 7 40 0l-1 7q-19 7-38 0Z"/>
+    </g>
+  </symbol>
+  <symbol id="it-spear" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#c98843" d="M7 53l30-31 6 6-31 30Z"/>
+      <path fill="#bed0be" d="M32 27l1-12 14-9-9 12v6h7l13-8-10 14-11 2Z"/>
+      <path fill="#bd492e" d="M31 29Q22 18 7 28l9 1-4 6q11-5 19 0Z"/>
+      <path fill="#ecb450" d="M24 33l7-8 9 9-8 7Z"/>
+      <path stroke-width="2.4" d="M28 29l8 8"/>
+    </g>
+  </symbol>
+  <symbol id="it-coat" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#816045" d="M19 17h25l7 36-20 4-19-4Z"/>
+      <path fill="#dfad64" d="M19 34l27-2 1 7-28 2Z"/>
+      <path fill="#f1b436" d="M31 15l13-2q8 6 14 33l-10-7 1 11q-12-10-18-35Z"/>
+      <path fill="#ffca54" d="M35 15q-4 22-23 41l2-12-8 5 6-20q3-12 11-16Z"/>
+      <path fill="#d28827" stroke="none" d="M15 26l4-9 14 1-4 10-5 7 2-9Z"/>
+      <path fill="#bf702d" d="M18 15l5-8q10 4 19 0l4 9-13 6Z"/>
+      <circle cx="33" cy="20" r="4" fill="#ffe7a0"/>
+    </g>
+  </symbol>
+  <symbol id="it-hat" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#be502d" d="M27 34Q23 48 8 50l9 2-4 5q14-1 19-21Z"/>
+      <path fill="#7d482d" d="M7 39Q21 23 57 23c6 16-46 33-50 16Z"/>
+      <path fill="#f8bb43" d="M7 39Q13 20 24 10q2-3 6-2 15 4 27 15Q33 20 7 39Z"/>
+      <path fill="#d5892c" stroke="none" d="M29 10l11 14 13-2Q42 13 29 10Z"/>
+      <path fill="none" d="M19 17q8-1 16-7"/>
+      <path fill="none" stroke="#fff0ab" stroke-width="2.5" d="M16 29q3-5 8-8"/>
+    </g>
+  </symbol>
+  <symbol id="it-rack" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#b87c42" d="M14 8l9-1 3 48-9 2Zm26 0l8-1 3 47-8 2Z"/>
+      <path fill="#dda25b" d="M8 15l46-3 1 9-46 3Zm2 29l46-3 1 9-46 3Z"/>
+      <path fill="#865232" d="M12 30l42-3 1 8-42 3Z"/>
+      <path stroke-width="6" d="M16 14l31 33M44 13L21 50"/>
+      <path stroke="#efc788" d="M16 14l31 33M44 13L21 50"/>
+      <path fill="#b94c30" d="M27 31l5-6 6 5-5 6Z"/>
+    </g>
+  </symbol>
+  <symbol id="it-lamp" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="32" cy="15" r="9" fill="none" stroke-width="5"/>
+      <path fill="#ed9e34" d="M21 21h22l7 14-6 16H20l-6-16Z"/>
+      <path fill="#ffdd76" d="M27 22h10l5 13-5 16H27l-5-16Z"/>
+      <path fill="#fff8cf" stroke="none" d="M32 27l5 8-5 10-5-10Z"/>
+      <path fill="#9f6035" d="M17 24l4-8h22l4 8ZM16 57l3-8h26l3 8Z"/>
+      <path stroke="#f3bd59" stroke-width="2.4" d="M24 20h12M23 53h14"/>
+    </g>
+  </symbol>
+  <symbol id="it-boot" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#965132" d="M23 10l19-2 1 20q14-2 15 12l-31 4Z"/>
+      <path fill="#d99548" d="M21 9l23-3 1 8-22 3Z"/>
+      <path fill="#b87841" d="M10 19l21-3 1 19 10 3q9 3 8 12l-36 4Z"/>
+      <path fill="#6e402e" d="M13 49l37-3 1 7-23 3-3-2-2 3-9 1Z"/>
+      <path fill="#deb673" d="M7 18l25-4 2 9-25 4Z"/>
+      <path fill="none" d="M18 30l15 7m-17 2 15-10"/>
+    </g>
+  </symbol>
+  <symbol id="it-leaf" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#6e986b" d="M29 54Q4 40 9 17q8 0 14 12l4 7Z"/>
+      <path fill="#527f68" d="M26 56q10-30 31-33-6 7-4 16-2 9-18 12l-3 6Z"/>
+      <path fill="#a6b457" d="M26 55q3-10-2-23Q17 14 42 7l-2 10q5 7-2 17-6 9-7 21Z"/>
+      <path fill="none" stroke-width="2.6" d="M29 54q0-21 5-32M34 48l11-10M24 47l-8-16"/>
+    </g>
+  </symbol>
+  <symbol id="it-shell" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#ffe7bc" d="M22 41Q0 29 12 20q-1-10 11-8 8-11 17-2 13-2 12 8 15 6-8 21Z"/>
+      <path fill="#cf9564" stroke="none" d="M15 29l3-7 10 11-4-16 9 13 5-15 2 14 11-9-5 14-16 7Z"/>
+      <path fill="#d96942" d="M14 43q2-14 14-13 6-8 15-2 8 6 7 13l-8 9H21Z"/>
+      <path fill="#fcb660" stroke="none" d="M28 38q3-11 13-7l3 7-6 5Z"/>
+      <path fill="#f2cc96" d="M7 39q22 12 50-4-3 17-22 21Q15 58 7 39Z"/>
+      <path stroke-width="2.5" d="M23 49l4 5m9-6-1 6"/>
+    </g>
+  </symbol>
+  <symbol id="it-grass" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#89974e" d="M18 56q6-22-8-37 15 4 19 18L38 7l-3 35q8-15 21-16-11 10-21 30Z"/>
+      <path fill="none" d="M24 47l-2-28m10 27 15-29"/>
+      <path fill="#efb843" d="M18 10q6-6 8 1l1 9q-4 6-8 0Zm27 0q5-4 8 2l-5 10q-4 5-8-1Z"/>
+      <path fill="#be492f" d="M18 40l20 3-2 8-18-3Z"/>
+    </g>
+  </symbol>
+  <symbol id="it-resin" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#e58a2b" d="M36 6C34 21 51 25 50 40q-2 18-20 18C9 58 6 37 20 24Z"/>
+      <path fill="#b84922" stroke="none" d="M18 43q16 11 26-11 6 10-4 19-14 10-22-8Z"/>
+      <path fill="#fff1ac" stroke="none" d="M20 39q-1-11 13-20l-5 17Z"/>
+      <path fill="#ffc450" d="M49 12l-4 8q1 8 9 3 3-3-5-11Z"/>
+    </g>
+  </symbol>
+  <symbol id="it-bandage" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#ddc39a" d="M9 31l9 1q19-4 25 1 14 4 15 20l-11-2-5 6q-4-11-13-12L9 42Z"/>
+      <path fill="#fff1d0" d="M12 17l13-8q15-6 22 11 6 11-5 18l-11 7-17-1Z"/>
+      <ellipse cx="21" cy="31" rx="13" ry="16" transform="rotate(-30 21 31)" fill="#e3c6a0"/>
+      <ellipse cx="21" cy="31" rx="5" ry="6.5" transform="rotate(-30 21 31)" fill="#845337"/>
+      <path fill="#57846d" stroke="none" d="M27 11q12 4 14 20l-4 4q-1-16-14-21Z"/>
+      <path stroke="#bd4e32" stroke-width="4" d="M40 43l9-4m-6-2 4 9"/>
+    </g>
+  </symbol>
+  <symbol id="it-soup" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="none" stroke="#d58236" stroke-width="3.6" d="M23 20q-6-3-2-9M35 19q-5-4 0-7l1-5M45 20l2-6"/>
+      <path fill="#9b5033" d="M20 47l1 9h22l1-9Z"/>
+      <path fill="#39716b" d="M7 32h50q-3 20-25 20T7 32Z"/>
+      <path fill="#f4dbaf" d="M8 35q24 10 48 0l-3 7q-22 8-42 0Z" stroke="none"/>
+      <path fill="#eaa141" d="M7 31c0-11 50-11 50 0S7 42 7 31Z"/>
+      <path fill="#769655" stroke-width="2.4" d="M31 34q-9-1-12-9 10 0 12 9Z"/>
+      <path fill="#f5e1ab" stroke-width="2.4" d="M34 32q6-13 13-1Z"/>
+    </g>
+  </symbol>
+</defs>
+</svg>
+<nav><span>FOGTIDE　/　0.5</span><button id="prev" aria-label="上一页">←</button><select id="go" aria-label="选择图版"><option value="1">01　美术与界面设计</option><option value="2">02　先让出一块能站人的海岸</option><option value="3">03　人物跟着脚点走，灯火跟着库存变</option><option value="4">04　十六枚图标，先看形状，再看颜色</option><option value="5">05　新旅程锁定地图，不锁定玩法</option><option value="6">06　只把眼下要用的信息留在营地</option><option value="7">07　短句只填草稿，按下发送才算开口</option><option value="8">08　空出的是哪一格，换下的东西就回哪一格</option><option value="9">09　这一锅能做多少，缺了什么</option><option value="10">10　四捆柴为什么只够到 07:50？</option><option value="11">11　威胁先画方向，伤害等到命中</option><option value="12">12　直道要留两侧，圆形要看中心</option><option value="13">13　三秒不是安全线</option><option value="14">14　把日出画成继续，把确认死亡画成终止</option><option value="15">15　交给下一环节前，按情境逐一核对</option></select><button id="next" aria-label="下一页">→</button><a href="FOGTIDE_界面交互样机.html">打开样机 ↗</a><a href="FOGTIDE_系统功能与数值设计.html">系统策划</a><button onclick="window.print()">打印</button></nav><main><article class="leaf dark" id="v1"><header><span>FOGTIDE　 /　 视觉制作与交互</span><b>UI　01　 /　 0.5</b></header><div class="content"><h1>雾潮守灯人<br>美术与界面设计</h1><div class="deck">守灯前，先看清还缺几捆柴。<br>从海岸营地、角色分层到交互状态，<br>把生存规则画在玩家做决定的地方。</div><a href="FOGTIDE_界面交互样机.html">打开界面样机　↗</a></div><footer><span>视觉专项 0.5　 /　 美术、交互与系统策划联合评审　 /　 画面来自离线界面样机，非游戏实机</span><b>V 01　/　15</b></footer></article>
+<article class="leaf " id="v2"><header><span>FOGTIDE　 /　 视觉制作与交互</span><b>UI　02　 /　 0.5</b></header><div class="content"><h1>先让出一块能站人的海岸</h1><p class="dek">沿用 0.4 的暖纸、干笔、赭黄与苔青。角色身上收线，周边岩壁保留笔触；营地中央不再铺满装饰。</p><div class="cols" style="grid-template-columns:2fr 1fr"><div><figure><img src="assets/Review05/09-saltwind.png" alt="盐脊营地空景"><figcaption>空景 09　/　左上高路，右侧绳桥。中心亮地留给人物与交互；不可凭画中路径推断真实碰撞。</figcaption></figure></div><div><div class="spec"><h3>地表和地物分开</h3><p>地表留出一片连贯的浅赭色。崖边加强蓝灰色切面，海水只在边缘提白。营灯、木箱和角色不烘在地面。</p><h3>视线先到脚下</h3><p>沿用 48° 斜俯和屏高约 9% 的人物。脚下短投影与选中环分离，树影不能盖住目标的手和互动点。</p><h3>暮光到夜雾</h3><p>8 秒过渡只改表现。压暗远海而非全屏叠黑。暖光落在脚边，火焰熄灭时保留灯壳剪影。</p></div></div></div><div class="legendline"><b>交付</b>09-saltwind.png 为视觉底稿。正式地块拆岸线、水面、可走地表、遮挡树冠与投影层；退潮、预警、封路分开出图。</div></div><footer><span>关联 / 系统 S06、S09　·　视觉 A02–04　·　先检查静音、去色和遮挡，再追加环境细节。</span><b>V 02　/　15</b></footer></article>
+<article class="leaf dark" id="v3"><header><span>FOGTIDE　 /　 视觉制作与交互</span><b>UI　03　 /　 0.5</b></header><div class="content"><h1>人物跟着脚点走，灯火跟着库存变</h1><p class="dek">同一张透明图集中，前三格保持剪影差异，第四格只换姿态。下排让灯壳留在原位，切换光源而不是切换建筑。</p><div class="cols" style="grid-template-columns:1.95fr 1fr"><div><div class="asset"><img src="assets/Review05/10-cast.png" alt="八格角色和物件透明概念图集"></div><figcaption>上：老汀、阿岑、禾青、倒地老汀。下：空灯、燃灯、营箱、剪绳獭。</figcaption></div><div><div class="spec"><h3>01　拆分和挂点</h3><p>样机按四列两行展示概念图。正式角色用 192 × 192 帧，脚点建议 (96,166)，手、背和腰分别校握点。</p><h3>02　身份不随衣物消失</h3><p>白眉和白须留在底身，黄蓑与斗笠可卸。阿岑红巾分两尾；禾青白发、短披肩只留一枝叶。</p><h3>03　先做遮挡表</h3><p>远手 → 背部后片 → 底身与衣鞋 → 近手 → 灯光。按朝向换前后片，木桶满水加水线，双手锤压住副手。</p></div></div></div><div class="legendline"><b>制作限制</b>10-cast.png 供样机分区展示，不是最终序列帧。量产须清理透明边、分开底影、对齐帧间接地，不能把整张立绘拉伸成走路。</div></div><footer><span>关联 / S12、S16　·　正式衣物、行走与攻击的四向逐帧绘制待制作。</span><b>V 03　/　15</b></footer></article>
+<article class="leaf " id="v4"><header><span>FOGTIDE　 /　 视觉制作与交互</span><b>UI　04　 /　 0.5</b></header><div class="content"><h1>十六枚图标，先看形状，再看颜色</h1><p class="dek">每个道具只有一处高光或一层阴影。缩到 32 px，斧刃、双面锤头、叉齿、桶把和提灯外壳仍应区别明显。</p><div class="iconlist"><div><svg viewBox="0 0 64 64"><use href="#it-axe"/></svg>片石斧</div><div><svg viewBox="0 0 64 64"><use href="#it-torch"/></svg>引火束</div><div><svg viewBox="0 0 64 64"><use href="#it-hammer"/></svg>碎岩锤</div><div><svg viewBox="0 0 64 64"><use href="#it-bucket"/></svg>木桶</div><div><svg viewBox="0 0 64 64"><use href="#it-spear"/></svg>潮叉</div><div><svg viewBox="0 0 64 64"><use href="#it-coat"/></svg>蓑衣</div><div><svg viewBox="0 0 64 64"><use href="#it-hat"/></svg>斗笠</div><div><svg viewBox="0 0 64 64"><use href="#it-rack"/></svg>木背架</div><div><svg viewBox="0 0 64 64"><use href="#it-lamp"/></svg>提灯</div><div><svg viewBox="0 0 64 64"><use href="#it-boot"/></svg>皮靴</div><div><svg viewBox="0 0 64 64"><use href="#it-leaf"/></svg>潮菜</div><div><svg viewBox="0 0 64 64"><use href="#it-shell"/></svg>贝肉</div><div><svg viewBox="0 0 64 64"><use href="#it-grass"/></svg>灯草</div><div><svg viewBox="0 0 64 64"><use href="#it-resin"/></svg>树脂</div><div><svg viewBox="0 0 64 64"><use href="#it-bandage"/></svg>苔布</div><div><svg viewBox="0 0 64 64"><use href="#it-soup"/></svg>潮菜羹</div></div><div class="tonal"><div style="background:#102B30;color:#fff2d9"><b>海墨底　#102B30</b>主面板、深色描边</div><div style="background:#FFD083;color:#102b30"><b>灯火金　#FFD083</b>当前选择、实收值</div><div style="background:#92D6BE;color:#102b30"><b>苔青　#92D6BE</b>可用、已完成</div><div style="background:#FF9F78;color:#102b30"><b>赤绳　#FF9F78</b>不足、危险预警</div><div style="background:#FFF2D9;color:#102b30"><b>暖纸　#FFF2D9</b>正文、空白区</div></div><div class="legendline"><b>制作规范</b>SVG 使用 64 × 64 画布，约 5 px 安全边，深褐外线不小于 2.4 px。编号左上，数量右上，耐久在底部。空位保留编号；禁用时同时写原因。</div></div><footer><span>交付 / 16 个 SVG 符号内嵌在本册和样机，另附 items.svg 符号库。信息颜色服务于深底 UI，不替换场景五色。</span><b>V 04　/　15</b></footer></article>
+<article class="leaf " id="v5"><header><span>FOGTIDE　 /　 视觉制作与交互</span><b>UI　05　 /　 0.5</b></header><div class="content"><h1>新旅程锁定地图，不锁定玩法</h1><p class="dek">选择影响边长、全图人口和交通跨度。保持人物大小、初营人数、核心配方和主画面听众规则。</p><div class="pair"><div class="cols" style="grid-template-columns:1fr 1fr"><div><figure><a class="slink" href="FOGTIDE_界面交互样机.html#0"><img alt="进入前　/　默认中型 384 m。点小、中、大查看人口和路线代价，确认后预览首营。" src="assets/Review05/u0.jpg"></a><figcaption>进入前　/　默认中型 384 m。点小、中、大查看人口和路线代价，确认后预览首营。</figcaption></figure></div><div><figure><a class="slink" href="FOGTIDE_界面交互样机.html#1"><img alt="进入后　/　按 M 查看教学图。高路实线、潮道虚线，当前路线已知；没有远程对话按钮。" src="assets/Review05/umap.jpg"></a><figcaption>进入后　/　按 M 查看教学图。高路实线、潮道虚线，当前路线已知；没有远程对话按钮。</figcaption></figure></div></div></div><div class="legendline"><b>异常处理</b>换尺寸另开旅程。晨档重试不重生成地图。迷向 ≥60 时隐藏完整路线，仅留最后一个可靠路标和方向。实际地图生成和存档不在样机内。</div></div><footer><span>关联 / 总案 24、S17　·　地图不充当远程监控，未探索地点和屏外同伴不自动点亮。</span><b>V 05　/　15</b></footer></article>
+<article class="leaf dark" id="v6"><header><span>FOGTIDE　 /　 视觉制作与交互</span><b>UI　06　 /　 0.5</b></header><div class="content"><h1>只把眼下要用的信息留在营地</h1><p class="dek">键位靠近对应行动，不把主角状态、目标和交互提示堆在同一角。画面中心保留角色、灯、箱子和回程线。</p><div class="cols" style="grid-template-columns:2.35fr 1fr"><div><figure><a class="slink" href="FOGTIDE_界面交互样机.html#1"><img alt="UI 01　/　教学首日 05:00。当前还没有灯火，距入夜 90 秒。点本图打开可操作样例。" src="assets/Review05/u1.jpg"></a><figcaption>UI 01　/　教学首日 05:00。当前还没有灯火，距入夜 90 秒。点本图打开可操作样例。</figcaption></figure></div><div><div class="spec"><h3>左上　自己</h3><p>生命、耐力、饱食用字和长度共同表达。低饱、寒伤、迷向达到阈值才追加原因。白环只跟随老汀。</p><h3>上中与右侧　时机</h3><p>时钟采用分秒。白泡在 05:30 给倒计时，06:00 换叉纹与封路文字，不能只靠色相。T 只切老汀。</p><h3>靠近才显示　E</h3><p>标签放在脚下互动对象附近。优先级：救援、威胁、近身物件、旧消息。面对两件物体时只提示一个。</p></div></div></div></div><footer><span>关联 / S06、S17　·　16:9 画幅 1600 × 900；屏幕外的场景切换条和说明属于评审工具。</span><b>V 06　/　15</b></footer></article>
+<article class="leaf " id="v7"><header><span>FOGTIDE　 /　 视觉制作与交互</span><b>UI　07　 /　 0.5</b></header><div class="content"><h1>短句只填草稿，按下发送才算开口</h1><p class="dek">示例从 05:00 开始。点击“备柴 6 捆”再发送，推进到 05:22，分别在阿岑仍在场与离屏时改四捆。</p><div class="pair"><div class="cols" style="grid-template-columns:1fr 1fr"><div><figure><a class="slink" href="FOGTIDE_界面交互样机.html#2"><img alt="同屏　/　对话逐条保留时间与说话者。确认已背两捆后，改总数为四，只再砍两捆。" src="assets/Review05/uedit.jpg"></a><figcaption>同屏　/　对话逐条保留时间与说话者。确认已背两捆后，改总数为四，只再砍两捆。</figcaption></figure></div><div><figure><a class="slink" href="FOGTIDE_界面交互样机.html#2"><img alt="离屏　/　界面只出现“本地”提示，不伪造阿岑答复。原单继续，回到同屏以后再问进度。" src="assets/Review05/uaway.jpg"></a><figcaption>离屏　/　界面只出现“本地”提示，不伪造阿岑答复。原单继续，回到同屏以后再问进度。</figcaption></figure></div></div></div><div class="legendline"><b>焦点</b>输入法选词不发送；Enter 发言，Esc 先退草稿。组字时 T 和 W 不切控制。125% 文字先收掉旧记录，不能截掉拒绝原因或最后一条回复。</div></div><footer><span>关联 / S04、S07　·　示例短句与推进按钮用于离线试演；正式聊天走世界时钟 0.25 倍。</span><b>V 07　/　15</b></footer></article>
+<article class="leaf dark" id="v8"><header><span>FOGTIDE　 /　 视觉制作与交互</span><b>UI　08　 /　 0.5</b></header><div class="content"><h1>空出的是哪一格，换下的东西就回哪一格</h1><p class="dek">主副手一同换装是一次操作。用固定的格号演示失败前后，不只弹一句“背包已满”。</p><div class="pair"><div class="cols" style="grid-template-columns:1fr 1fr"><div><figure><a class="slink" href="FOGTIDE_界面交互样机.html#3"><img alt="失败　/　点 01，锤取出后只空一格；旧斧与火把需两格。动作回滚，主副手和所有物品不变。" src="assets/Review05/ufull.jpg"></a><figcaption>失败　/　点 01，锤取出后只空一格；旧斧与火把需两格。动作回滚，主副手和所有物品不变。</figcaption></figure></div><div><figure><a class="slink" href="FOGTIDE_界面交互样机.html#3"><img alt="成功　/　把 04 潮菜存入箱，再点 01。斧头回 01，火把回 04，副手显示锁定，未发生全包重排。" src="assets/Review05/uhammer.jpg"></a><figcaption>成功　/　把 04 潮菜存入箱，再点 01。斧头回 01，火把回 04，副手显示锁定，未发生全包重排。</figcaption></figure></div></div></div><div class="legendline"><b>界面分工</b>左边十格使用暖纸，右边七槽使用深底。总重把在手和随身物全部算在内。空位和锁定必须写字，不能只用灰色。试穿为独立假设库存。</div></div><footer><span>关联 / S12、T18–19　·　图标、格号与质量来自 0.5 规格；完整人物试穿仍见总案第 30 页。</span><b>V 08　/　15</b></footer></article>
+<article class="leaf " id="v9"><header><span>FOGTIDE　 /　 视觉制作与交互</span><b>UI　09　 /　 0.5</b></header><div class="content"><h1>这一锅能做多少，缺了什么</h1><p class="dek">配方页按产物、工位、原料和空位顺序阅读。展示一整批的收益与代价，不让两碗羹看起来只占一份原料。</p><div class="cols" style="grid-template-columns:2.35fr 1fr"><div><figure><a class="slink" href="FOGTIDE_界面交互样机.html#4"><img alt="UI 04　/　点击“试验熄灯”，观察制作按钮和材料数；恢复火光后才可提交。" src="assets/Review05/u4.jpg"></a><figcaption>UI 04　/　点击“试验熄灯”，观察制作按钮和材料数；恢复火光后才可提交。</figcaption></figure></div><div><div class="spec"><h3>固定项</h3><p>石臼锅，潮菜 2、贝肉 1，出羹 2 碗。每碗恢复 30，保鲜 480 秒；制作 6 秒。</p><h3>禁用要说明</h3><p>缺工位、缺灯、即将变质、空位不足分别显示原因。引火束不当作营灯。预览阶段不消耗。</p><h3>完成后再更新</h3><p>以有火 100 秒为示例。确认并快进 6 秒，显示余量 94 秒和实际入包两碗。重复点击不可再扣。</p></div></div></div></div><footer><span>关联 / S10–12　·　营箱只列授权、可接触的材料。状态变化时重算；不应把工位范围当作物资传送。</span><b>V 09　/　15</b></footer></article>
+<article class="leaf dark" id="v10"><header><span>FOGTIDE　 /　 视觉制作与交互</span><b>UI　10　 /　 0.5</b></header><div class="content"><h1>四捆柴为什么只够到 07:50？</h1><p class="dek">入箱、入灯、燃烧分开呈现。八段燃料槽一段代表 20 秒；余量、预计熄灭时间和离天亮的缺口要同时读到。</p><div class="pair"><div class="cols" style="grid-template-columns:1fr 1fr"><div><figure><a class="slink" href="FOGTIDE_界面交互样机.html#5"><img alt="只有四捆　/　06:30 投入预计 80 秒，07:50 熄灭。还缺 10 秒，必须再有一整捆。" src="assets/Review05/ushort.jpg"></a><figcaption>只有四捆　/　06:30 投入预计 80 秒，07:50 熄灭。还缺 10 秒，必须再有一整捆。</figcaption></figure></div><div><figure><a class="slink" href="FOGTIDE_界面交互样机.html#5"><img alt="另备一捆　/　同一时刻点五捆，实扣后木箱归零。入夜还需 90 秒，富余 10 秒。" src="assets/Review05/ufire.jpg"></a><figcaption>另备一捆　/　同一时刻点五捆，实扣后木箱归零。入夜还需 90 秒，富余 10 秒。</figcaption></figure></div></div></div><div class="legendline"><b>反馈时序</b>点击只提交意图。账本通过后换亮灯壳，再起暖光和碎火星；未通过留在暗灯并解释。实际客户端禁止通过改时间快进。样机的“另备”仅切换案例。</div></div><footer><span>关联 / S02、S08–09　·　样机默认 06:20；切至 06:30 可复现这组对照。</span><b>V 10　/　15</b></footer></article>
+<article class="leaf " id="v11"><header><span>FOGTIDE　 /　 视觉制作与交互</span><b>UI　11　 /　 0.5</b></header><div class="content"><h1>威胁先画方向，伤害等到命中</h1><p class="dek">剪绳獭锁定绳结时只咬桥。用向前的扇形、斜线和绳结变化共同告知风险，不能画成主角已经受击。</p><div class="cols" style="grid-template-columns:2.35fr 1fr"><div><figure><a class="slink" href="FOGTIDE_界面交互样机.html#8"><img alt="UI 08　/　用三个关键时点对照压肩、拉紧、咬合。响壳饵分支取消本次动作。" src="assets/Review05/u8.jpg"></a><figcaption>UI 08　/　用三个关键时点对照压肩、拉紧、咬合。响壳饵分支取消本次动作。</figcaption></figure></div><div><div class="spec"><h3>0.00–0.20 秒</h3><p>压肩，水面只在结旁起小泡。避让区间不使用横贯水面的潮汐白线。</p><h3>0.20–0.70 秒</h3><p>锁线，箭头朝向与目标一致。展示 70° 扇形的地面投影。牙尖靠近绳结，不能提前掉木屑。</p><h3>第 14 步</h3><p>命中时更新同结受损次数；两次才断。提前引开 6 秒则撤去提示，回收时不补伤。</p></div></div></div></div><footer><span>关联 / S14–15　·　原画为关键姿势，样机展示分步构图，不替代最终绑定和逐帧动画。</span><b>V 11　/　15</b></footer></article>
+<article class="leaf dark" id="v12"><header><span>FOGTIDE　 /　 视觉制作与交互</span><b>UI　12　 /　 0.5</b></header><div class="content"><h1>直道要留两侧，圆形要看中心</h1><p class="dek">范围由世界坐标投影，示意图不作为尺寸依据。脚点压线算中，结构遮挡裁去危险体积，不强行画穿石柱。</p><div class="grid3 legend3"><div><svg class="mark" viewBox="0 0 360 158"><path d="M54 79L240 20Q314 79 240 138Z" fill="#994a3d" stroke="#ffdc94" stroke-width="4" transform=""/><path stroke="#ffeabd" stroke-width="4" d="M54 79H260M240 65L260 79L240 93"/><path fill="#ffd083" d="M54 69L64 79L54 89L44 79Z"/></svg><h3>扇形　/　角度</h3><p>蟹、獭、沉钟兽。由前肢或肩线领向，标根部和两条边，不把角度画成半径。</p></div><div><svg class="mark" viewBox="0 0 360 158"><path d="M54 53H300V105H54Z" fill="#994a3d" stroke="#ffdc94" stroke-width="4" transform=""/><path stroke="#ffeabd" stroke-width="4" d="M54 79H260M240 65L260 79L240 93"/><path fill="#ffd083" d="M54 69L64 79L54 89L44 79Z"/></svg><h3>直道　/　宽度</h3><p>鸦、鳗、豕。先标两条长边，箭头示方向。鳗到岸即停，冲锋撞岩截断。</p></div><div><svg class="mark" viewBox="0 0 360 158"><path d="M160 79a110 53 0 1 0 220 0a110 53 0 1 0 -220 0" fill="#994a3d" stroke="#ffdc94" stroke-width="4" transform="translate(-88)"/><ellipse rx="76" ry="34" cx="182" cy="79" stroke-dasharray="10 6" stroke="#ffd898" stroke-width="3" fill="none"/><path stroke="#f9e9c4" stroke-width="4" d="M170 79H194M182 67V91"/></svg><h3>圆形　/　落点</h3><p>藤、蛾群。外圈固定，内圈向心收拢。蛾锁灯位，持灯人离开后不追转。</p></div></div><table class="fine"><thead><tr><th>动作</th><th>提前量</th><th>从原画中留下什么</th><th>命中时才出现</th></tr></thead><tbody><tr><td>盐壳蟹 / 雾喙鸦</td><td>0.90 / 0.60 秒</td><td>抬钳侧、收翼和地面影线</td><td>钳口合拢 / 落地抓痕</td></tr><tr><td>刺鳍鳗 / 苔背豕</td><td>1.00 / 1.20 秒</td><td>水线变窄、背脊压低、前蹄刨土</td><td>破水 / 撞石扬尘</td></tr><tr><td>缚根藤 / 灯蛾群</td><td>0.80 / 1.10 秒</td><td>两处根圈负形、蛾翼亮斑向心</td><td>圈内束缚 / 群体一次合扑</td></tr><tr><td>沉钟兽 / 剪绳獭</td><td>1.40 / 0.70 秒</td><td>三次闷响配扇面、低伏白牙与绳结</td><td>撞柱四秒空当 / 绳结受损</td></tr></tbody></table></div><footer><span>关联 / S13–15　·　伤害只认模拟步。关闭动态效果时保留末端边界、方向与文本。</span><b>V 12　/　15</b></footer></article>
+<article class="leaf dark" id="v13"><header><span>FOGTIDE　 /　 视觉制作与交互</span><b>UI　13　 /　 0.5</b></header><div class="content"><h1>三秒不是安全线</h1><p class="dek">本人倒地只留求救和查询，不能移动、自救或改派其他工作。倒计时压在最上层，不随跨日刷新。</p><div class="cols" style="grid-template-columns:2.35fr 1fr"><div><figure><a class="slink" href="FOGTIDE_界面交互样机.html#6"><img alt="UI 06　/　余 3.05 秒，禾青已在 1.2 米内。样机可切换起救时机，对照有无救援。" src="assets/Review05/u6.jpg"></a><figcaption>UI 06　/　余 3.05 秒，禾青已在 1.2 米内。样机可切换起救时机，对照有无救援。</figcaption></figure></div><div><div class="spec"><h3>41.95 秒起救</h3><p>满足同层、可达、持药等条件。第 839 步起救，第 899 步完成，恢复 30 生命和手动控制。</p><h3>42.00 秒起救</h3><p>还剩整三秒也来不及。到第 900 步死亡优先，失败不扣苔布，不显示“救援成功”。</p><h3>不用颜色猜结局</h3><p>预警写“尚可施救 / 已来不及”。主角死亡才出现 Game Over。NPC 死亡只说明失去的同伴和任务变化。</p></div></div></div></div><footer><span>关联 / S16　·　倒地按近身、无遮挡和药品预留判定。此处演示自主救援，不代替最后救命物的聊天授权。</span><b>V 13　/　15</b></footer></article>
+<article class="leaf " id="v14"><header><span>FOGTIDE　 /　 视觉制作与交互</span><b>UI　14　 /　 0.5</b></header><div class="content"><h1>把日出画成继续，把确认死亡画成终止</h1><p class="dek">同样是一次阶段结算，标题、对比度、下一步和分支说明必须不同。不能给错过远航的玩家一张失败画面。</p><div class="pair"><div class="cols" style="grid-template-columns:1fr 1fr"><div><figure><a class="slink" href="FOGTIDE_界面交互样机.html#7"><img alt="第 29 日　/　主灯不断、三副灯齐、老汀清醒。远航信号是可选纪念，发出后继续。" src="assets/Review05/u7.jpg"></a><figcaption>第 29 日　/　主灯不断、三副灯齐、老汀清醒。远航信号是可选纪念，发出后继续。</figcaption></figure></div><div><figure><a class="slink" href="FOGTIDE_界面交互样机.html#6"><img alt="确认死亡　/　说明死因。普通继续不可复活；晨档重开分支与新旅程分开，不能暗示原地复活。" src="assets/Review05/udead.jpg"></a><figcaption>确认死亡　/　说明死因。普通继续不可复活；晨档重开分支与新旅程分开，不能暗示原地复活。</figcaption></figure></div></div></div><div class="legendline"><b>未达成</b>如果主灯中途断过，黎明只显示“今晚仍可重试”。三灯进度和营地保留。若老汀正在倒地，先保留救援界面，不用整页弹窗遮住倒计时。</div></div><footer><span>关联 / S16、S22　·　样机仅说明分支，不真的写入记录或生成新世界。</span><b>V 14　/　15</b></footer></article>
+<article class="leaf " id="v15"><header><span>FOGTIDE　 /　 视觉制作与交互</span><b>UI　15　 /　 0.5</b></header><div class="content"><h1>交给下一环节前，按情境逐一核对</h1><p class="dek">1600 × 900 为现有画面稿。客户端按显示区比例换算并做字体下限，不能把整套 UI 当贴图等比压小。</p><table class="fine"><thead><tr><th>项目</th><th>参考规格</th><th>失败条件与复测要求</th></tr></thead><tbody><tr><td>正文与警示</td><td>1080p 正文 24 px，紧急数字至少 32；720p 对应 16 / 22。视口四周至少留 2% 边距。</td><td>调到 125% 先折叠历史。不能遮住死亡时限、主按钮或选词框；窄长比重新排版。</td></tr><tr><td>输入与控制</td><td>Enter 编辑 / 发送，Esc 先退草稿。T 托管，WASD、闪步、交互、攻击接管。</td><td>候选词不提交。Tab、B、M 和窗口焦点不应夺权。只在当前面板启用对应热键。</td></tr><tr><td>静音与低动效</td><td>潮道白泡 / 封路叉，危险边界 / 方向箭头，生命条 / 数字同时存在。</td><td>不能靠音效、闪烁、红绿差异识别。关粒子后重查预警长度和灯光反馈。</td></tr><tr><td>原画与动画</td><td>角色 4 向，每向待机 4、行走 6、采集 6、挥击 5、背负 6、倒地 5 帧。</td><td>每人 128 张基础帧，另算装备层。先做一向的动作与遮挡验收，再扩四向。时长由事件驱动。</td></tr><tr><td>缩小检查</td><td>以人物屏高 9% 检查 97 / 65 px。临时撤去名字和颜色，三人各认三次。</td><td>每档目标 ≥8 / 9 正确。混淆先改姿势和轮廓，不用加配饰解决。</td></tr><tr><td>交付范围</td><td>两张新图、16 个道具符号、9 个交互情境与 19 张状态画面。</td><td>网页试演、数值计算和概念原画已交付；全量切图、四向动画、设备实测与玩家结果待执行。</td></tr></tbody></table><div class="legendline"><b>验收依据</b>对应本次 S17、S21–22 和原视觉案 A05、A09–12。样机是场景切换，不连续模拟库存、地图、角色移动或真实 AI。</div></div><footer><span>评审入口 / 先运行界面交互样机，再按本册复核禁用、失败、成功和恢复状态。</span><b>V 15　/　15</b></footer></article></main><script>const cap=(x,a,b)=>Math.max(a,Math.min(x,b));const $=x=>document.getElementById(x),all=x=>[...document.querySelectorAll(x)],leafs=all('.leaf');
+function place(i){i=cap(+i,1,leafs.length);scrollTo(0,Math.round(leafs[i-1].getBoundingClientRect().top+scrollY-71));$('go').value=i}
+$('go').onchange=()=>place($('go').value);$('prev').onclick=()=>place(+$('go').value-1);$('next').onclick=()=>place(+$('go').value+1);
+addEventListener('scroll',()=>{$('go').value=leafs.filter(p=>p.getBoundingClientRect().top<=innerHeight*.4).length||1});
+function fit(){for(let x of leafs)x.style.zoom=Math.max(.42,Math.min(1,(innerWidth-20)/1280))}
+addEventListener('resize',fit);fit();
+if(location.hash.startsWith("#v"))requestAnimationFrame(()=>place(location.hash.slice(2)))</script></body></html>
