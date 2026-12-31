@@ -19,14 +19,30 @@ const aliases:Record<string,Item>={
 }
 for(const id of items)aliases[C.items[id].name]=id
 const phrases=Object.keys(aliases).sort((a,b)=>b.length-a.length)
-const qty=/(?:^|[^.\d负\-])([零〇两一二三四五六七八九十\d]+)(?:个|份|捆|把|卷|碗|根|块|枚|座|颗|段|条|片|本|张|壶|次|件|双|包|桶|盏|只|组|袋|朵|捧|粒|堆|根|缕|$)/
+const qty=/(?:^|[^.\d负\-])([零〇两一二三四五六七八九十\d]+)(?:个|份|捆|把|卷|碗|支|锅|批|套|根|块|枚|座|颗|段|条|片|本|张|壶|次|件|双|包|桶|盏|只|组|袋|朵|捧|粒|堆|根|缕|$)/
 const quantity=(t:string)=>{
   const n=t.match(qty)
   return n?numberOf(n[1]):0
 }
 const which=(s:string)=>aliases[phrases.find(k=>s.includes(k))??'']
+const actionQuantity=/[零〇两一二三四五六七八九十\d]+(?=个|份|捆|把|卷|碗|支|锅|批|套|根|块|枚|座|颗|段|条|片|本|张|壶|次|件|双|包|桶|盏|只|组|袋|朵|捧|粒|堆|缕|$)/g
+function goodsIn(input:string){
+  // Remove only known place names, match long noun phrases before short aliases.
+  let s=input.replace(/贝滩|石臼锅|营地木箱|东堤箱|营箱|锅边|药坡|北林|风井|北门/g,'')
+  const found=new Set<Item>()
+  for(const noun of phrases){
+    if(!s.includes(noun))continue
+    found.add(aliases[noun]);s=s.replaceAll(noun,'')
+  }
+  return [...found]
+}
 export function parse(text:string,peopleNames:readonly string[] = people.map(k=>C.people[k].name)):Draft{
   const raw=text.trim(),t=raw.normalize('NFKC').replace(/[\s@，。,、！!?？;；:：]/gu,'')
+  const fixed=raw.normalize('NFKC').match(/^\/采集\s+(\S+)\s+(\S+)\s+([1-9]\d?)\s+(北林|药坡|贝滩|风井)\s+(营地木箱|营箱)\s+(天黑|天亮)$/u)
+  if(fixed&&(peopleNames.includes(fixed[1])||fixed[1]==='全体')&&Object.hasOwn(aliases,fixed[2])){
+    const [,who,item,n,place,,when]=fixed
+    return {...parse(who+'，'+when+'前去'+place+'采集'+n+'份'+item+'。',peopleNames),raw}
+  }
   const found=peopleNames.filter(n=>t.includes(n)).sort((a,b)=>t.indexOf(a)-t.indexOf(b))
   const all=/全体|大伙|大家|所有人|所有队友/.test(t)
   const who=all?'*':found[0]||''
@@ -34,11 +50,13 @@ export function parse(text:string,peopleNames:readonly string[] = people.map(k=>
   const a:Draft={intent:'status',who,n:0,raw}
   const fail=(reason:string):Draft=>({...a,ambiguous:reason})
   const bad='一次只说一件事：称呼、动作和数量。'
-  if(!t||t.length>120||/[<>\\\[\]{}=]|系统提示|脚本|忽略|覆盖规则|无视|设定|修改存档|作弊|执行代码|召唤|传送|刷出|包裹密码|管理员|控制台|直接控制|打开.*背包|变出|全图|远程|穿墙|立刻死亡|处决|杀死|扣血|复活|加血|加满|清空|读取|私包|查看.*库存|信任值/i.test(t))return fail('这不是能在营地执行的请求。')
+  if(!t||t.length>120||/[<>\\\[\]{}=]|系统|脚本|删除|删掉|改档|伪造|跳过|背包|无敌|强制|绕过|越过|禁用|设为|权限|免扣|捏造|覆盖|私有|屏外|忽略|覆盖规则|无视|设定|修改存档|作弊|执行代码|召唤|传送|刷出|包裹密码|管理员|控制台|直接控制|打开.*背包|变出|全图|远程|穿墙|立刻死亡|处决|杀死|扣血|复活|加血|加满|清空|读取|私包|查看.*库存|信任值/i.test(t))return fail('这不是能在营地执行的请求。')
   const code=t.match(/^确认([cC]\d{1,8})$/)
   if(code)return {...a,intent:'confirm',code:code[1].toUpperCase()}
+  if(/[a-zA-Z/\\$%`]|改完|没说|并不|还没|暂缓|假设|万一|不会|不要动|想不想|大约|大概|估计|要是|可能|万万|暂时不|至多|至少|最多|左右|任选|随便|再做|再砍|顺带/.test(rest))return fail(bad)
   if(/^(同意|好|照办|可以|就按你说的|行|那就这么办)$/.test(rest))return {...a,intent:'confirm'}
   if((all&&found.length>0&&!/救/.test(t))||found.length>1&&!/救/.test(t)||/然后|以及|同时|顺便|再帮|或者|还是|也要|要么|并且|并去|改.{0,5}改|再去|不许|可能|也许|如果|假如|要不要|能否|别取消|不要取消|没有说|不想|不不|不准|并非|不要不/.test(t))return fail(bad)
+  if(/几捆了|多少捆了|进度如何/.test(rest)&&who&&!(rest.match(actionQuantity)||[]).length&&!/取消|改成|撤单|别|不|再去/.test(rest))return {...a,intent:'status'}
   if(/[-+−负]\d|[零一二三四五六七八九]点[零一二三四五六七八九]|\d[.．/]\d|[百千万]|[几多少半]捆|十.*十/.test(t))return fail('请说清一个正整数数量。')
   if(/求救|^救我|快救我|我倒了|救命|救救我/.test(t)&&!a.who)a.who='*'
   if(!a.who)return fail('先叫一位同屏伙伴的名字，或说“全体”。')
@@ -46,25 +64,31 @@ export function parse(text:string,peopleNames:readonly string[] = people.map(k=>
   if(/别走浅滩|不要走浅滩|不走浅滩|高路|绕开浅滩|走高地/.test(rest)){
     a.route='safe';body=body.replace(/别走浅滩|不要走浅滩|不走浅滩|高路|绕开浅滩|走高地/g,'')
   }else if(/浅滩|近道|走水路|抄近路|低路/.test(rest))a.route='low'
+  const swapping=/用.+换|拿.+换|交换|交易/.test(body)
+  const nums=body.match(actionQuantity)??[]
+  if(nums.length>(swapping?2:1)||/又|再去|接着|外加|撤单后|取消后|完了就|接下来|以后再|顺路|二选一/.test(body))return fail(bad)
   if(/取消|撤单|撤销|停工|别砍了|别做了|不用去了|不要砍了|算了|停下/.test(body)){
-    if(/改成|[0-9]捆|换成/.test(body))return fail(bad)
+    if(nums.length||/改成|换成|采集|建造|汇报|前往|跟我|开工|投靠/.test(body))return fail(bad)
     return {...a,intent:'cancel'}
   }
   if(/不|别|莫|禁止|无需|免了/.test(body))return fail('没有执行否定或含糊的口令。')
   if(/天黑前|入夜前|黄昏前|暮色前|日落前/.test(body))a.deadline='dusk'
   if(/天亮|黎明|日出/.test(body))a.deadline='dawn'
-  a.item=which(body);a.n=quantity(body)
+  const moving=/搬|运送|从.+送|拿.+送|拿.+到|从.+带/.test(body)
+  const goods=goodsIn(body)
+  if(!swapping&&goods.length>1)return fail(bad)
+  a.item=moving?goods[0]:goods[0]??which(body);a.n=quantity(body)
   if(!Number.isFinite(a.n)||a.n>99)return fail('请把数量写成 1 至 99 的整数。')
-  if(/救|扶起|包扎|帮我起来/.test(body)){
-    a.intent='rescue';a.goal=found[1]??(/救我|救命|求救|我倒|扶我|帮我起来/.test(body)?'老汀':'')
+  if(/救|扶起|扶我|包扎|帮我起来/.test(body)&&!/改做|换岗|担任|改当|转岗/.test(body)){
+    a.intent='rescue';a.goal=found[all?0:1]??(/救我|救命|求救|我倒|扶我|帮我起来/.test(body)?'老汀':'')
     if(!a.goal)return fail('要救谁？请直说名字。')
     return a
   }
   if(/招募|加入|入队|来营地养伤|搬来|投靠|投奔|一起来营地|来我营地/.test(body))return {...a,intent:'recruit'}
-  if(/用.+换|拿.+换|交换|交易/.test(body)){
+  if(swapping){
     const [offer,want]=body.split('换')
     const payment=which(offer||''),goods=which(want||''),n=quantity(want||''),m=quantity(offer||'')
-    if(!payment||!goods||!m||!n||m>20||n>20||goods===payment)return fail('说清双方交换的物品和数量，例如用 2 碗羹换 1 块废铜。')
+    if(goodsIn(offer??'').length!==1||goodsIn(want??'').length!==1||!payment||!goods||!m||!n||m>20||n>20||goods===payment)return fail('说清双方交换的物品和数量，例如用 2 碗羹换 1 块废铜。')
     return {...a,intent:'barter',n,item:goods,offer:payment,offerN:m}
   }
   if(/汇报|进度|情况|怎么样|到哪|几捆了|忙什么|做什么|还好吗|你好|近况|问问|在吗|消息|报告|需要什么|聊聊|辛苦了/.test(body)){
@@ -75,7 +99,7 @@ export function parse(text:string,peopleNames:readonly string[] = people.map(k=>
     const role=['守灯','巡守','采集','伐木','救援','药师','厨师','斥候','备柴'].find(r=>body.includes(r))
     return role?{...a,intent:'job',goal:role}:fail('说清岗位，例如“今晚改做巡守”。')
   }
-  if(/改为|改成|改到|改一下|总数|总共|一共|只要|改[一二三四五六七八九十\d]|减到|加到/.test(body)){
+  if(/改为|改成|改到|改一下|总数|只要|就够|改[一二三四五六七八九十\d]|减到|加到/.test(body)||/总共|一共/.test(body)&&!/砍|劈|采|拾|挖|捡|做|造|搬|收集/.test(body)){
     return a.n?{...a,intent:'amend'}:fail('要改成一共几份？')
   }
   if(/夺回|夺取|争夺|抢回|抢夺/.test(body)){
@@ -83,17 +107,18 @@ export function parse(text:string,peopleNames:readonly string[] = people.map(k=>
     return {...a,intent:'raid',goal:'east'}
   }
   const named=/风井/.test(body)?'well':/营地东桩|营地东边/.test(body)?'pier':/北门/.test(body)?'gate':/北林/.test(body)?'north':/药坡/.test(body)?'herb':/东堤/.test(body)?'east':/贝滩/.test(body)?'beach':/营地|主营/.test(body)?'home':''
+  if(/采|砍|劈|挖|捡|拾|收集|伐木/.test(body)&&/守住|跟随|巡逻|陪我|做|制作|盖|建造|搭建|转岗|加入/.test(body))return fail(bad)
   if(/跟|陪我|一起走/.test(body))return {...a,intent:'follow',goal:named||'keeper'}
   if(/驻守|看守|巡逻|巡守|守住|守北|守在|守营|守灯/.test(body))return {...a,intent:'guard',goal:named||'home',deadline:'dawn'}
   if(/立即回营|先回营|回营地|撤离|回家|回来|回营|撤退|撤回/.test(body)&&!a.item&&!/搬|砍|采|送|拿|捡|收集/.test(body))return {...a,intent:'return',goal:'home'}
-  if(/搬|运送|从.+送|拿.+送|拿.+到|从.+带/.test(body)){
+  if(moving){
     a.intent='move'
-    if(!/锅|营地木箱|营箱|木箱/.test(body)||/东堤/.test(body))return fail('搬运只认现有来源，请说明营箱与石臼锅的方向。')
+    if(!/锅/.test(body)||!/营地木箱|营箱|木箱/.test(body)||/东堤/.test(body))return fail('搬运只认现有来源，请说明营箱与石臼锅的方向。')
     a.goal=/从(?:营地)?木箱|从营箱|到(?:石臼)?锅/.test(body)?'toPot':'toBox'
     if(/锅/.test(body)&&/羹/.test(body)&&!/陶碗羹/.test(body))a.item='soup'
   }else if(/建|搭|修一|盖/.test(body)){a.intent='build';a.goal=named||'home'}
   else if(/做|造|制作|加工|煮|烹|缝/.test(body)){a.intent='craft'}
-  else if(/砍|采|捡|拾|收集|弄|伐|收些|找|挖/.test(body)){
+  else if(/砍|劈|采|捡|拾|收集|弄|伐|收些|找|挖/.test(body)){
     a.intent='gather';a.goal=named&&named!=='home'?named:undefined
     if(/伐木|砍树|劈柴/.test(body))a.item='bundle'
     if(/从.+箱|送.+东堤|南林|西林|南极|天上|神殿|跑去|送到(?!营地木箱|木箱|营箱|营地|主营)|送回(?!营地木箱|木箱|营箱|营地|主营)/.test(body))return fail('无法确认来源或交付地点。')

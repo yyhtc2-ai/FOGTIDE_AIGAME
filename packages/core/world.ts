@@ -26,6 +26,14 @@ export class Session {
   /** Maps accelerate repeated lookups but are not objects stored in saves. */
   byId=new Map<string,Human>()
   nodes=new Map<string,Deposit>()
+  private patches=new Map<number,Deposit[]>();
+  *localNodes(p:Position){
+    const x=Math.floor(p.x/16),z=Math.floor(p.z/16)
+    for(let i=x-1;i<=x+1;i++)for(let j=z-1;j<=z+1;j++){
+      const list=this.patches.get(i+j*128)
+      if(list)yield* list
+    }
+  }
   marks=new Map<string,Mark>()
   front=new Set<number>()
   solids:Station[]=[]
@@ -39,7 +47,12 @@ export class Session {
   constructor(public w:World, public land:Land){
     this.clock=calendar(w.t)
     w.humans.forEach(h=>this.byId.set(h.id,h))
-    w.nodes.forEach(n=>this.nodes.set(n.key,n))
+    for(const n of w.nodes){
+      this.nodes.set(n.key,n)
+      const k=Math.floor(n.x/16)+Math.floor(n.z/16)*128
+      const list=this.patches.get(k)
+      if(list)list.push(n);else this.patches.set(k,[n])
+    }
     w.region.marks.forEach(m=>this.marks.set(m.id,m))
     this.front=new Set(w.explored)
     this.syncTerrain()
@@ -173,7 +186,20 @@ const addNode=(nodes:Deposit[],item:Item,p:Position,n:number,name?:string,key?:s
   nodes.push(s)
   return s
 }
-/** 8 brush units at the same felling point are physically exclusive, not eight duplicate work orders. */
+const homePot=at(2.55,-.56)
+/** The seed fixes where residents start, not their possessions after play has begun. */
+function residences(region:Region,land:Land){
+  const get=(id:string)=>region.marks.find(m=>m.id===id)!
+  const near=(x:number,z:number)=>land.nearest(at(x,z),true,40)??origin
+  const spots=[at(-.87,1.23),origin,at(2.85,2.25),at(-16,7),at(east.x-3,east.z+1),at(east.x+1,east.z+2),get('stone'),
+    at(-19,-14),get('saltbay'),get('pines'),at(14,10),at(east.x+4,east.z-1),at(26,-10)]
+  for(let v=1;v<=C.sizes[region.size].npc-12;v++){
+    const theta=v*2.4+.7
+    spots.push(at(Math.round(Math.cos(theta)*land.h*.53),Math.round(Math.sin(theta)*land.h*.53)))
+  }
+  return spots.map(p=>near(p.x,p.z))
+}
+/** The first stand shares one real stock counter. */
 export function populate(region:Region,land:Land){
   const nodes:Deposit[]=[],busy=new Set<number>(),R=rng(region.seed+'|resources')
   const here=(x:number,z:number,id:Item,n:number=1,name?:string,key?:string,r=8,place?:string)=>{
@@ -182,7 +208,7 @@ export function populate(region:Region,land:Land){
     busy.add(land.index(p.x,p.z))
     return addNode(nodes,id,p,n,name,key,place)
   }
-  for(const p of [origin,lamp,box,rope,east,at(-4.4,-.3)])busy.add(land.index(p.x,p.z))
+  for(const p of [origin,lamp,box,rope,east,homePot,at(-4.4,-.3)])busy.add(land.index(p.x,p.z))
   here(north.x,north.z,'brush',10,'北林 · 枯枝堆','brush-north')
   here(well.x,well.z,'water',5,'风井','well')
   here(-2.78,-2.55,'brush',2,'堤边枯木','brush-home')
@@ -220,6 +246,32 @@ export function populate(region:Region,land:Land){
     const id=pool[Math.floor(R()*pool.length)]
     here(x,z,id,id==='brush'?5:1+Math.floor(R()*3),undefined,undefined,2)
   }
+  // Separate roots, each restoring one unit at its own dawn. Never stock a bag on a timer.
+  for(const [x,z] of [[-8,-12],[-7,-15],[-5,-14],[-3,-16],[0,-15],[3,-16],[5,-13],[7,-15],[8,-12],[-13,-7],[-14,1],[11,-9],[-8,6],[-6,8],[-9,2],[-10,8],[-13,6],[-12,4],[-7,3],[-9,-3]])
+    here(x,z,'brush',z<=-14?2:1)
+  for(const [x,z] of [[-5,9],[-3,11],[4,12],[8,10],[-8,10]])here(x,z,'salt',3)
+  for(const [x,z] of [[-11,0],[-10,-5],[-9,-9],[-4,-12],[6,-11]])here(x,z,'berry',4)
+  // Outer camps need a local, visible food/torch chain too. A separate stream leaves
+  // the original resource roll and tutorial route identical even as population changes.
+  const rand=rng(region.seed+'|fringe')
+  const habitat:Item[]=['berry','salt','rush','resin','berry','tideleaf','salt','rush','berry','moss','salt','tideleaf','rush','resin','berry','salt','berry','salt','berry','salt','berry']
+  for(const p of residences(region,land).slice(3)){
+    const offset=rand()*Math.PI*2
+    habitat.forEach((id,i)=>{
+      const a=offset+i*2.4,r=4+rand()*8
+      let x=p.x+r*Math.cos(a),z=p.z+r*Math.sin(a)
+      if(Math.hypot(x,z)<17){
+        const d=Math.hypot(p.x,p.z)||1
+        x=p.x+r*p.x/d;z=p.z+r*p.z/d
+      }
+      const q=land.nearest(at(x,z),true,5,b=>{
+        if(Math.hypot(b.x,b.z)<15||[Tile.Ford,Tile.Crossing,Tile.Gallery].includes(land.get(b.x,b.z)))return false
+        for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)if(busy.has(land.index(b.x+i,b.z+j)))return false
+        return true
+      })
+      if(q)here(q.x,q.z,id,id==='tideleaf'?2:3,undefined,undefined,1)
+    })
+  }
   return nodes
 }
 
@@ -231,18 +283,13 @@ export function newWorld(init:Create,branch:string):Session{
   const get=(id:string)=>region.marks.find(m=>m.id===id)!
   const here=(x:number,z:number)=>land.nearest(at(x,z),true,40)??origin
   const nextTo=(id:string,x=0,z=0)=>here(get(id).x+x,get(id).z+z)
-  const spots=[at(-.87,1.23),origin,at(2.85,2.25),at(-16,7),at(east.x-3,east.z+1),at(east.x+1,east.z+2),nextTo('stone'),
-    at(-19,-14),nextTo('saltbay'),nextTo('pines'),at(14,10),at(east.x+4,east.z-1),at(26,-10)]
+  const spots=residences(region,land)
   for(let i=0;i<=C.sizes[init.size].npc;i++){
     const v=Math.max(0,i-12)
     const base=people[v||i],role=C.people[base],id=v?'extra'+v:base
-    let p=spots[i]
-    if(v){
-      const theta=v*2.4+.7
-      p=at(Math.round(Math.cos(theta)*land.h*.53),Math.round(Math.sin(theta)*land.h*.53))
-    }
-    const h=human(id,base,here(p.x,p.z),v?(role.loyalty?'east':'traveller'):i<=2?'camp':role.loyalty?'east':'traveller',t,v)
-    if(i===1||i===2)h.home=pos(p)
+    const p=spots[i]
+    const h=human(id,base,p,v?(role.loyalty?'east':'traveller'):i<=2?'camp':role.loyalty?'east':'traveller',t,v)
+    if(i===2)h.home=at(2.85,2.25)
     if(base==='shao')h.hp=80
     let j=0
     const give=(item:Item,n=1)=>insert(h.pack.bag,stack(item,n,id+'-start'+j++,t))
@@ -260,7 +307,7 @@ export function newWorld(init:Create,branch:string):Session{
     else if(base==='wen'){give('mothDust',1);give('kelpGel',1)}
     else if(base==='jiao')wear('mainHand','bucket')
     if(h.side!=='camp'){
-      give('fruit',2)
+      give('fruit',2);give('tinder')
       if(base==='jiao')give('crabShell')
       if(base==='lu')give('hide')
       h.facing=at(-.65,.76)
@@ -268,10 +315,16 @@ export function newWorld(init:Create,branch:string):Session{
     humans.push(h)
   }
   const place=(key:string,kind:Station['kind'],p:Position)=>structures.push({key,kind,...pos(p)})
+  place('camp-pot','pot',homePot)
   place('lean-to','tent',at(-4.4,-.3))
   place('east-tent','tent',at(east.x+2,east.z-1))
   place('west-tent','tent',here(-19,-14))
   place('field-tent','tent',here(14,10))
+  for(const h of humans.slice(3)){
+    if(structures.some(a=>a.kind==='tent'&&dist2(a,h.home)<8**2))continue
+    const p=land.nearest(h.home,true,6,q=>land.get(q.x,q.z)!==Tile.Gallery&&dist2(q,h.home)>1.5)
+    if(p)place('tent-'+h.id,'tent',p)
+  }
   for(const m of region.marks)if(m.kind==='light'){
     place(m.id,'beacon',m)
     if(m.id==='light3'){
@@ -297,7 +350,8 @@ export function newWorld(init:Create,branch:string):Session{
   }
   const crates:Box[]=[
     {...box,id:'camp',name:'营地木箱',bag:empty(20),rev:0,faction:'camp'},
-    {...east,id:'east',name:'东堤箱',bag:empty(20),rev:0,faction:'east'}
+    {...east,id:'east',name:'东堤箱',bag:empty(20),rev:0,faction:'east'},
+    {...homePot,id:'camp-pot',name:'锅边餐盘',bag:empty(6),rev:0,faction:'camp'}
   ]
   insert(crates[1].bag,stack('bundle',4,'eastlogs',t),true)
   insert(crates[1].bag,stack('copper',6,'eastore',t),true)

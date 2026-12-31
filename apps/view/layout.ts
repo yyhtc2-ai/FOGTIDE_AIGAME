@@ -126,8 +126,8 @@ export function home(ui:UI,native:boolean){
   const u=ui.user
   const existing=u.ready
   const actions=[
-    existing?btn('resume',u.dead?'查看终章':'继续旅程','voyage focus'):'',
-    btn('new','新的旅程','voyage'+(!existing?' focus':'')),
+    existing?btn('resume',u.dead?'查看终章':'继续旅程','voyage focus'):u.dawn?btn('retry','从晨档另开旅程','voyage focus'):'',
+    btn('new','新的旅程','voyage'+(!existing&&!u.dawn?' focus':'')),
     ui.archive.length>0?btn('log','旅程记录','voyage'):'',
     btn('help','守灯手册','voyage'),btn('settings','声音与画面','voyage'),native?btn('exit','退出游戏','voyage'):''
   ].join('')
@@ -153,9 +153,9 @@ export function setup(ui:UI){
    <footer><span class="hint">${ui.user.ready?'新开独立旅程，保留旧存档。':'时间无尽，老汀死亡才会结束。'}</span>${btn('embark','进入营地　→','gold')}</footer>`,'newgame')
 }
 export function logbook(ui:UI){
-  const card=(u:SaveMeta)=>btn('resume:'+u.branch,`<div><b>${safe(u.seed)}</b><p>${C.sizes[u.size||'medium'].name}海岸 · ${stamp(u.tick||0)}</p></div><span class="${u.dead?'coral':'mint'}">${u.dead?'终章':'继续'}　→</span>`,'record',!u.ready)
+  const card=(u:SaveMeta)=>btn((u.ready?'resume:':'retry:')+u.branch,`<div><b>${safe(u.seed)}</b><p>${C.sizes[u.size||'medium'].name}海岸 · ${stamp(u.tick||0)}</p></div><span class="${u.dead?'coral':'mint'}">${u.dead?'终章':u.ready?'继续':'从晨档另开'}　→</span>`,'record',!u.ready&&!u.dawn)
   return boxPanel(head('旅程记录','选择一段独立旅程，读取后将作为最近存档。')+
-    '<div class="scroller logbook">'+[ui.user,...ui.archive].filter((s,i,l)=>s.ready&&l.findIndex(q=>q.branch===s.branch)===i).map(card).join('')+'</div>','regular')
+    '<div class="scroller logbook">'+[ui.user,...ui.archive].filter((s,i,l)=>(s.ready||s.dawn)&&l.findIndex(q=>q.branch===s.branch)===i).map(card).join('')+'</div>','regular')
 }
 export function options(pref:Preferences,native:boolean,gpu:boolean){
   const toggle=(name:keyof Preferences,label:string)=>btn('opt:'+name,label+`<b>${pref[name]?'开':'关'}</b>`,'toggle'+(pref[name]?' on':''))

@@ -13,8 +13,8 @@ const sample=(s:Session)=>{
   const humans=s.w.humans.filter(standing)
   const named=s.w.humans.slice(0,3).map(h=>h.dead?'†'+h.harm:h.down!==null?'down':`${Math.round(h.hp)}/${Math.ceil(h.food)}@${Math.round(h.x)},${Math.round(h.z)} ${h.mindState.label}`)
   console.log(`D${s.clock.day} t=${s.t} living=${humans.length}/${s.w.humans.length} east=${humans.filter(q=>q.side==='east').length} fuel=${Math.floor(s.w.fuel/HZ)} kept=${s.w.goodNights} wood=${amount(s.camp.bag,'bundle')} mobs=${s.w.beasts.filter(q=>q.active).length} drops=${s.w.ground.length} ${named.join(' | ')}`)
-  if(process.env.FOG_DEBUG==='1'){
-    for(const v of s.w.humans.slice(0,3))console.log(v.id,v.mindState.label,v.pack.bag.map(q=>q&&q.id+':'+q.n).filter(Boolean).join(' '),v.pack.dry,v.pack.gear.mainHand?.id)
+  if(process.env.FOG_DEBUG==='1'||process.env.FOG_DAY&&s.clock.day>=Number(process.env.FOG_DAY)){
+    for(const v of s.w.humans.slice(0,3))console.log(v.id,'chill='+Math.ceil(v.cold),'mist='+Math.ceil(v.mist),v.mindState.label,v.pack.bag.map(q=>q&&q.id+':'+q.n).filter(Boolean).join(' '),v.pack.dry,v.pack.wet,v.pack.gear.mainHand?.id)
   }
 }
 export function run(size:Size,seed:string,strategy:Policy,days:number){
@@ -30,7 +30,7 @@ export function run(size:Size,seed:string,strategy:Policy,days:number){
     if(s.t%10===0)project(s)
     stepTime.push(performance.now()-now)
     if(s.t%400===0||s.w.diedAt!==null)validateSave(s.w,s.w.branch)
-    if(s.t%DAY===0||s.w.diedAt!==null||process.env.FOG_DEBUG==='1'&&s.t%1600===0)sample(s)
+    if(s.t%DAY===0||s.w.diedAt!==null||process.env.FOG_DEBUG==='1'&&s.t%1600===0||Number(process.env.FOG_DAY)<=s.clock.day&&s.t%Number(process.env.FOG_GAP||800)===0)sample(s)
     if(s.w.diedAt===null)assert.equal(last<s.t,true)
     last=s.t
     if(s.t===DAY&&strategy==='guard')assert(s.w.goodNights,'default keeper failed first night')

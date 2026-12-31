@@ -132,7 +132,7 @@ export function equip(h:Human,idx:number):string{
     if(!old)continue
     if(old.water)return '桶里有水，先倒掉或交给锅。'
     if(k==='back'&&countWood(p)>0)return '卸下背架前先把柴存进营箱。'
-    if(old.id==='lantern')old.light=false
+    if(old.id==='lantern'||old.id==='tinder')old.light=false
     if(!p.bag[idx])p.bag[idx]=old
     else if(!insert(p.bag,old))return '还需一个空格放回副手物品，本次未换装。'
     p.gear[k]=null
@@ -149,7 +149,7 @@ export function unequip(h:Human,slot:Slot):string{
   if(!s)return slot==='offHand'&&p.gear.mainHand?.id==='hammer'?'副手被碎岩锤锁定。':'这里没有装备。'
   if(s.water)return '满桶不能入包，请先倒水。'
   if(slot==='back'&&countWood(p))return '背架上还有柴。'
-  if(s.id==='lantern')s.light=false
+  if(s.id==='lantern'||s.id==='tinder')s.light=false
   if(!insert(p.bag,s))return '行囊已满，先腾出一格。'
   p.gear[slot]=null;p.rev++;h.pack=p
   return ''

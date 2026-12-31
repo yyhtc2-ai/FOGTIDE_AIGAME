@@ -30,14 +30,17 @@ export function acceptScore(s:Session,h:Human,d:Draft,risk=0,conflict=false){
   const urgent=s.clock.phase!=='白昼'||d.intent==='rescue'||d.intent==='return'
   return h.trust*.5+(expert?20:0)+trait+(urgent?10:0)-risk-(conflict?20:0)
 }
+function availablePatches(s:Session,h:Human,d:Draft){
+  const item=material(d),center=d.goal?s.marks.get(d.goal):h
+  if(!center)return []
+  const prefer=item==='brush'&&(d.goal==='north'||!d.goal&&h.base==='cen')
+  const ring=d.goal?9:prefer?24:18
+  return s.w.nodes.filter(n=>n.item===item&&s.available(n.key,h.id,n.count)>0&&dist2(n,center)<ring*ring)
+   .sort((a,b)=>Number(prefer&&b.key==='brush-north')-Number(prefer&&a.key==='brush-north')||
+      dist2(a,center)-dist2(b,center)||a.key.localeCompare(b.key,'en'))
+}
 export function getNode(s:Session,h:Human,d:Draft){
-  const id=material(d)
-  if(d.goal==='north'&&id==='brush'||id==='brush'&&!d.goal&&h.base==='cen'&&s.available('brush-north',h.id,s.nodes.get('brush-north')!.count))
-    return s.nodes.get('brush-north')
-  const center=d.goal?s.marks.get(d.goal):h
-  if(!center)return
-  return s.w.nodes.filter(n=>n.item===id&&s.available(n.key,h.id,n.count)>0&&(!d.goal||dist2(n,center)<80))
-    .sort((a,b)=>dist2(a,center)-dist2(b,center))[0]
+  return availablePatches(s,h,d)[0]
 }
 function containers(s:Session,d:Draft){
   const dish=s.w.crates.find(c=>c.id!=='camp'&&c.id!=='east')
@@ -52,7 +55,7 @@ function takeQty(h:Human,item:Item){
   const w=C.items[item].grams
   return w?Math.min(room(h.pack.bag,item),Math.floor((cap(h)-weight(h.pack))/w)):0
 }
-export type Estimate={n:number;due:number;end:number;seconds:number;steps:number;why:string;key:string;goal:Position;route:Position[];low:boolean}
+export type Estimate={n:number;due:number;end:number;seconds:number;steps:number;why:string;key:string;goal:Position;route:Position[];low:boolean;stops?:Order['stops']}
 export function estimate(s:Session,h:Human,d:Draft):Estimate{
   const due=defaultDue(s,d),low=d.route==='low'
   const result:Estimate={n:0,due,end:due,seconds:0,steps:0,why:'',key:'',goal:origin,route:[],low}
@@ -61,13 +64,38 @@ export function estimate(s:Session,h:Human,d:Draft):Estimate{
   if(low&&s.clock.closed)return fail('浅滩已封，不能走低路。')
   let available=d.n,goal:Position=origin,key='',work=0,baseCost=0
   if(d.intent==='gather'){
-    const node=getNode(s,h,d)
-    if(!node)return fail('找不到没被预留的采集点。')
+    const patches=availablePatches(s,h,d)
+    if(!patches.length)return fail('附近没有可用的采集点。')
     if(d.item==='bundle'&&(h.pack.gear.mainHand?.id!=='hatchet'||!h.pack.gear.back))return fail('我需要片石斧和空的背架位置。')
     if(d.item==='water')return fail('井水要装在木桶里，不能放入营箱。')
-    available=Math.min(available,s.available(node.key,h.id,node.count),takeQty(h,d.item!),
+    const max=Math.min(d.n,takeQty(h,d.item!),room(s.camp.bag,d.item!,true),
       d.item==='bundle'?h.pack.gear.mainHand?.uses??0:99)
-    goal=pos(node);key=node.key;work=gatherSeconds(h,node.item)*HZ
+    if(!max)return fail('没有足够的格位、余重或耐久。')
+    const stops:{key:string;n:number}[]=[]
+    const latest=low?Math.min(due,s.clock.day*DAY-DAY+s.clock.flood-1+P.unload*HZ):due
+    const travel=(p:Position,route:Position[])=>Math.ceil(s.land.pathLength(p,route)/WALK*HZ-1e-7)
+    let here:Position=h
+    // A single journey may visit more than one real patch. Include travel,
+    // the work at each source, the way back and one unloading time.
+    while(patches.length&&result.n<max){
+      if(stops.length)patches.sort((a,b)=>dist2(a,here)-dist2(b,here))
+      const node=patches.shift()!
+      const trip=path(s,here,node,low),back=path(s,node,origin,low)
+      if(!trip||!back)continue
+      const there=travel(here,trip),remaining=travel(node,back)+P.unload*HZ
+      const interval=Math.round(gatherSeconds(h,node.item)*HZ)
+      const n=Math.min(s.available(node.key,h.id,node.count),max-result.n,
+        Math.floor((latest-s.t-work-there-remaining)/interval))
+      if(n<1){if(stops.length)continue;break}
+      if(!stops.length){result.route=trip;result.key=node.key;result.goal=pos(node)}
+      work+=there+n*interval;result.n+=n;result.steps=work+remaining
+      stops.push({key:node.key,n});here=node
+      // If time, not stock, capped this stop, keep the quoted return path.
+      if(n<s.available(node.key,h.id,node.count))break
+    }
+    if(!stops.length)return fail(low?'回程会遇上封路，改走西侧高路吧。':'连一份也赶不上约定时限。')
+    result.end=s.t+result.steps;result.seconds=Math.ceil(result.steps/HZ);result.stops=stops
+    return result
   }else if(d.intent==='move'||d.intent==='raid'){
     const {src,dst}=containers(s,d)
     if(!src||!dst)return fail('没有可用的石臼锅和餐盘。')
@@ -116,7 +144,15 @@ const cargoKey=(o:Order)=>o.request.intent==='gather'?o.target:o.target+':'+o.re
 function reserveRemainder(s:Session,h:Human,o:Order){
   s.release(h,o.id)
   const left=o.wanted-o.received-o.cargo
-  if(left>0)s.reserve(cargoKey(o),h,left,o.id)
+  if(left<=0){o.stops=undefined;return}
+  if(!o.stops){s.reserve(cargoKey(o),h,left,o.id);return}
+  let need=left
+  for(const stop of o.stops){
+    stop.n=Math.min(stop.n,need)
+    if(stop.n)s.reserve(stop.key,h,stop.n,o.id)
+    need-=stop.n
+  }
+  o.stops=o.stops.filter(n=>n.n>0)
 }
 function startCargo(s:Session,h:Human,d:Draft,confirmed=false){
   const e=estimate(s,h,d)
@@ -132,6 +168,7 @@ function startCargo(s:Session,h:Human,d:Draft,confirmed=false){
     propose(s,h,d,e.n,'算上回程，最多能交 '+e.n+(d.item==='bundle'?' 捆。':' 份。'));return
   }
   const o=freshOrder(s,h,d,e.due,e.goal,e.key,e.end)
+  o.stops=e.stops
   reserveRemainder(s,h,o);planRoute(h,o,e.route,'去取'+nameOf(d.item!))
   const time=mmss((e.end-o.at+s.clock.local)/HZ)
   s.reply(h,'#'+o.id+' 收到，'+(e.low?'趁退潮':'走高路')+'。'+nameOf(d.item!)+' ×'+o.wanted+'，预计 '+time+' 送到。')
@@ -161,7 +198,8 @@ function amend(s:Session,h:Human,d:Draft){
   if(d.n>o.wanted){
     if(o.phase==='returning'||o.phase==='unloading'){s.reply(h,'已经返程了。多的等下一趟。');return}
     const e=estimate(s,h,{...o.request,n:d.n-o.received-o.cargo})
-    if(e.n<d.n-o.received-o.cargo){s.reply(h,'按现在的路程，加不了这么多。原单不变。');return}
+    if(e.n<d.n-o.received-o.cargo||e.key!==o.target){s.reply(h,'按现在的路程，加不了这么多。原单不变。');return}
+    o.stops=e.stops;o.eta=e.end
   }
   o.wanted=d.n;o.request.n=d.n;o.rev++
   if(o.wanted===o.received){retireOrder(s,h,'按实收结清',4);s.reply(h,'按实收结清，剩下的还留在架上。');return}
@@ -405,8 +443,7 @@ function nextItem(s:Session,h:Human,o:Order){
 }
 function progress(s:Session,h:Human,o:Order){
   o.last=s.t
-  const lease=s.w.locks.find(l=>l.owner===h.id&&l.order===o.id)
-  if(lease)lease.changed=s.t
+  for(const lease of s.w.locks)if(lease.owner===h.id&&lease.order===o.id)lease.changed=s.t
 }
 function receiveCargo(s:Session,h:Human,o:Order){
   const d=o.request,item=d.item!,dst=containers(s,d).dst
@@ -451,12 +488,13 @@ function stepCargo(s:Session,h:Human,o:Order,j:Job){
   return reason
 }
 export function completeContractWork(s:Session,h:Human,j:Job){
+  if(h.action!==j)return
   const o=nowOrder(s,h)
   if(!o||j.order!==o.id){stopJob(s,h);return}
   if(j.kind==='unload'){
     stopJob(s,h);receiveCargo(s,h,o);return
   }
-  if(j.kind!=='craft'&&!s.w.locks.some(l=>l.owner===h.id&&l.order===o.id&&l.until>s.t)){
+  if(j.kind!=='craft'&&!s.w.locks.some(l=>l.owner===h.id&&l.order===o.id&&l.id===cargoKey(o)&&l.until>s.t)){
     stopJob(s,h);failOrder(s,h,'预留失效，先停工。');return
   }
   const error=j.kind==='carry'?stepCargo(s,h,o,j):finishWork(s,h,j)
@@ -465,7 +503,17 @@ export function completeContractWork(s:Session,h:Human,j:Job){
   if(j.kind==='craft'){
     o.received=1;s.reply(h,'#'+o.id+' '+nameOf(j.item!)+'做好了。');retireOrder(s,h,'制作完毕',4);return
   }
-  o.cargo++;progress(s,h,o);reserveRemainder(s,h,o)
+  o.cargo++
+  if(o.stops?.length&&--o.stops[0].n===0)o.stops.shift()
+  progress(s,h,o);reserveRemainder(s,h,o)
+  if(o.stops?.length&&o.stops[0].key!==o.target){
+    const n=s.nodes.get(o.stops[0].key)
+    const route=n&&path(s,h,n,o.request.route==='low'&&!s.clock.closed)
+    if(!n||!route){returnCargo(s,h,o);return}
+    o.target=n.key;o.goal=pos(n);o.phase='going'
+    planRoute(h,o,route,'去下一处取'+nameOf(o.request.item!))
+    return
+  }
   nextItem(s,h,o)
 }
 /** Move in the closed interval (acceptTick, arrivalTick]. Work starts exactly on arrival. */

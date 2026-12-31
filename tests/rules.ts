@@ -307,5 +307,103 @@ test('AT-22 closed ledger 28 nights food and wood budget, not a survival claim',
   }
   assert.deepEqual([total,batches,wood,Math.round(overflow)],[4116,84,154,902])
 })
+test('AT-03 shared six-leaf request uses six real patches and binds every lease',()=>{
+  const s=isolated(),before=s.w.nodes.filter(n=>n.item==='tideleaf').reduce((a,n)=>a+n.count,0)
+  chat(s,'全体一共采6份潮菜')
+  assert.equal(s.w.orders.reduce((n,q)=>n+q.wanted,0),6,last(s))
+  const claims=s.w.locks.filter(l=>l.order)
+  assert.equal(claims.reduce((n,l)=>n+l.n,0),6)
+  assert.equal(new Set(claims.map(l=>l.id)).size,6)
+  const end=Math.max(...s.w.orders.map(o=>o.eta))
+  to(s,end+1)
+  assert.equal(amount(s.camp.bag,'tideleaf'),6,last(s))
+  assert.equal(s.w.orders.length,0);assert.equal(s.w.locks.length,0)
+  const after=s.w.nodes.filter(n=>n.item==='tideleaf').reduce((a,n)=>a+n.count,0)
+  assert.equal(before-after,6)
+})
+test('AT-03 amended path releases future plots without erasing already harvested ingredients',()=>{
+  const s=isolated()
+  chat(s,'禾青，去采六份潮菜')
+  const h=s.byId.get('he')!,o=s.w.orders[0]
+  assert.equal(o.wanted,6,last(s))
+  for(let i=0;i<350&&o.cargo<1;i++)tick(s)
+  assert.equal(o.cargo,1)
+  chat(s,'禾青，改成一共三份')
+  assert.equal(s.w.locks.reduce((a,q)=>a+q.n,0),2)
+  advance(s,510)
+  assert.equal(amount(s.camp.bag,'tideleaf'),3)
+  assert.equal(amount(h.pack.bag,'tideleaf'),2)
+  assert.equal(s.w.locks.length,0)
+})
+test('AT-13 equivalent human state for keeper, resident, visitor; no side exceptions',()=>{
+  const s=world()
+  const same=['keeper','cen','yan'].map(key=>{
+    const h=s.byId.get(key)!
+    h.pack=blank();h.fitness=80;h.hp=100
+    h.pack.gear.back=s.make('frame')
+    insert(h.pack.bag,s.make('hatchet'));insert(h.pack.bag,s.make('tideleaf'))
+    assert.equal(equip(h,0),'')
+    jump(h,origin);h.food=12
+    assert.equal(eat(h,1,s.t),'')
+    assert.equal(receive(h,h.pack,s.make('bundle',6)),'')
+    assert(receive(h,h.pack,s.make('bundle')))
+    damage(s,h,25,'test')
+    const hp=h.hp
+    damage(s,h,75,'test')
+    return [h.pack.bag.length,Object.keys(h.pack.gear).length,weight(h.pack),cap(h),woodRoom(h),h.food,hp,h.down]
+  })
+  assert.deepEqual(same[0],same[1]);assert.deepEqual(same[0],same[2])
+  assert.equal(same[0][5],20);assert.equal(same[0][6],75);assert.equal(same[0][7],s.t)
+})
+test('AT-07/16 uproot once, spill overflow, replant and wait two dawns',()=>{
+  for(const full of [false,true]){
+    const s=isolated(),h=s.player,n=s.nodes.get('brush-home')!
+    n.count=1;n.next=0
+    jump(h,n);assert.equal(equip(h,0),'')
+    h.pack.dry=full?woodRoom(h)-1:0
+    const wood=h.pack.dry
+    assert.equal(playerUse(s,{k:'use',key:n.key,verb:'pluck',n:2}),'')
+    to(s,h.action!.end+1)
+    assert.equal(h.pack.dry-wood,full?1:2)
+    assert.equal(s.w.ground.filter(g=>g.stack.id==='bundle').length,full?1:0)
+    assert.equal(n.planted,false);assert.equal(n.count,0)
+    assert.equal(h.pack.gear.mainHand!.uses,23)
+    stepAt(s,DAY);dayStart(s);assert.equal(n.count,0)
+    if(!room(h.pack.bag,'twig')||weight(h.pack)+200>cap(h))h.pack.dry--
+    insert(h.pack.bag,s.make('twig'))
+    assert.equal(playerUse(s,{k:'use',key:n.key,verb:'sow'}),'')
+    stepAt(s,2*DAY);dayStart(s);assert.equal(n.count,0)
+    stepAt(s,3*DAY);dayStart(s);assert.equal(n.count,1)
+  }
+})
+test('AT-07 torch, lantern and ground fire share light, not heat or free fuel',()=>{
+  const s=isolated(),h=s.player
+  assert(swapGear(h,'tinder'));assert(s.lit(h));assert(!s.warm(h))
+  advance(s,17)
+  assert.equal(unequip(h,'offHand'),'')
+  const fire=h.pack.bag.findIndex(q=>q?.id==='tinder')
+  assert.equal(h.pack.bag[fire]?.light,false);assert(!s.lit(h))
+  advance(s,70)
+  assert.equal(h.pack.bag[fire]?.fuel,45*HZ-17)
+  assert.equal(playerUse(s,{k:'use',key:'keeper',verb:'put',idx:fire}),'')
+  assert(s.lit(h));assert(!s.warm(h))
+  advance(s,45*HZ-17)
+  assert(!s.lit(h));assert(!s.w.ground.some(g=>g.stack.id==='tinder'))
+  insert(h.pack.bag,s.make('lantern'));insert(h.pack.bag,s.make('resin'))
+  assert(swapGear(h,'lantern'))
+  assert.equal(playerUse(s,{k:'use',key:'keeper',verb:'refuel'}),'')
+  advance(s,HZ)
+  assert.equal(h.pack.gear.waist?.fuel,89*HZ)
+  assert.equal(unequip(h,'waist'),'')
+  advance(s,58);assert(swapGear(h,'lantern'))
+  assert.equal(h.pack.gear.waist?.fuel,89*HZ)
+})
+test('AT-06/17 companion expiry across midnight does not skip to the next signal',()=>{
+  const s=isolated(),h=s.byId.get('he')!
+  stepAt(s,DAY-28)
+  damage(s,h,100,'fixture');const due=h.down!+900
+  to(s,DAY+2);assert.equal(h.down,DAY-28);assert(!h.dead)
+  to(s,due+1);assert(h.dead);assert.equal(s.w.diedAt,null)
+})
 console.log('SUITE',ok,'passed,',failed,'failed in',Math.round(performance.now()-start),'ms')
 if(failed)process.exitCode=1

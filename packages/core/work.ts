@@ -148,10 +148,12 @@ export function beginCraft(s:Session,h:Human,id:Recipe,order?:number,chosen?:Pos
 }
 export function gatherSeconds(h:Human,id:Item){
   if(id==='brush'||id==='bundle')return Math.ceil(400/h.fitness)
-  if(['ironSand','hardwood','clay','sulfur'].includes(id))return Math.ceil(260/h.fitness)
-  if(id==='water')return 1
+  if(['ironSand','clay','sulfur'].includes(id))return 6
+  if(id==='hardwood')return Math.ceil(260/h.fitness)
+  if(id==='water'||id==='tideleaf')return 2
+  if(id==='clam')return 3
   if(id==='lensShard')return 2.5
-  return 1.25
+  return 1
 }
 export function harvestCheck(s:Session,h:Human,n:Deposit){
   const id=n.item==='brush'?'bundle':n.item
@@ -193,11 +195,19 @@ export function harvest(s:Session,h:Human,j:Job){
     p.rev++;h.pack=p
   }
   deplete(s,n)
-  if(n.item==='brush'&&j.held&&n.count===0)n.planted=false
+  const uprooted=n.item==='brush'&&j.held&&n.count===0
+  if(uprooted){
+    n.planted=false
+    const bonus=s.make('bundle')
+    const excess=receive(h,h.pack,bonus)
+    if(excess)s.dropped(n,bonus)
+    s.for(h,excess?'树根多出一捆。背不下，放在树穴旁了。':'连根取得两捆。补栽枝条后才会再生。','good')
+    s.event('uproot',h.id,n.key,true)
+  }
   if(item==='bundle'&&useTool(h))s.for(h,'片石斧用坏了。','alert')
   if(h===s.player)s.observe('harvest')
   s.event('take',h.id,item+' '+n.key)
-  s.for(h,'获得 '+nameOf(item)+' ×1。','good')
+  if(!uprooted)s.for(h,'获得 '+nameOf(item)+' ×1。','good')
   return ''
 }
 export function finishWork(s:Session,h:Human,j:Job){
@@ -260,7 +270,7 @@ export function listTargets(s:Session,h=s.player,onlyNear=true):Target[]{
   for(const n of s.w.nodes){
     if(dist2(h,n)>600)continue
     if(n.count)make(n,n.key,'resource',n.item==='brush'?'砍柴':n.item==='water'?'打水':'采集'+C.items[n.item].name,n.name,
-      '还可取 '+n.count+' 份 · '+gatherSeconds(h,n.item)+' 秒','pluck',3)
+      n.item==='brush'&&n.count===1?'最后一捆 · Shift + E 可连根取走':'还可取 '+n.count+' 份 · '+gatherSeconds(h,n.item)+' 秒','pluck',3)
     else if(n.planted===false)make(n,n.key,'resource','补栽树根','空树穴','需要枝条 ×1','sow',3)
   }
   for(const g of s.w.ground)make(g,g.key,'drop','拾取'+nameOf(g.stack.id),nameOf(g.stack.id),'×'+g.stack.n,'take',1)

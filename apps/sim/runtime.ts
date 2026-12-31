@@ -19,8 +19,7 @@ export class Runtime {
   private serial=0
   private saveFailed=false
   private active=false
-  private tickCosts:number[]=[]
-  private catchUp=0
+  private faulted=false
   constructor(io:SaveIO,public post:(p:Packet)=>void,private now=()=>performance.now()){
     this.saves=new Saves(io);this.clockAt=now()
   }
@@ -50,6 +49,7 @@ export class Runtime {
     this.textMode=false;this.saveFailed=false
     if(fresh){
       this.saves.save(s,true)
+      this.saves.save(s,true)
       this.saves.save(s)
       this.saves.save(s)
     }
@@ -61,6 +61,7 @@ export class Runtime {
   private persist(explicit=false,throwError=false){
     const s=this.s
     if(!s)return true
+    if(this.faulted)return false
     try{
       this.saves.save(s)
       if(s.dawn&&s.w.diedAt===null)this.saves.save(s,true)
@@ -77,7 +78,7 @@ export class Runtime {
   }
   handle(req:Request){
     try{
-      if(!req||typeof req!=='object')return
+      if(!req||typeof req!=='object'||this.faulted)return
       switch(req.k){
         case 'boot':
           if(this.s)this.post({event:'start',region:this.s.w.region,frame:project(this.s)})
@@ -99,9 +100,13 @@ export class Runtime {
         }
         case 'resume':case 'retry':{
           const retry=req.k==='retry'
-          if(this.s&&!retry)return
-          const id=retry?this.s?.w.branch||this.saves.io.latest():req.branch||this.saves.io.latest()
+          if(this.s&&(!retry||this.s.w.diedAt===null))return
+          const id=this.s?.w.branch||req.branch||this.saves.io.latest()
           if(!branchOK(id))throw Error('没有可读的旅程。')
+          if(retry&&!this.s){
+            const meta=this.saves.meta(id)
+            if(!meta.dawn||meta.ready&&!meta.dead)throw Error('这个旅程不能从晨档重试。')
+          }
           const rec=this.saves.read(id,retry)
           if(!rec)throw Error('没有找到有效的'+(retry?'晨档。':'存档。'))
           if(retry){rec.world.branch=this.id()}
@@ -160,11 +165,11 @@ export class Runtime {
       }
       this.frame()
     }catch(e){
-      s.paused=true;s.clearInputs()
+      this.faulted=true;s.paused=true;s.clearInputs()
       this.post({event:'alert',message:'模拟已暂停，保留上一份有效档案。'+msg(e),fatal:true})
     }finally{this.active=false}
   }
   close(){
-    return this.persist()
+    return this.faulted||this.persist()
   }
 }

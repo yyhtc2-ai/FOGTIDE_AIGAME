@@ -112,6 +112,7 @@ export type Proposal = {by:string; until:number; draft:Draft; version:string; co
 export type Order = {
   id:number; rev:number; at:number; actor:string; request:Draft; due:number; target:string; goal:Position
   wanted:number; cargo:number; received:number; retry:number; eta:number; phase:'going'|'working'|'returning'|'unloading'|'avoiding'|'hold'
+  stops?:{key:string;n:number}[]
   deliveries:number; last:number; promised:string; saved?:'going'|'working'|'returning'; publicHint?:string
 }
 export type Journal = {id:number; who:string; at:number; done:number; wanted:number; reason:string}
@@ -141,7 +142,7 @@ export type Input =
 export type SaveMeta = {ready:boolean;dawn:boolean;problem?:string;dead?:boolean;day?:number;seed?:string;size?:Size;branch?:string;tick?:number;recovered?:boolean}
 export type Request =
  | {k:'enter'; init:Create}
- | {k:'resume'; branch?:string}|{k:'retry'}|{k:'save'}|{k:'menu'}|{k:'boot'}
+ | {k:'resume'; branch?:string}|{k:'retry';branch?:string}|{k:'save'}|{k:'menu'}|{k:'boot'}
  | {k:'viewport'; ratio:number}
  | {k:'mode'; paused:boolean; chatting:boolean; blurred:boolean}
  | {k:'input'; seq:number; session:string; data:Input}

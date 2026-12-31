@@ -1,9 +1,18 @@
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
-import {C,keys,origin,north,type Region,type Item,type Size} from '../packages/contracts'
-import {generate,Land,Tile,rng} from '../packages/core/terrain'
-import {populate,newWorld} from '../packages/core/world'
+import {C,keys,origin,north,DAY,calendar} from '../packages/contracts'
+import {Land,Tile} from '../packages/core/terrain'
+import {newWorld} from '../packages/core/world'
 import {invariant} from '../packages/core/items'
+import {Saves,recover,type SaveIO} from '../packages/core/saves'
+import {dayStart} from '../packages/core/life'
+
+function memory():SaveIO{
+  const pages=new Map<string,string>()
+  return {branches:()=>['maptest'],latest:()=>'maptest',point:()=>{},
+    replace:(id,name,text)=>pages.set(id+name,text),read:(id,name)=>pages.get(id+name)??null,
+    hash:text=>createHash('sha256').update(text).digest('hex')}
+}
 
 const samples=Number(process.env.FOG_MAPS||10000)
 const results=[]
@@ -14,7 +23,7 @@ for(const size of keys(C.sizes)){
     const seed=i===0?'FOG-01':'FOG-AT26-'+String(i).padStart(5,'0')
     try{
       const init={size,seed,tutorial:i%2===0}
-      const {region,land}=generate(init)
+      const s=newWorld(init,'maptest'),{region}=s.w,{land}=s
       const digest=createHash('sha256').update(land.data).digest('hex')
       assert(!seen.has(digest),'repeated terrain')
       seen.add(digest);hash.update(digest)
@@ -35,7 +44,10 @@ for(const size of keys(C.sizes)){
       }
       assert.equal(ebb,low.count,'low tide disconnection')
       assert.equal(dry,high.count,'high tide disconnection')
-      assert(build>=0);land.extra.add(build);land.broken=true
+      assert(build>=0);land.broken=true
+      const broken=land.flood(true)
+      assert.equal(broken.count,high.count-land.data.filter(k=>k===Tile.Crossing).length,'a broken rope must only remove its boards')
+      land.extra.add(build)
       const built=land.flood(true)
       assert.equal(built.seen[build],1)
       for(const m of region.marks)assert(built.seen[land.index(m.x,m.z)],m.id)
@@ -43,7 +55,7 @@ for(const size of keys(C.sizes)){
       const path=land.highPath(origin,north)
       assert(path&&Math.abs(land.pathLength(origin,path)-18)<1e-6,'high route length')
       assert(land.direct(origin,north,false)&&!land.direct(origin,north,true),'shoal')
-      const nodes=populate(region,land)
+      const nodes=s.w.nodes
       let woodCount=0,rush=0,resin=0,twig=0,flake=0,leaf=0,clam=0
       for(const n of nodes){
         const idx=land.index(n.x,n.z)
@@ -61,15 +73,26 @@ for(const size of keys(C.sizes)){
       assert(woodCount>=8&&rush>=6&&resin>=2&&twig>=4&&flake>=2&&leaf>=12&&clam>=3,'near-camp minimum')
       assert.equal(nodes.filter(n=>n.item==='lensShard').reduce((sum,a)=>sum+a.count,0),6)
       wood=Math.min(wood,woodCount);west=Math.min(west,rush)
-      if(i<3||i%200===0){
-        const s=newWorld(init,'check')
+      {
+        assert(s.w.structures.every(q=>high.seen[land.index(q.x,q.z)]),'structure is unreachable')
         assert(s.w.humans.every(h=>invariant(h)&&high.seen[land.index(h.x,h.z)]))
         assert.equal(s.w.humans.length,C.sizes[size].npc+1)
         assert.equal(s.w.humans.filter(h=>h.side==='camp').length,3)
-        assert.equal(s.w.region.rle,region.rle)
-        assert.equal(JSON.stringify(nodes),JSON.stringify(s.w.nodes))
-        const snapshot=JSON.parse(JSON.stringify(s.w))
-        assert.deepEqual(snapshot.humans.map((h:any)=>h.id),s.w.humans.map(h=>h.id))
+        if(i<3||i%200===0){
+          const again=newWorld(init,'maptest')
+          assert.equal(JSON.stringify(again.w),JSON.stringify(s.w),'same seed and settings must replay')
+        }
+        // A synthetic dawn exercises full serialization. It is not a simulated night.
+        s.w.t=DAY;s.clock=calendar(DAY);s.w.ropeHits=2
+        s.w.structures.push({key:'test-bridge',kind:'bridge',...land.center(build)})
+        s.syncTerrain();dayStart(s)
+        const db=new Saves(memory())
+        db.save(s,true)
+        const snapshot=db.read('maptest',true)?.world
+        assert(snapshot&&JSON.stringify(snapshot)===JSON.stringify(s.w))
+        const restored=recover(snapshot)
+        assert(restored.land.broken&&restored.land.extra.has(build))
+        assert(restored.land.canIndex(build,true))
         repaired++
       }
       if(i%1000===999)console.log(size,i+1,'in',Math.round((Date.now()-start)/1000),'s')

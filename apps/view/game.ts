@@ -16,7 +16,7 @@ import {packPanel,otherPanel,actionFor,pickBox,pickCell,lampPanel,quote,makes,gi
 type Special={k:'fullscreen'|'exit'}
 type Output=Packet|{event:'suspend'}
 type Channel={send:(p:Request|Special)=>void;listen:(cb:(p:Output)=>void)=>void}
-declare global{interface Window{fogtide?:Channel}}
+declare global{interface Window{fogtide?:Channel;foamPreview?:Channel}}
 function webChannel():Channel{
   const worker=new Worker('world.js')
   return {
@@ -44,7 +44,7 @@ const moveKeys=['KeyW','KeyA','KeyS','KeyD','ArrowRight','ArrowLeft','ArrowUp','
 const controlKeys=['ShiftLeft','ShiftRight',...moveKeys]
 
 class Game{
-  private wire=window.fogtide||webChannel()
+  private wire=window.fogtide||window.foamPreview||webChannel()
   private ui=new UI()
   private pref=preferences()
   private music=new Soundscape(this.pref)
@@ -63,7 +63,6 @@ class Game{
   private lastUI=-1000
   private target=''
   private locked=false
-  private closed=false
   private hi=false
   private queuedFrame=0
   private autoIntent?:string
@@ -96,7 +95,7 @@ class Game{
   send(r:Request|Special){this.wire.send(r)}
   input(data:Input){
     const f=this.current
-    if(!f||this.ui.locked||this.closed||f.diedAt!==null)return
+    if(!f||this.ui.locked||f.diedAt!==null)return
     this.send({k:'input',session:f.session,seq:++this.seq,data})
   }
   toast(message:string,alert=false,seconds=3.2){
@@ -133,7 +132,6 @@ class Game{
     this.dirty=true
   }
   receive(p:Output){
-    if(this.closed)return
     if(p.event==='welcome'){
       this.load();this.coast.close();this.current=undefined;this.region=undefined
       this.ui=new UI();this.ui.user=p.save;this.ui.archive=p.earlier||[]
@@ -198,7 +196,6 @@ class Game{
     this.redraw()
   }
   private loop=(time:number)=>{
-    if(this.closed)return
     if(!this.locked&&this.current){
       const wait=this.pref.soft?31:6
       const calm=this.ui.held||this.current.paused||!!this.ui.screen&&!['lamp','stand','box'].includes(this.ui.screen)
@@ -402,7 +399,6 @@ class Game{
       z:held('KeyS','ArrowDown')-held('KeyW','ArrowUp'),sprint:this.active.has('ShiftLeft')||this.active.has('ShiftRight')})
   }
   private blur(){
-    if(this.closed)return
     this.music.focus(false)
     this.stop()
     if(!this.current||this.ui.busy||this.locked)return
@@ -419,7 +415,7 @@ class Game{
     const cmd=i<0?value:value.slice(0,i),arg=i<0?'':value.slice(i+1)
     const f=this.current,ui=this.ui
     if(cmd==='exit'){
-      if(native){this.closed=true;this.music.focus(false);this.send({k:'exit'})}
+      if(native){this.music.focus(false);this.send({k:'exit'})}
       return
     }
     if(cmd==='reload'){location.reload();return}
@@ -450,7 +446,7 @@ class Game{
         return
       }
       case 'resume':this.load('沿着旧脚印回到营地…');this.send({k:'resume',branch:arg||undefined});return
-      case 'retry':this.load('带着同一张海图重新出发…');this.send({k:'retry'});return
+      case 'retry':this.load('带着同一张海图重新出发…');this.send({k:'retry',branch:arg||undefined});return
       case 'menu':this.load('收好手札…');this.send({k:'menu'});return
       case 'save':this.send({k:'save'});return
       case 'fullscreen':this.fullscreen();return
@@ -570,7 +566,7 @@ class Game{
     }
   }
   private key=(e:KeyboardEvent)=>{
-    if(this.composing||e.isComposing||e.keyCode===229||this.closed||e.altKey)return
+    if(this.composing||e.isComposing||e.keyCode===229||e.altKey)return
     this.music.unlock()
     const k=e.code,text=e.target instanceof HTMLInputElement
     const enter=k==='Enter'||k==='NumpadEnter'||e.key==='Enter'
@@ -593,7 +589,7 @@ class Game{
     if(!this.current){
       if(enter&&!e.repeat){
         if(!ui.screen||ui.screen==='new'){
-          consume();this.dispatch(ui.screen==='new'?'embark':ui.user.ready?'resume':'new')
+          consume();this.dispatch(ui.screen==='new'?'embark':ui.user.ready?'resume':ui.user.dawn?'retry':'new')
         }
       }
       if(!ui.screen&&k==='F1'){consume();this.dispatch('help')}

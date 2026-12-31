@@ -52,19 +52,23 @@ export class Saves {
     const names:FileName[]=dawn?['dawn-a','dawn-b']:['a','b']
     const valid:{w:World;rev:number;slot:FileName}[]=[]
     const failures:string[]=[]
+    let unsupported=false
     for(const slot of names){
       try{
         const raw=this.io.read(id,slot)
         if(raw===null)continue
         if(raw.length>20000000)throw Error('档案超出安全大小。')
         const p=JSON.parse(raw) as Page
+        if(Number.isInteger(p.schema)&&p.schema!==FORMAT)unsupported=true
         if(p.schema!==FORMAT||!Number.isSafeInteger(p.rev)||p.rev<=0||p.branch!==id||this.io.hash(p.rev+':'+p.json)!==p.checksum)throw Error('存档校验不符。')
         const w:World=JSON.parse(p.json)
+        if(w?.schema!==FORMAT||w.config!==C.fingerprint||w.region?.ver!==MAP_VERSION)unsupported=true
         if(w.t!==p.tick)throw Error('存档步不一致。')
         validateSave(w,id);Land.restore(w.region)
         valid.push({w,rev:p.rev,slot})
       }catch(e){failures.push(str(e))}
     }
+    if(unsupported)throw Error('旅程使用了不同版本，请用匹配的版本打开。原件未改动。')
     if(!valid.length){
       if(failures.length)throw Error('没有完整的'+(dawn?'晨档':'存档')+'。原件已保留。'+failures[0])
       return null
@@ -91,18 +95,21 @@ export class Saves {
   }
   meta(id=this.io.latest()):SaveMeta{
     if(!id)return {ready:false,dawn:false}
-    let dawn=false
-    try{dawn=!!this.read(id,true)}catch{}
+    let dawn=false,backup:Partial<SaveMeta>={}
+    try{
+      const w=this.read(id,true)?.world
+      if(w){dawn=true;backup={day:Math.floor(w.t/DAY)+1,size:w.region.size,seed:w.region.seed,tick:w.t}}
+    }catch{}
     try{
       const rec=this.read(id)
-      if(!rec)return {ready:false,dawn,branch:id}
+      if(!rec)return {ready:false,dawn,branch:id,...backup}
       const w=rec.world
       return {ready:true,dead:w.diedAt!==null,day:Math.floor(w.t/DAY)+1,size:w.region.size,seed:w.region.seed,
         tick:w.t,branch:w.branch,recovered:rec.recovered,dawn}
-    }catch(e){return {ready:false,dawn,problem:str(e),branch:id}}
+    }catch(e){return {ready:false,dawn,problem:str(e),branch:id,...backup}}
   }
-  history(max=6){
+  history(max=32){
     const latest=this.io.latest()
-    return this.io.branches().filter(n=>n!==latest&&branchOK(n)).sort().reverse().slice(0,max).map(id=>this.meta(id)).filter(m=>m.ready)
+    return this.io.branches().filter(n=>n!==latest&&branchOK(n)).sort().reverse().slice(0,max).map(id=>this.meta(id)).filter(m=>m.ready||m.dawn)
   }
 }

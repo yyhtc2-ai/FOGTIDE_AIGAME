@@ -29,6 +29,7 @@ export function brush(g:Ink){
 }
 export const fetchPaper=(url:string)=>new Promise<HTMLImageElement>((ok,no)=>{
   const im=new Image()
+  if(window.foamPreview)im.crossOrigin='anonymous'
   im.onload=()=>ok(im);im.onerror=()=>no(new Error('未能载入图集 '+url.slice(0,96)))
   im.src=url
 })
