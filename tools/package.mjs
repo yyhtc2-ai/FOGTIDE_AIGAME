@@ -67,8 +67,12 @@ for(const file of included.filter(f=>!['view','view/art'].includes(f))){
 }
 console.log('Verified ASAR file manifest and hashes',expected.length-2)
 const text=async(name,data)=>writeFile(path.join(target,name),'\ufeff'+data.replace(/\r?\n/g,'\r\n'),'utf8')
-const notes=(await readFile('docs/windows.txt','utf8')).replaceAll('%VERSION%',pkg.version)
+const notes=await readFile('docs/windows.txt','utf8')
+assert(notes.includes('v'+pkg.version),'Version mismatch in the start guide')
 await text('开始游戏.txt',notes)
+const guide=await readFile('docs/guide.pdf')
+assert.equal(guide.subarray(0,5).toString(),'%PDF-')
+await writeFile(path.join(target,'守灯手册.pdf'),guide)
 const opt='可选语意辅助/'
 await mkdir(path.join(target,opt))
 await text(opt+'说明.txt',await readFile('docs/language.txt','utf8'))
@@ -83,7 +87,7 @@ for(const variant of ['2B','4B']){
 const three=await readFile('node_modules/three/LICENSE','utf8')
 const notice='FOGTIDE v'+pkg.version+'\n\nRuntime: Electron '+electronVersion+' (see LICENSE, LICENSES.chromium.html).\nThe engine and browser components remain under their respective notices.\n\nThree.js r'+pkg.devDependencies.three.split('.')[1]+'\n'+three
 await text('THIRD-PARTY.txt',notice)
-for(const name of ['FOGTIDE.exe','resources/app.asar','LICENSE','LICENSES.chromium.html','THIRD-PARTY.txt','开始游戏.txt','locales/zh-CN.pak',opt+'Install-Language.ps1',opt+'language-pack.json',opt+'说明.txt',opt+'2B.cmd',opt+'4B.cmd']){
+for(const name of ['FOGTIDE.exe','resources/app.asar','LICENSE','LICENSES.chromium.html','THIRD-PARTY.txt','开始游戏.txt','守灯手册.pdf','locales/zh-CN.pak',opt+'Install-Language.ps1',opt+'language-pack.json',opt+'说明.txt',opt+'2B.cmd',opt+'4B.cmd']){
   const filename=path.join(target,name)
   console.log(name,(await stat(filename)).size,await hash(filename))
 }

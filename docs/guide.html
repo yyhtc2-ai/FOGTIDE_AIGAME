@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>雾潮守灯人 · 海岸行囊手册 / 0.6.0</title>
+<style>
+:root{--deep:#10383a;--lagoon:#276360;--brick:#9c4328;--line:#c9c3a5;--page:#f6f2e3;--ochre:#edb655}
+*{box-sizing:border-box}
+html{scroll-padding-top:68px}
+body{margin:0;color:var(--deep);background:#0d272b;font:16px/1.68 'Microsoft YaHei','PingFang SC',system-ui,sans-serif;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+svg{flex:none} .mark{width:38px;height:38px;color:var(--brick)}
+a,button{color:inherit;text-underline-offset:5px;cursor:pointer}
+nav{display:flex;gap:4px;justify-content:center;align-items:center;position:sticky;top:0;background:#102f32;color:#f1e4be;border-bottom:1px solid #7c8067;z-index:10;padding:7px;overflow:auto}
+nav a,nav button{padding:6px 12px;text-decoration:none;white-space:nowrap;border:none;background:none;font:inherit}
+nav a:hover,nav button:hover,a:focus-visible,button:focus-visible{color:#112f32;background:#f1b359}
+nav button{color:#f8c775}
+.sheet{margin:24px auto;max-width:210mm;min-height:297mm;padding:9mm 12mm 8mm;position:relative;background:var(--page);display:flex;flex-direction:column;box-shadow:0 6px 36px #040e12}
+header,footer{display:flex;align-items:center;gap:10px}
+header{padding-bottom:8px;border-bottom:1px solid var(--deep)}
+.brand{display:grid;font:800 18px/1.25 'Microsoft YaHei',sans-serif;letter-spacing:.10em}
+.brand small{font:700 10px/1.4 Georgia;letter-spacing:.23em;color:var(--lagoon)}
+.section{margin-left:auto;display:flex;gap:13px;align-items:center;font-size:14px;font-weight:bold}
+.section b{font:italic 34px/1 Georgia;color:var(--brick)}
+h1{margin:17px 0 15px;font:900 36px/1.27 'Songti SC','STZhongsong','SimSun',serif;letter-spacing:.018em}
+figure{margin:0}
+figure a{display:block}
+img{display:block;width:100%;height:auto;aspect-ratio:16 / 9;object-fit:contain;background:#143436}
+figcaption{display:flex;gap:10px;padding:8px 0 12px;color:#435f5a;font-size:13px;line-height:1.5}
+figcaption b{font:700 12px/20px Georgia,sans-serif;white-space:nowrap;letter-spacing:.06em;color:var(--brick)}
+.callout{display:flex;align-items:center;gap:20px;background:var(--deep);color:#fffae9;padding:13px 19px;min-height:72px;font-size:16px;line-height:1.52}
+.callout b{font:italic bold 27px/1.15 Georgia,'Microsoft YaHei';color:var(--ochre);white-space:nowrap;min-width:94px;text-align:center}
+.callout span{border-left:1px solid #b6b694;padding-left:17px}
+.rows{display:grid;align-content:space-evenly;flex:1}
+section{display:grid;grid-template-columns:127px 1fr;align-items:baseline;gap:13px;border-bottom:1px solid var(--line);padding:12px 0}
+section:last-child{border:none}
+h2{display:flex;gap:10px;align-items:center;white-space:nowrap;margin:0;font-size:17px;color:var(--lagoon)}
+h2 i{font:italic 17px Georgia;color:var(--brick)}
+p{margin:0;text-align:justify}
+aside{margin:8px 0 16px;border-left:4px solid var(--brick);background:#eae4cf;color:#2b4845;font-size:14px;padding:10px 15px;line-height:1.56}
+aside strong{margin-right:10px;color:var(--brick)}
+footer{border-top:1px solid #728077;padding-top:10px;font-size:12px;color:#45615e}
+footer span{font-size:13px;color:var(--deep);margin-left:auto}
+footer a{text-decoration:none;color:var(--brick);font-weight:700}
+@media screen and (max-width:870px){ nav{justify-content:flex-start} .sheet{min-height:0;padding:20px 4%;margin:0 auto 14px}section{grid-template-columns:112px 1fr} }
+@media screen and (max-width:620px){p{text-align:left;overflow-wrap:anywhere}.brand small{font-size:8px;letter-spacing:.07em;white-space:nowrap}.section{font-size:12px;white-space:nowrap}section{display:block}h2{margin-bottom:5px}h1{font-size:clamp(24px,6vw,33px)}.brand{font-size:16px}.mark{width:27px}.section{gap:6px}.section b{font-size:22px}.callout{display:block;padding:12px 14px}.callout b,.callout span{display:block;color:inherit;border:none;padding:0}.callout b{text-align:left;font-size:22px;color:var(--ochre);margin-bottom:6px}figcaption{font-size:12px}nav a,nav button{padding-inline:9px}footer span{font-size:11px}footer{gap:5px;flex-wrap:wrap}.version{display:none}}
+@media screen and (max-width:400px){.brand small{display:none}.section{font-size:11px;letter-spacing:-.02em}.brand{font-size:15px;white-space:nowrap;letter-spacing:0}.mark{width:22px}header{gap:6px}}
+@page{size:A4 portrait;margin:0}
+@media print{
+ nav{display:none}body{background:white}
+ .sheet{border:none;margin:0;width:210mm;min-height:0;height:296.8mm;box-shadow:none;break-after:page}
+ .sheet:last-of-type{break-after:auto}
+ a{color:inherit;text-decoration:none}
+}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute"><defs>
+<symbol id="light" viewBox="0 0 44 44"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+ <path d="M6 30 Q10 27 15 30T25 30T35 30L40 30M6 36Q10 33 15 36T25 36T35 36L40 36"/>
+ <path d="M16 28L18 18H26L28 28M16 18H28M18 17V11H26V17M15 11L22 5L29 11ZM22 5V1"/>
+ <path d="M13 14L2 9M13 17L2 22M31 14L42 9M31 17L42 22" stroke-width="1.6"/>
+</g></symbol></defs></svg>
+<nav aria-label="章节"><a href="#p1">初来</a><a href="#p2">交谈</a><a href="#p3">守夜</a><a href="#p4">整理</a><a href="#p5">炊事</a><a href="#p6">应战</a><a href="#p7">救人</a><a href="#p8">结伴</a><a href="#p9">远航</a><a href="#p10">返港</a><button type="button" onclick="window.print()">打印</button></nav>
+<article class="sheet" id="p1">
+<header><svg class="mark" aria-hidden="true"><use href="#light"/></svg><div class="brand">雾潮守灯人<small>FOGTIDE / FIELD NOTES</small></div><div class="section">海岸行囊手册　/　初来<b>01</b></div></header>
+<h1>在天黑之前，先认一盏灯</h1>
+<figure><a href="images/shore.jpg" title="查看原始截图"><img src="images/shore.jpg" alt="教学首夜 · 箱子只管存柴，老汀左上方的风箱灯才管取暖。"></a><figcaption><b>FIG. 01</b>教学首夜 · 箱子只管存柴，老汀左上方的风箱灯才管取暖。</figcaption></figure>
+<div class="callout"><b>05:00</b><span>一天长 8 分钟。选教学首夜，登岸时当天已经过了 5 分钟。看中间的计时，离天黑只剩 90 秒。</span></div>
+<div class="rows">
+<section><h2><i>Ⅰ</i>登岸</h2><p>完整解压 Windows x64 包，双击 FOGTIDE.exe。选「新的旅程 → 中型 → 教学首夜」，种子保留 FOG-01。想从黎明开始，可关掉教学。</p></section>
+<section><h2><i>Ⅱ</i>认路</h2><p>用 WASD 或方向键走动，右键点画面内的地面自动寻路。按住 Shift 跑。走近物件时看脚下提示，Q 切换附近目标，E 交互，X 停手。</p></section>
+<section><h2><i>Ⅲ</i>第一件事</h2><p>别急着渡桥。先按 Enter 请阿岑备柴。走到他听不见的地方之前，想清楚留在灯边，还是跟他去北林。</p></section>
+</div>
+<aside><strong>记一笔</strong>按 F1 查手册。聊天和整理行囊的时候，世界仍在运行。要离开电脑，请按 Esc 逐层退到暂停菜单。</aside>
+<footer>FOGTIDE <em class="version">/ v0.6.0</em>　Windows x64 实机<span>01 / 10</span>　<a href="#p2">下一页 · 交谈 →</a></footer>
+</article>
+<article class="sheet" id="p2">
+<header><svg class="mark" aria-hidden="true"><use href="#light"/></svg><div class="brand">雾潮守灯人<small>FOGTIDE / FIELD NOTES</small></div><div class="section">海岸行囊手册　/　交谈<b>02</b></div></header>
+<h1>等阿岑答应，再看他动身</h1>
+<figure><a href="images/talk.jpg" title="查看原始截图"><img src="images/talk.jpg" alt="同屏交谈 · 名字和数量都可以改。点短句只写入草稿，不会立刻发令。"></a><figcaption><b>FIG. 02</b>同屏交谈 · 名字和数量都可以改。点短句只写入草稿，不会立刻发令。</figcaption></figure>
+<div class="callout"><b>Enter</b><span>阿岑，天黑前去北林砍5捆干柴，送回营地木箱。</span></div>
+<div class="rows">
+<section><h2><i>Ⅰ</i>先问一句</h2><p>按 Enter，点「备柴 5 捆」，再按 Enter 发送。看清答复里的数量和目的地，然后按 Esc 回到正常时间。交谈时世界仍按四分之一速走。</p></section>
+<section><h2><i>Ⅱ</i>跟去改单</h2><p>若你先让他砍六捆，可跟到北林再说「阿岑，改成一共4捆。」指的是合计四捆，不是再加四捆。在途和入箱要分开看。</p></section>
+<section><h2><i>Ⅲ</i>错过答复</h2><p>离屏以后工作照常继续，双方的新话都听不见，回来也不会补播。重逢后问「阿岑，汇报进度。」要停掉已接的工作，明确说「阿岑，撤单。」</p></section>
+</div>
+<aside><strong>记一笔</strong>有些事要当面确认。只回复对方刚给出的短码，例如「确认 C7」；条件改变或过了 20 秒就要重新谈。</aside>
+<footer>FOGTIDE <em class="version">/ v0.6.0</em>　Windows x64 实机<span>02 / 10</span>　<a href="#p3">下一页 · 守夜 →</a></footer>
+</article>
+<article class="sheet" id="p3">
+<header><svg class="mark" aria-hidden="true"><use href="#light"/></svg><div class="brand">雾潮守灯人<small>FOGTIDE / FIELD NOTES</small></div><div class="section">海岸行囊手册　/　守夜<b>03</b></div></header>
+<h1>把五捆柴，换成一整夜</h1>
+<figure><a href="images/fuel.jpg" title="查看原始截图"><img src="images/fuel.jpg" alt="风箱灯 · 先选柴的来源，再看投入以后能烧到什么时候。"></a><figcaption><b>FIG. 03</b>风箱灯 · 先选柴的来源，再看投入以后能烧到什么时候。</figcaption></figure>
+<div class="callout"><b>06:20</b><span>首夜 06:30 入夜，08:00 天明。每捆干柴燃烧 20 秒，五捆有 100 秒；四捆即使踩准入夜也短 10 秒。</span></div>
+<div class="rows">
+<section><h2><i>Ⅰ</i>先等交货</h2><p>让同伴把柴送到营地木箱，或者打开行囊装备片石斧，去枯枝堆按 E。等交货时可以认路；别把「在途」当成「已入箱」。</p></section>
+<section><h2><i>Ⅱ</i>再去添柴</h2><p>06:20 到 06:30 之间靠近风箱灯，按 E，选「营箱」并投入五捆。若用自己砍的柴，则从背架添。看灯火余时，不要只看箱里有几捆。</p></section>
+<section><h2><i>Ⅲ</i>别急着出门</h2><p>夜里留在暖区，趁锅热再备餐。封潮季的夜有 150 秒，要备八捆。五捆只是回青季第一夜的解法。</p></section>
+</div>
+<aside><strong>记一笔</strong>点早了就再补；雨淋湿的柴先上晒架。灯灭了不判负，先把人带回亮处，下一夜仍能守。</aside>
+<footer>FOGTIDE <em class="version">/ v0.6.0</em>　Windows x64 实机<span>03 / 10</span>　<a href="#p4">下一页 · 整理 →</a></footer>
+</article>
+<article class="sheet" id="p4">
+<header><svg class="mark" aria-hidden="true"><use href="#light"/></svg><div class="brand">雾潮守灯人<small>FOGTIDE / FIELD NOTES</small></div><div class="section">海岸行囊手册　/　整理<b>04</b></div></header>
+<h1>手上拿什么，身上就带什么</h1>
+<figure><a href="images/pack.jpg" title="查看原始截图"><img src="images/pack.jpg" alt="Tab 行囊 · 选中物品检查重量、耐久和手位。装备后看人物与纸娃娃一起变化。"></a><figcaption><b>FIG. 04</b>Tab 行囊 · 选中物品检查重量、耐久和手位。装备后看人物与纸娃娃一起变化。</figcaption></figure>
+<div class="callout"><b>10 + 7</b><span>老汀和每一位人类伙伴都只有十个背包格、七个装备位。按格子和负重分别检查能不能装下。</span></div>
+<div class="rows">
+<section><h2><i>Ⅰ</i>腾手</h2><p>主手拿片石斧砍柴，换潮叉打怪。引火束可放副手。双手锤要让两只手都空出来，满包时先把一件东西放进营箱，再交换。</p></section>
+<section><h2><i>Ⅱ</i>留根</h2><p>背架最多带六捆柴，干湿合计。最后一捆照样能砍。除非真缺这一份，否则别用 Shift + E 拔掉树根；补栽要用枝条，还得等两晨。</p></section>
+<section><h2><i>Ⅲ</i>交物</h2><p>Tab 选中东西，靠近同伴再交给他。对象也得有空位、有余重。你能看到他手里的工具和穿着，却不能远程整理他的背包。</p></section>
+</div>
+<aside><strong>记一笔</strong>切换托管不会换一个人。按 T 让老汀守营、觅食或探索；按方向键接管，原有的伤、装备和物资照旧。</aside>
+<footer>FOGTIDE <em class="version">/ v0.6.0</em>　Windows x64 实机<span>04 / 10</span>　<a href="#p5">下一页 · 炊事 →</a></footer>
+</article>
+<article class="sheet" id="p5">
+<header><svg class="mark" aria-hidden="true"><use href="#light"/></svg><div class="brand">雾潮守灯人<small>FOGTIDE / FIELD NOTES</small></div><div class="section">海岸行囊手册　/　炊事<b>05</b></div></header>
+<h1>一桶水能做几件事？</h1>
+<figure><a href="images/water.jpg" title="查看原始截图"><img src="images/water.jpg" alt="石臼锅 · 选「交水 · 留下木桶」，水进锅，桶留在手里。锅满时不能再交第二份。"></a><figcaption><b>FIG. 05</b>石臼锅 · 选「交水 · 留下木桶」，水进锅，桶留在手里。锅满时不能再交第二份。</figcaption></figure>
+<div class="callout"><b>1 桶</b><span>先让阿岑提一桶水，再叫他换上斧头。手里端着满桶时，他得先把水送进锅。</span></div>
+<div class="rows">
+<section><h2><i>Ⅰ</i>从风井来</h2><p>按 B，用两块硬木、一份海藻胶做木桶。主手拿桶，在风井边按 E 打水，到石臼锅按 E 交水。不要选「倒弃淡水」。空桶还在原来的人手里。</p></section>
+<section><h2><i>Ⅱ</i>让同伴送</h2><p>也可把空桶交给阿岑，同屏说「阿岑，去风井打1桶淡水，送到石臼锅。」中途撤了单，水并不会消失。若他还提着桶，可说「阿岑，把这桶水送到石臼锅。」</p></section>
+<section><h2><i>Ⅲ</i>趁热下锅</h2><p>锅边主灯要一直有火。淡水、黏土和贝肉各一份，做一碗陶碗羹。没有桶？两份潮菜和一份贝肉就能做两碗潮菜羹。</p></section>
+</div>
+<aside><strong>记一笔</strong>可取用随身、餐盘和近旁营箱的材料。若火先灭了，或你中途停手，这次的食材不会扣掉。</aside>
+<footer>FOGTIDE <em class="version">/ v0.6.0</em>　Windows x64 实机<span>05 / 10</span>　<a href="#p6">下一页 · 应战 →</a></footer>
+</article>
+<article class="sheet" id="p6">
+<header><svg class="mark" aria-hidden="true"><use href="#light"/></svg><div class="brand">雾潮守灯人<small>FOGTIDE / FIELD NOTES</small></div><div class="section">海岸行囊手册　/　应战<b>06</b></div></header>
+<h1>别看钳子，看脚下的扇面</h1>
+<figure><a href="images/claw.jpg" title="查看原始截图"><img src="images/claw.jpg" alt="盐壳蟹 · 起手锁定方向，看见扇面先走到侧后方。"></a><figcaption><b>FIG. 06</b>盐壳蟹 · 起手锁定方向，看见扇面先走到侧后方。</figcaption></figure>
+<div class="callout"><b>0.9 秒</b><span>这是盐壳蟹合钳前的预告。它向前扫过 1.6 米，收招要 1.5 秒。潮叉能刺到 2.3 米。</span></div>
+<div class="rows">
+<section><h2><i>Ⅰ</i>先选武器</h2><p>空手、潮叉、碎岩锤可用鼠标左键攻击。片石斧是采集工具。用潮叉时，一次正中要花八点耐力；四次有效命中足以对付一只满血盐壳蟹。</p></section>
+<section><h2><i>Ⅱ</i>留一步</h2><p>扇形就绕背，直道就横移，圆圈就往外走。按方向加空格闪步，花 18 点耐力，没有无敌时间。沉钟兽冲过来时，可引它撞上石柱。</p></section>
+<section><h2><i>Ⅲ</i>不必都杀</h2><p>见到剪绳獭咬桥，可以朝前按 R 投饵。优先用变质食物，再用响壳饵。已经受损的桥绳要带草绳到西桥桩修。</p></section>
+</div>
+<aside><strong>记一笔</strong>打断了副灯修复？先脱离攻击区，趁对方收招再试。没有完工，潮棱镜仍在你手里。</aside>
+<footer>FOGTIDE <em class="version">/ v0.6.0</em>　Windows x64 实机<span>06 / 10</span>　<a href="#p7">下一页 · 救人 →</a></footer>
+</article>
+<article class="sheet" id="p7">
+<header><svg class="mark" aria-hidden="true"><use href="#light"/></svg><div class="brand">雾潮守灯人<small>FOGTIDE / FIELD NOTES</small></div><div class="section">海岸行囊手册　/　救人<b>07</b></div></header>
+<h1>倒地以后，还有四十五秒</h1>
+<figure><a href="images/aid.jpg" title="查看原始截图"><img src="images/aid.jpg" alt="施救现场 · 站在同伴身边按住 E，看进度走完。中途松开会停下。"></a><figcaption><b>FIG. 07</b>施救现场 · 站在同伴身边按住 E，看进度走完。中途松开会停下。</figcaption></figure>
+<div class="callout"><b>3 秒</b><span>施救要在倒地截止前完成。倒地 41 秒后开始还来得及；等到第 42 秒才开始，完成时已到截止。</span></div>
+<div class="rows">
+<section><h2><i>Ⅰ</i>救身边的人</h2><p>带一卷苔布，走到伤者身边。Q 选到救援，按住 E 三秒。若只剩最后一卷，先看屏幕上的短码，按 Enter 确认后回来按住 E。</p></section>
+<section><h2><i>Ⅱ</i>老汀倒下时</h2><p>趁还有时间，按 Enter 向画面里的同伴求救。他得有药、能赶到，还要来得及完成施救。日出不会让倒地时间重新开始。</p></section>
+<section><h2><i>Ⅲ</i>补好下一卷</h2><p>两份药苔、一把灯草，按 B 手作苔布。救活一人会消耗一卷，生命回到 30。不等于已经安全，先回亮处，再考虑下一趟出门。</p></section>
+</div>
+<aside><strong>记一笔</strong>同伴没能活下来，故事仍会继续。只有老汀真正死亡才结束这条旅程，托管时也一样。</aside>
+<footer>FOGTIDE <em class="version">/ v0.6.0</em>　Windows x64 实机<span>07 / 10</span>　<a href="#p8">下一页 · 结伴 →</a></footer>
+</article>
+<article class="sheet" id="p8">
+<header><svg class="mark" aria-hidden="true"><use href="#light"/></svg><div class="brand">雾潮守灯人<small>FOGTIDE / FIELD NOTES</small></div><div class="section">海岸行囊手册　/　结伴<b>08</b></div></header>
+<h1>草铺要搭两张</h1>
+<figure><a href="images/pact.jpg" title="查看原始截图"><img src="images/pact.jpg" alt="东堤交涉 · 两张空铺、一卷送到风井的苔布，换来一次带家人回营的约定。"></a><figcaption><b>FIG. 08</b>东堤交涉 · 两张空铺、一卷送到风井的苔布，换来一次带家人回营的约定。</figcaption></figure>
+<div class="callout"><b>砚九</b><span>“妹妹在风井等药。能帮我送一卷苔布去吗？”</span></div>
+<div class="rows">
+<section><h2><i>Ⅰ</i>问清牵挂</h2><p>带着补给去东堤，找到砚九，同屏问「砚九，汇报进度。」离仓箱远一点，别把交涉变成抢夺。普通买卖代替不了这趟送药。</p></section>
+<section><h2><i>Ⅱ</i>两手准备</h2><p>身上备两卷苔布，到风井给伤者一卷，留一卷救命。回营地附近找空地做两张草铺：每张需要四把灯草、一条草绳。有人住的铺位不算。</p></section>
+<section><h2><i>Ⅲ</i>把人接回</h2><p>再去找到他，说「砚九，带同伴来营地养伤吧。」按他给出的短码确认。砚九从身边动身，砚宁从风井出发。他们会沿路走回来，不会凭空出现在铺位上。</p></section>
+</div>
+<aside><strong>记一笔</strong>确认前若把铺位拆了，原来的约定就失效了。重新备好铺位再谈。安顿后，每个人都要吃饭、避寒，也可能受伤。</aside>
+<footer>FOGTIDE <em class="version">/ v0.6.0</em>　Windows x64 实机<span>08 / 10</span>　<a href="#p9">下一页 · 远航 →</a></footer>
+</article>
+<article class="sheet" id="p9">
+<header><svg class="mark" aria-hidden="true"><use href="#light"/></svg><div class="brand">雾潮守灯人<small>FOGTIDE / FIELD NOTES</small></div><div class="section">海岸行囊手册　/　远航<b>09</b></div></header>
+<h1>看见信号，明天照常来</h1>
+<figure><a href="images/signal.jpg" title="查看原始截图"><img src="images/signal.jpg" alt="第 29 天 · 从第 28 夜起有机会发出第一次信号。海图上会留下记录。"></a><figcaption><b>FIG. 09</b>第 29 天 · 从第 28 夜起有机会发出第一次信号。海图上会留下记录。</figcaption></figure>
+<div class="callout"><b>3 座</b><span>按 M 切到远航图。旧图标的是大致范围，走近才记下准确位置。每趟别贪多，带药、食物和照明。</span></div>
+<div class="rows">
+<section><h2><i>Ⅰ</i>先有铆钉台</h2><p>找一块空地，用六根枝条、四块石片和两条草绳做铆钉台。每条草绳用两把灯草手作。离开营地前留时间备柴。</p></section>
+<section><h2><i>Ⅱ</i>每洞两片</h2><p>每个盐洞取两片镜片，再带两块废铜、一份树脂，回到铆钉台打磨一枚潮棱镜。带到一座未亮的副灯旁修复。三座全部修好，仍要照看主灯。</p></section>
+<section><h2><i>Ⅲ</i>再守一夜</h2><p>从第 28 夜起，三座副灯都亮着、主灯一整夜不断、老汀清醒迎来黎明，远航信号就会记下。没有赶上，可以在往后的夜里再试。</p></section>
+</div>
+<aside><strong>记一笔</strong>每七天换一季，二十八天转一轮。时间往前走，不重置岛屿、物品或伙伴。信号只记录一次，不是结局。</aside>
+<footer>FOGTIDE <em class="version">/ v0.6.0</em>　Windows x64 实机<span>09 / 10</span>　<a href="#p10">下一页 · 返港 →</a></footer>
+</article>
+<article class="sheet" id="p10">
+<header><svg class="mark" aria-hidden="true"><use href="#light"/></svg><div class="brand">雾潮守灯人<small>FOGTIDE / FIELD NOTES</small></div><div class="section">海岸行囊手册　/　返港<b>10</b></div></header>
+<h1>怎样离开，又怎样回来</h1>
+<figure><a href="images/save.jpg" title="查看原始截图"><img src="images/save.jpg" alt="暂停菜单 · 保存后离开。关闭游戏期间，旅程不会继续走。"></a><figcaption><b>FIG. 10</b>暂停菜单 · 保存后离开。关闭游戏期间，旅程不会继续走。</figcaption></figure>
+<div class="callout"><b>Esc</b><span>逐层退出当前界面，直到看到暂停菜单。这里只说 Windows 独立包；OpenGame 预览关页就会失去进度。</span></div>
+<div class="rows">
+<section><h2><i>Ⅰ</i>放得下心</h2><p>灯火、物品和人物都在同一份旅程里。游戏会自动保存，也可从暂停菜单保存。正常返回标题，等「继续」可用后再退出，不要靠结束进程离开。</p></section>
+<section><h2><i>Ⅱ</i>备一份档</h2><p>退出游戏。资源管理器地址栏输入 %APPDATA%\\FOGTIDE，复制整个 Voyages 文件夹到别处。恢复前先把现有文件夹改名留存，再放回整份备份。</p></section>
+<section><h2><i>Ⅲ</i>看清分支</h2><p>一代损坏时先试上一完整代；两代损坏但晨档完好时，可从晨档另开旅程。死亡后普通继续不会让老汀复活，晨档重试也不会带走未来的物品。</p></section>
+</div>
+<aside><strong>记一笔</strong>若画面吃力，试「声音与画面」里的兼容画面、减弱动效或放大文字。遇到问题请记录版本、种子、世界日和复现步骤。</aside>
+<footer>FOGTIDE <em class="version">/ v0.6.0</em>　Windows x64 实机<span>10 / 10</span>　<a href="#p1">回到初来 ↑</a></footer>
+</article>
+</body>
+</html>
