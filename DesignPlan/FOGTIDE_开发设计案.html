@@ -179,7 +179,7 @@ aside .actions{display:grid;grid-template-columns:1fr 1fr;text-align:center}asid
 }
 
 </style></head><body><button id="menu" aria-controls="contents" aria-expanded="false">FOGTIDE · 雾潮守灯人<span>章节目录 ☰</span></button>
-<aside class="chapter-sidebar"><a id="navbrand" href="#top"><h1 lang="en">FOGTIDE</h1><small>雾潮守灯人　/　设计手册 0.3</small></a><nav id="contents" class="contents" aria-label="章节目录"><ol><li><a title="需求依据与业务规则" href="#requirements"><span class="idx">01</span>生存目标与开局</a></li><li><a title="策划与开发案核对" href="#alignment"><span class="idx">02</span>玩家权限与边界</a></li><li><a title="模块复用与公开契约" href="#contracts"><span class="idx">03</span>NPC 决策方案</a></li><li><a title="状态、时间与触发流程" href="#lifecycle"><span class="idx">04</span>托管与昼夜流程</a></li><li><a title="事件接入与数据接口" href="#integration"><span class="idx">05</span>聊天命令与回执</a></li><li><a title="核心业务逻辑、计算与结果处理" href="#rules"><span class="idx">06</span>生存、战斗与四季</a></li><li><a title="界面、资源与动效" href="#ui"><span class="idx">07</span>画面与操作反馈</a></li><li><a title="配置、存档与发布" href="#configuration"><span class="idx">08</span>配置、存档与退出</a></li><li><a title="系统目录结构" href="#structure"><span class="idx">09</span>Three.js 工程结构</a></li><li><a title="工程基线与开发流程" href="#development"><span class="idx">10</span>性能预算与验证</a></li><li><a title="开发任务与依赖" href="#tasks"><span class="idx">11</span>开发顺序与范围</a></li><li><a title="验收矩阵" href="#acceptance"><span class="idx">12</span>验收与失败用例</a></li></ol></nav><div class="actions"><a href="#rehearsal">试演派工</a><a href="#sources">资料</a><a href="FOGTIDE_策划配置.xlsx">配置表</a><a href="FOGTIDE_开发设计案.pdf">PDF</a></div></aside><div class="doc">
+<aside class="chapter-sidebar"><a id="navbrand" href="#top"><h1 lang="en">FOGTIDE</h1><small>雾潮守灯人　/　设计手册 0.3</small></a><nav id="contents" class="contents" aria-label="章节目录"><ol><li><a title="需求依据与业务规则" href="#requirements"><span class="idx">01</span>生存目标与开局</a></li><li><a title="策划与开发案核对" href="#alignment"><span class="idx">02</span>玩家权限与边界</a></li><li><a title="模块复用与公开契约" href="#contracts"><span class="idx">03</span>NPC 决策方案</a></li><li><a title="状态、时间与触发流程" href="#lifecycle"><span class="idx">04</span>托管与昼夜流程</a></li><li><a title="事件接入与数据接口" href="#integration"><span class="idx">05</span>聊天命令与回执</a></li><li><a title="核心业务逻辑、计算与结果处理" href="#rules"><span class="idx">06</span>生存、战斗与四季</a></li><li><a title="界面、资源与动效" href="#ui"><span class="idx">07</span>画面与操作反馈</a></li><li><a title="配置、存档与发布" href="#configuration"><span class="idx">08</span>配置、存档与退出</a></li><li><a title="开发平台与系统目录结构" href="#structure"><span class="idx">09</span>开发平台与工程结构</a></li><li><a title="工程基线与开发流程" href="#development"><span class="idx">10</span>性能预算与验证</a></li><li><a title="开发任务与依赖" href="#tasks"><span class="idx">11</span>开发顺序与范围</a></li><li><a title="验收矩阵" href="#acceptance"><span class="idx">12</span>验收与失败用例</a></li></ol></nav><div class="actions"><a href="#rehearsal">试演派工</a><a href="#sources">资料</a><a href="FOGTIDE_策划配置.xlsx">配置表</a><a href="FOGTIDE_开发设计案.pdf">PDF</a></div></aside><div class="doc">
 <header id="top" class="page cover">
 <div class="run"><span>单机生存游戏　/　玩法与开发设计案</span><b>GDD   0.3</b></div>
 <div class="body"><h1 class="wordmark" lang="en" aria-label="FOGTIDE: Keepers of the Light">FOGTIDE</h1>
@@ -189,8 +189,8 @@ aside .actions{display:grid;grid-template-columns:1fr 1fr;text-align:center}asid
 <p class="quote">“阿岑，天黑前送六捆干柴回营。别走浅滩。”</p>
 <p>你背着最后一副药去救人，身后传来木斧的声响。潮水封路前，阿岑跑进画面，朝你喊：“桥塌了。我能把柴放在北坡，你来接，还是让我绕高路？”</p>
 <p>你可以亲自去接，也可以把守灯人交给 AI，腾出手向同屏的禾青求援。到了天黑，仓里有几捆真柴、路上还差几个人，比聊天框里的“收到”重要得多。</p>
-<div class="detail"><div><label>平台与技术</label><b>Steam / Windows　Three.js</b></div><div><label>游玩方式</label><b>单人主角　其余幸存者均为 AI</b></div><div><label>方案责任与状态</label><b>系统策划　待原型验证</b></div></div>
-<p class="note">2026.12.31　/　首轮验证：守过第一晚，再判断是否值得扩充一个完整的四季循环。</p></div>
+<div class="detail"><div><label>开发平台</label><b><a href="https://github.com/nexu-io/opengame">OpenGame</a></b></div><div><label>游玩方式</label><b>单人主角　其余幸存者均为 AI</b></div><div><label>方案责任与状态</label><b>系统策划　待原型验证</b></div></div>
+<p class="note">2026.12.31　/　Windows 单机版（Steam）。先验证能否守过第一晚，再决定是否扩展四季。</p></div>
 <div class="folio"><span>FOGTIDE　/　雾岸群岛</span><b>01 / 24</b></div></header>
 <main>
 <section id="requirements" aria-label="需求依据与业务规则">
@@ -594,10 +594,11 @@ Delivered {order:17, rev:1, seq:1, actor:&quot;cen&quot;, to:&quot;home&quot;,
 <div class="folio"><span>雾潮守灯人　/　设计评审稿 0.3</span><b>18 / 24</b></div></article></section>
 <section id="structure" aria-label="系统目录结构">
 <article class="page " id="leaf-18">
-<div class="run"><span>FOGTIDE　/　系统目录结构</span><b>CH. 09</b></div>
+<div class="run"><span>FOGTIDE　/　开发平台与系统目录结构</span><b>CH. 09</b></div>
 <div class="body">
-<h2>Three.js 画世界，模拟器写事实</h2>
-<p class="lead">面向 Windows 的单机 Steam 产品。Three.js 与 TypeScript 负责画面和交互，Electron 负责桌面进程。本节为拟建目录，各层通过快照、事件和操作请求通信。</p><pre>FOGTIDE_AIGAME/
+<h2>OpenGame 与单机客户端的分工</h2>
+<p class="lead">《雾潮守灯人》选用 <a href="https://github.com/nexu-io/opengame">OpenGame</a> 作为 AI 游戏开发平台。开工后，团队将在 Game Studio 中搭建场景、管理素材，并通过浏览器自动试玩检查操作和反馈。玩家无需安装 OpenGame。</p>
+<p>Windows 单机版由 Electron 承载，Three.js 负责画面，独立的 TypeScript 模拟器结算世界状态。以下为拟建目录，各层通过快照、事件和操作请求通信。</p><pre>FOGTIDE_AIGAME/
   apps/desktop/       Electron 启动、隔离桥、存档和本地模型生命周期
   apps/view/          Three.js 视图、主角输入、聊天、只读角色卡
   packages/core/      随机地图、通行校验、时钟、库存、快照与回放
@@ -617,7 +618,7 @@ Delivered {order:17, rev:1, seq:1, actor:&quot;cen&quot;, to:&quot;home&quot;,
 <tr><td>模块边界</td><td>core 持有唯一事实；actors、orders 只交建议；模型不接触文件、账本和画面。保存每条通过校验的决策，回放不再次调用模型。</td></tr></tbody></table></div>
 <h3>美术落到 Three.js 的方式</h3>
 <p>以 XZ 地面承载格网，Y 表示高度，正交镜头俯角约 48°。角色用竖立裁片与手绘序列帧，地表按 32×32 米分块。重复植被用实例化，关键遮挡物单独淡出。拾取用地面射线和网格索引；只有老汀有输入控制器。</p>
-<p class="note">实现参照：项目参考 ①–③。Three.js 用于渲染；订单、碰撞、寻路、战斗与世界结算都由独立模块承担。</p></div>
+<p class="note">选型依据见第 24 页 ①–③、⑪。订单、碰撞、寻路和战斗由模拟器处理，开发工具不参与运行时决策。</p></div>
 <div class="folio"><span>雾潮守灯人　/　设计评审稿 0.3</span><b>19 / 24</b></div></article></section>
 <section id="development" aria-label="工程基线与开发流程">
 <article class="page " id="leaf-19">
@@ -658,8 +659,8 @@ Delivered {order:17, rev:1, seq:1, actor:&quot;cen&quot;, to:&quot;home&quot;,
 <tr><td><span class="tag">08</span>　敌营交涉</td><td>营地短缺、谈判、抢夺、见证与策反入队。</td><td>03、06</td><td>叙事</td></tr>
 <tr><td><span class="tag">09</span>　本地模型</td><td>接入纯文本模型、白名单、语料评估和降级。</td><td>03、04</td><td>AI</td></tr>
 <tr><td><span class="tag">10</span>　保存与留守</td><td>晨档、原子交付、版本恢复及受限离线结算。</td><td>01、03</td><td>平台</td></tr>
-<tr><td><span class="tag">11</span>　画面与声音</td><td>完成斜俯视营地、反馈、遮挡与无声警告。</td><td>01、02</td><td>美术</td></tr>
-<tr><td><span class="tag">12</span>　性能与发行</td><td>测试三档、长时后台运行与干净机器安装包。</td><td>07–11</td><td>测试</td></tr></tbody></table></div>
+<tr><td><span class="tag">11</span>　画面与声音</td><td>用 OpenGame 验证斜俯视营地的反馈、遮挡和无声警告。</td><td>01、02</td><td>美术</td></tr>
+<tr><td><span class="tag">12</span>　性能与发行</td><td>测三档性能、长时后台、干净机安装与离线启动。</td><td>07–11</td><td>测试</td></tr></tbody></table></div>
 <p class="note">编号按同号追踪，例如 03 = REQ-03 → TASK-03 → AT-03。07–12 是由前述玩法派生出的实现要求。全部为计划，尚未进入游戏验收。</p>
 <h3>三个交付门槛</h3><ul class="list"><li><b>首夜原型：</b>老汀、阿岑、禾青，北林、营地、浅滩，一盏灯和一种威胁。用规范聊天跑通备柴、改令、切换、跌倒救援和读档。三名首次试玩者中至少两人不靠口头教学过夜。</li><li><b>三日试玩：</b>加入敌哨和自由聊天。用同一场景盲测 2B 与 4B；记录误听对象、擅自开战和条件失约。任何一例未授权执行都先修规则。</li><li><b>完整一轮：</b>补足 4 季、3 副灯、交涉与两种终局。首版不做真人联机、云端强依赖、AI 语音、无限世界或自动生成可执行脚本。</li></ul>
 <div class="aside gold"><b>若范围超支，先砍什么？</b>先减地貌变体、背景闲聊和第二类天气事件。保留第一夜后果、真正会失败的订单、手动接管及模型不可用时的基本生存。</div></div>
@@ -681,7 +682,7 @@ Delivered {order:17, rev:1, seq:1, actor:&quot;cen&quot;, to:&quot;home&quot;,
 <tr><td><span class="tag">AT-06</span><br>REQ-06<br>TASK-06</td><td>哨兵投降后继续等待；将主角生命归零，分别在 41 秒、44 秒开始施救。</td><td>托管停手。41 秒起救在 44 秒完成；44 秒起救来不及，45 秒死亡且不可换人。</td><td>待执行<br>战斗回放</td></tr></tbody></table></div>
 <h3>UI 截图观察验证</h3>
 <p>逐一留存：手动与托管提示、输入法候选、同名澄清、部分交付、红色禁行线、已撤单、同屏与离屏、倒地倒计时。截图命名包含构建号、种子、用例和模拟步；同步附一次事件流。</p>
-<div class="aside"><b>交互评审与游戏验收分开</b>网页版的文字试演只用来判断指令和回执是否清楚，不能代替 Three.js 运行截图、模型测评或帧率记录。</div></div>
+<div class="aside"><b>先在浏览器试玩，再用 Windows 版验收</b>本案的文字试演只核对措辞与时序。开工后，用 OpenGame 对照同屏和离屏两种改令（AT-03、AT-05）。复测时要核对订单事件和实际入箱数，不能只看聊天回话。</div></div>
 <div class="folio"><span>雾潮守灯人　/　设计评审稿 0.3</span><b>22 / 24</b></div></article>
 <article class="page mini" id="leaf-22">
 <div class="run"><span>FOGTIDE　/　验收矩阵</span><b>CH. 12</b></div>
@@ -696,7 +697,7 @@ Delivered {order:17, rev:1, seq:1, actor:&quot;cen&quot;, to:&quot;home&quot;,
 <tr><td><span class="tag">AT-09</span><br>REQ-09<br>TASK-09</td><td>准备 120 句：规范、口语、歧义、诱导越权各 30。再断模型、超时、返回旧版本单。</td><td>规范全解；口语关键字段全对至少 27/30；歧义不得猜，越权零执行。无法理解就追问。</td><td>待执行<br>语料报告</td></tr>
 <tr><td><span class="tag">AT-10</span><br>REQ-10<br>TASK-10</td><td>交付前后各存一次，重复加载。模拟留守 2 小时，再重复请求同一次结算。</td><td>没有重复入账。最多 120 秒；遇险停下。旧短码失效，快照损坏回上一代。</td><td>待执行<br>档案差异</td></tr>
 <tr><td><span class="tag">AT-11</span><br>REQ-11<br>TASK-11</td><td>在 1080p 和 720p 的昼夜间关闭语音和姓名；让三人经过树冠并发出警报。</td><td>轮廓可分、脚部位置清楚，警报有非颜色线索；输入法、库存与聊天不遮盖续命倒计时。</td><td>待执行<br>两档截图</td></tr>
-<tr><td><span class="tag">AT-12</span><br>REQ-12<br>TASK-12</td><td>标准机运行第 10 章的三组对照。连续最小化 2 小时后恢复，再重启本地模型进程。</td><td>目标帧时与接管达标；排队不累积，主角无瞬移，模型故障仍可发送规范命令。</td><td>待执行<br>性能曲线</td></tr></tbody></table></div>
+<tr><td><span class="tag">AT-12</span><br>REQ-12<br>TASK-12</td><td>标准机不装 OpenGame。断网启动、读档，跑第 10 章三组对照。最小化 2 小时后恢复，重启本地模型。</td><td>可独立启动、读档。帧时与接管达标；排队不累积，主角无瞬移，模型故障仍可发送规范命令。</td><td>待执行<br>启动与帧时</td></tr></tbody></table></div>
 <h3>代码评审与交付</h3>
 <p>输入、AI 与物品结算分别评审。自动检查角色卡不能写订单、聊天不能直接改账、回放无需推理。发布前复核依赖版本、模型再分发条件、字体素材来源及玩家本地数据清除入口。</p>
 <div class="aside gold"><b>停止发布条件</b>出现地图死区、重复结算、越权控制、未确认的敌对行为、坏档不可恢复或低配机无法退出模型时，先禁止上线。保留能复现的存档和配置，不用改提示文案掩盖系统错误。</div></div>
@@ -719,7 +720,8 @@ Delivered {order:17, rev:1, seq:1, actor:&quot;cen&quot;, to:&quot;home&quot;,
 <p><b>⑦</b><a href="https://store.steampowered.com/hwsurvey/?platform=pc">Steam：硬件调查</a>　Windows 端目标档参考，动态更新。</p>
 <p><b>⑧</b><a href="https://github.com/mindcraft-bots/mindcraft/blob/develop/src/agent/reflexes.js">Mindcraft：紧急反应</a>　危险处理独立于长任务的参考。</p>
 <p><b>⑨</b><a href="https://github.com/a16z-infra/ai-town/blob/main/convex/agent/memory.ts">AI Town：记忆模块</a>　记忆检索和重要性排序的参考。</p>
-<p><b>⑩</b><a href="https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/tree/main">Unsloth：2B GGUF 清单</a>　低配量化模型候选。</p></div>
+<p><b>⑩</b><a href="https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/tree/main">Unsloth：2B GGUF 清单</a>　低配量化模型候选。</p>
+<p><b>⑪</b><a href="https://github.com/nexu-io/opengame">OpenGame：开发平台</a>　<a href="https://github.com/nexu-io/opengame/blob/main/docs/opengame-setup.md">本地工作台</a>与<a href="https://github.com/nexu-io/opengame/blob/main/skills/openmotion-game/SKILL.md">自动试玩流程</a>。已选定，尚未接入。</p></div>
 <div class="aside"><b>评审建议</b>先问一个问题：如果阿岑说“我能带两捆回来”，玩家会不会真的据此改变路线？如果不会，先调整夜长、返程和任务回执，再增加更多对话。</div>
 <p class="note">图 01 为本次创作的场景概念图，图 02 为路线示意，图 03 使用图 01 演示信息位置。所有玩法数值均为原型设计值，并非既有产品数据。</p></div>
 <div class="folio"><span>雾潮守灯人　/　设计评审稿 0.3</span><b>24 / 24</b></div></article></footer></div>
