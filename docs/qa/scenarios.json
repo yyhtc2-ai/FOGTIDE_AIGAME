@@ -2845,5 +2845,22 @@
     "lit": true,
     "torchKey": 4,
     "hp": 100
+  },
+  "uiFiles": {
+    "heard.jpg": "d1ecddba256cb1f1df5e5dc3e669370d5bab9509b51858af97ecfe2c808d2500",
+    "missed.jpg": "3d317345d838be97008a5592e4c944471d5483a9f1aa860c0b170f799542042e",
+    "delivered.jpg": "c55304900ce287a16ce98655da9a136b08239f500b55e93aef3a3d7a0fcd0b19",
+    "order.json": "b306790e1d3972e393a61099a2ae81210de496b050fb3a2e3f3b10f75c759ab5",
+    "locked.jpg": "71909c04ddd47eb924826efacb43c9ffd03ec13679dbe60c9197bdc0155438e1",
+    "night.jpg": "e3957c4761715215459de99ff2c7d3cc092cb6f93656f3922c19d846dfaf926e",
+    "return.jpg": "b60010612e50f3034cefbbce3e922d5fbf1e15998e51ebce66d0d7c92a8a881d",
+    "torch.jpg": "86e0f643d4dc38923109279dac789e440afcdc9b19b663e76d4984ffadb529af",
+    "warning.jpg": "290e0603490158e9e3afda4f4b8eb825967bfe84e77f97f059eda95a8133c988",
+    "day-29-resumed.jpg": "842bada350983fb4f24e491e174a452dc3269c4dffa1f7e76876c033070b26a2",
+    "five-lit.jpg": "71c74c5347d0e47776bef5b6a1627056e98cd26372027097b614fae6aa18b6d8",
+    "day-8.jpg": "dca99bc4e267ab4565021476a4cee6cbe6589718927eda890639603d076e92c2",
+    "day-15.jpg": "335b20c4afda0401b6aed0b27e61e15c82c2564c736cd161f0d0595cca88eb6a",
+    "day-22.jpg": "26a6e5fa27d505f39d138878ce064181b7c6a677c6c2c57ce4bca6fdee6c425d",
+    "day-29.jpg": "ab70e658cdd33f18b22555ca6b9a5cabbfab4117449edd73c4da0430b22ca7f6"
   }
 }
