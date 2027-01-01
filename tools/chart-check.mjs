@@ -15,6 +15,7 @@ try{
     await page.setContent('<!doctype html><html lang="zh-Hans"><meta charset="utf-8"><style>'+css+'</style><body><main id="window"><section id="board"></section></main></body></html>')
     await page.addScriptTag({content:script})
     const probe=await page.evaluate(()=>window.probe())
+    probe.edgeLabels=await page.evaluate(args=>window.edgeLabels(...args),[size,large])
     for(const key of ['start','near','warning','flood','over','voyage','relit','lost','corner']){
       const result=await page.evaluate(args=>window.run(...args),[size,key,large])
       report.push({...result,probe,dpr,width,height})

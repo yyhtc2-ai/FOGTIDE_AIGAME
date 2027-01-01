@@ -48,6 +48,7 @@ for(const {ms,...row} of await json(map,'charts.json')){
   summary.charts.push({...row,sha256:await imageHash(map,[size,dpr,key].join('-'))})
 }
 assert.equal(summary.charts.length,36)
+assert.equal(summary.charts.filter(c=>c.key==='start').reduce((n,c)=>n+c.probe.edgeLabels,0),96)
 const rig=path.join(root,'rig')
 run('rig-check',rig)
 summary.rig=await json(rig,'rig.json')

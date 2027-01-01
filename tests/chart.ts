@@ -79,4 +79,38 @@ const run=(size:Size,key:string,large:boolean)=>{
   assert(panel.scrollWidth<=panel.clientWidth+1,'map layout overflows')
   return {key,size,large,ms,canvas:[canvas.width,canvas.height],labels:a.length,hit:chart.hit.length,density:chart.terrain?.density}
 }
-Object.assign(window,{run,probe})
+
+// A visible selection close to the north rim used to lose its text when both
+// vertical positions overlapped the road. Exercise all four edges and corners
+// with a real coastline, in both wet and dry states, including off-page pins.
+function edgeLabels(size:Size,large:boolean){
+  const s=newWorld({size,seed:'FOG-01',tutorial:true},'edges')
+  const f=structuredClone(project(s)),region=s.w.region
+  const ui=new UI(),pin=s.mark('north')
+  const coast={island:{region,land:s.land}} as Coast
+  coast.pin={...pin}
+  f.known=region.marks.map(m=>m.id)
+  document.body.classList.toggle('large',large)
+  el('board').innerHTML=mapPanel(ui,coast,f)
+  const canvas=el<HTMLCanvasElement>('chart')
+  const w=canvas.clientWidth,h=canvas.clientHeight,scale=Math.min(w/37,h/25)
+  const targets=[[w/2,19],[w/2,h-19],[19,h/2],[w-19,h/2],
+    [19,19],[w-19,19],[19,h-19],[w-19,h-19],[w/2,-12],[w+12,h/2],[-12,h/2],[w/2,h+12]]
+  let tested=0
+  for(const t of [calendar(0).warning,calendar(0).flood]){
+    f.t=t
+    for(const [x,y] of targets){
+      Object.assign(f.me,at(pin.x-(x-w/2)/scale,pin.z-(y-h/2)/scale+2))
+      chart.draw(ui,coast,f)
+      const b=chart.labels.find(q=>q.selected)
+      if(!b||b.id!==pin.id||b.title!==pin.name)throw Error('missing edge name '+[size,x,y,t])
+      assert(b.x-b.w/2>=8&&b.x+b.w/2<=w-8&&b.y-b.h/2>=8&&b.y+b.h/2<=h-8,'edge label outside paper')
+      assert(!chart.labels.some(v=>v!==b&&Math.abs(b.x-v.x)<(b.w+v.w)/2&&Math.abs(b.y-v.y)<(b.h+v.h)/2),'edge label collision')
+      if(b.free)assert(!chart.hit.some(q=>q.id===pin.id),'off-page location clickable')
+      else assert(chart.pick(b.x,b.y)?.id===pin.id,'edge label hit')
+      tested++
+    }
+  }
+  return tested
+}
+Object.assign(window,{run,probe,edgeLabels})

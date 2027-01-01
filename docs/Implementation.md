@@ -9,9 +9,9 @@
 | 地表与潮相 | apps/view/island.ts、stage.ts | 8 米块按每米 36 像素合成。海水只用 ocean 色洗。低滩、积水、淹没共用世界采样坐标，邻块也随潮相失效。禁止水面游丝、涨潮泡沫、封路叉、独立踏石与同类常驻图案。非整数缩放时普通绘制对齐物理像素边界。 |
 | 前后层与遮挡 | apps/view/scene.ts、island.ts、weather.ts | 地形、栈桥、投影、脚点排序、前绳和人物提示分层。16 种桥板接边。相机跨块保留可见树冠。洞壁和遮罩隔离跨层对象，地标不因采集而漂移。 |
 | 图集与动作 | apps/view/papers.ts、wildlife.ts、rig.ts、inventory.ts | 界面和场景共用物品身份，采集树脂有独立裂桩，空穴补栽后长出幼苗。四向装备逐帧定位手中火和腰灯。敌人姿态依锁定方向、蓄力时间和弱动效选项产生，攻击几何只读。 |
-| 手图 | apps/view/atlas.ts、chart.ts、game.ts、layout.ts、style.css | 2 至 3 倍画布，地貌分类与线字分绘。已探范围裁剪，未知格不参与混色。已选地名、主营和远航地标优先。点击只取可见标签或附近可点地标。关潮后移除天然低路，人工桥单独绘制。 |
+| 手图 | apps/view/atlas.ts、chart.ts、game.ts、layout.ts、style.css | 2 至 3 倍画布，地貌分类与线字分绘。已探范围裁剪，未知格不参与混色。已选地名、主营和远航地标优先。图框四边均预留字号空间，选中地名需要时移至附近空位，细线连接到落点。点击只取可见标签或附近可点地标。关潮后移除天然低路，人工桥单独绘制。 |
 | 反馈与文本 | apps/view/messages.ts、packages/core/life.ts、packages/orders/ledger.ts、apps/desktop/language.ts | 涨潮变暗积水，封路倒计时与绕行提示归界面。首夜手册、同伴提示和问路口径一致。 |
-| 发布防回退 | tests/scene.ts、map-art.ts、chart.ts，tools/visual-check.mjs、chart-check.mjs、rig-check.mjs | npm.cmd run test:map-art 同查普通画布、WebGL、图集透明边、空海滩绘制层、跨层切换、桥梁、朝向和地图遮挡。另跑非整数 DPI。实机记录和发布包需校验为同一版本。 |
+| 发布防回退 | tests/scene.ts、map-art.ts、chart.ts，tools/visual-check.mjs、chart-check.mjs、chart-window.mjs、rig-check.mjs | npm.cmd run test:map-art 同查普通画布、WebGL、图集透明边、空海滩绘制层、跨层切换、桥梁、朝向和地图遮挡。另跑非整数 DPI、96 次靠边排字和真实窗口的地名点击。实机记录和发布包需校验为同一版本。 |
 
 # 0.7 · 首夜与同伴　技术增补
 

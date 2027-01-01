@@ -134,7 +134,8 @@ export class Chart{
       .sort((a,b)=>priority(a)-priority(b)||dist(f.me,a)-dist(f.me,b))
     const points=known.map(m=>{
       const x=X(m.x),y=Z(m.z),selected=chosen(m)
-      const off=x<10||x>w-10||y<10||y>h-10
+      const inset=selected?16:10
+      const off=x<inset||x>w-inset||y<(voyage?25:inset)||y>h-inset
       const rough=voyage&&!f.known.includes(m.id)
       const d=Math.atan2(m.z-aimZ,m.x-aimX)
       return {m,x,y,off,d,rough,selected}
@@ -161,22 +162,44 @@ export class Chart{
       const title=(lost?'最后记忆 · ':rough?'约 ':'')+m.name
       const tw=g.measureText(title).width+(free?19:0)+10,th=unit*1.27+3
       if(tw>w-18)continue
-      const tx=free?clamp(w/2+Math.cos(d)*w*.32,tw/2+12,w-tw/2-12):x
-      const ty=free?clamp(h/2+Math.sin(d)*h*.31,th/2+12,h-th/2-12):y
+      // Put off-page directions on the paper edge without cropping their text.
+      const reach=free?Math.min((w-tw-24)/2/Math.max(.001,Math.abs(Math.cos(d))),
+        (h-th-24)/2/Math.max(.001,Math.abs(Math.sin(d)))):0
+      const tx=free?w/2+Math.cos(d)*reach:x
+      const ty=free?h/2+Math.sin(d)*reach:y
       const gap=(selected?16:voyage?20:over?7:10)+th*.55
-      let found=false
+      // A visible pin can be closer to the rim than half a line of text.
+      // Clamp both axes before checking overlap with the route and other labels.
+      const candidate=(x:number,y:number):Box=>({
+        x:clamp(x,tw/2+9,w-tw/2-9),y:clamp(y,th/2+9,h-th/2-9),w:tw,h:th
+      })
+      const fits=(rect:Box)=>!drawn.some(b=>overlaps(b,rect))&&!reserve.some(b=>overlaps(b,rect))
+      let found:Box|undefined
       for(let ring=0;ring<=(free||selected||m.id==='home'?6:voyage?3:over?1:2)&&!found;ring++){
         const offset=ring*(th+4)
-        const positions=free?[[0,-offset],[0,offset]]:[
+        const positions=free?[[0,-offset],[0,offset],[offset,0],[-offset,0]]:[
           [0,-gap-offset],[0,gap+offset],[tw/2+12+offset,0],[-tw/2-12-offset,0],
           [tw*.48,-gap-offset],[-tw*.48,-gap-offset],[tw*.48,gap+offset],[-tw*.48,gap+offset]
         ]
         for(const [dx,dy] of positions){
-          const rect={x:clamp(tx+dx,tw/2+9,w-tw/2-9),y:ty+dy,w:tw,h:th}
-          if(rect.y<th/2+9||rect.y>h-th/2-9||drawn.some(b=>overlaps(b,rect))||reserve.some(b=>overlaps(b,rect)))continue
-          this.labels.push({...rect,id:m.id,title,tx,ty,selected,free})
-          drawn.push(rect);found=true;break
+          const rect=candidate(tx+dx,ty+dy)
+          if(fits(rect)){found=rect;break}
         }
+      }
+      if(!found&&(selected||lost||m.id==='home')){
+        // Dense overview clusters sometimes block every preferred direction.
+        // Search for the nearest gap before giving up a selected name.
+        let best=Infinity
+        const step=Math.max(8,th/2)
+        for(let py=0;py<h+step;py+=step)for(let px=0;px<w+step;px+=step){
+          const box=candidate(px,py)
+          const distance=(box.x-tx)**2+(box.y-ty)**2
+          if(distance<best&&fits(box)){best=distance;found=box}
+        }
+      }
+      if(found){
+        this.labels.push({...found,id:m.id,title,tx,ty,selected,free})
+        drawn.push(found)
       }
     }
     // Fine leaders sit below pins, readable text and the player.

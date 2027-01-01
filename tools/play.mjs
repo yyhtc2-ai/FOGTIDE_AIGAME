@@ -5,7 +5,8 @@ import {chromium,_electron as electron} from 'playwright'
 import assert from 'node:assert/strict'
 export const opt=(key,def='')=>process.argv.find(t=>t.startsWith('--'+key+'='))?.split('=').slice(1).join('=')||def
 export const flag=k=>process.argv.includes('--'+k)
-export async function openGame(profile,appDir){
+export async function openGame(profile,appDir,displayScale){
+ if(displayScale!==undefined)assert([1,1.25,1.5,2].includes(displayScale))
  const exe=opt('exe'),web=flag('web'),errors=[],log=[],external=[],name=opt('run','qa'),out=path.resolve('build','proof',name)
  if(!/^[\w-]+$/.test(name))throw Error('invalid output name')
  await mkdir(out,{recursive:true})
@@ -13,12 +14,13 @@ export async function openGame(profile,appDir){
  if(web){
    server=await preview()
    launched=await chromium.launch({headless:true,channel:'msedge',args:['--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']})
-   page=await launched.newPage({viewport:{width:1600,height:900}})
+   page=await launched.newPage({viewport:{width:1600,height:900},deviceScaleFactor:displayScale})
  }else{
    profile??=await mkdtemp(path.join(out,'profile-'))
    console.log('User data',profile)
    const args=['--user-data-dir='+profile,'--no-first-run','--no-default-browser-check']
-   if(flag('scale'))args.push('--force-device-scale-factor=1')
+   if(displayScale!==undefined)args.push('--force-device-scale-factor='+displayScale)
+   else if(flag('scale'))args.push('--force-device-scale-factor=1')
    const language=opt('language')
    if(language){
      assert(['2B','4B'].includes(language))
