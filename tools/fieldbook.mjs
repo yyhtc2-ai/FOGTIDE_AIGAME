@@ -24,7 +24,9 @@ const signature=createHash('sha256').update(sources.join('\0')).digest('hex')
 const season=JSON.parse(sources[3])
 const measures=JSON.parse(sources[4])
 assert.deepEqual(season.inputs,measures.inputs)
-assert.equal(version,measures.version)
+const historical=version==='0.7.0'&&measures.version==='0.6.0'
+if(!historical)assert.equal(version,measures.version)
+const label=historical?'0.6.0 历史记录 · ':''
 assert.equal(season.outcome,'target dawn')
 assert.equal(season.nights,28)
 assert.equal(season.days.length,29)
@@ -41,7 +43,7 @@ const sampleTable=season.days.map((d,i)=>{
 const bars=season.days.map((d,i)=>
   `<rect x="${20*i+3}" y="${(100-d.food).toFixed(1)}" width="14" height="${d.food}" class="bar"/>`).join('')
 const journal=`<figure id="diary">
-<figcaption><span>实机观测　/　中型 · FOG-01</span><strong>守营的这二十八夜</strong></figcaption>
+<figcaption><span>${label}实机观测　/　中型 · FOG-01</span><strong>守营的这二十八夜</strong></figcaption>
 <p>这次只在出发时按了一次 T。选一天，查看当日首次读到的存档。开局是 05:00，之后的读数可能晚于日出几秒。柱高表示老汀当时的饱食值，满值为 100，并非全天均值。</p>
 <div class="explorer" hidden>
 <div class="stamp"><b id="day"></b><span id="moment"></span></div>
@@ -61,7 +63,7 @@ const maps={small:'小',medium:'中',large:'大'}
 const locations={camp:'营地',ford:'浅滩',forest:'北林'}
 const results=measures.regional.results
 assert.equal(results.length,18)
-const terrain=`<details class="regions"><summary>逐场查看 18 组实图测量</summary>
+const terrain=`<details class="regions"><summary>${label}逐场查看 18 组实图测量</summary>
 <p>帧间隔、接管与逻辑步都用毫秒。每场接管只记录 ${results[0].takeover.n} 次，不能把单个地点的最大值当作普遍上界。</p>
 <div class="wide" tabindex="0" role="region" aria-label="十八个实图场景测量">
 <table><thead><tr><th>场景</th><th>站位</th><th>帧数</th><th>fps</th><th>帧 P95</th><th>最慢帧</th><th>最慢接管</th><th>逻辑 P95</th></tr></thead>
@@ -71,7 +73,7 @@ const terrain=`<details class="regions"><summary>逐场查看 18 组实图测量
 }).join('\n')}</tbody></table>
 </div></details>`
 const anchors={'QA.md':'#qa','Implementation.md':'#impl','../OpenGame/README.md':'#studio',
-  '../DesignPlan/FOGTIDE_技术详细设计.md':'../DesignPlan/FOGTIDE_技术详细设计.html'}
+  '../DesignPlan/FOGTIDE_技术详细设计.md':'../DesignPlan/FOGTIDE_技术详细设计.md'}
 function rebase(tag,raw,from){
   // Markdown links are relative to the source file, not the new book.
   const u=decodeURI(raw)
@@ -91,6 +93,7 @@ for(const [i,[slug,name]] of groups.entries()){
   const sections=[]
   html=html.slice(title[0].length)
     .replace(/(href="|src=")([^"]+)"/g,(_,tag,url)=>rebase(tag,url,inputs[i]))
+    .replace(/<h1>(.+?)<\/h1>/g,'<h3>$1</h3>')
     .replace(/<img ([^>]+)>/g,'<img loading="lazy" $1>')
     .replace(/<table>([\s\S]*?)<\/table>/g,(_,table)=>{
       const photos=table.includes('<img ')
@@ -133,10 +136,10 @@ const result=`<!doctype html>
 </head>
 <body id="top">
 <header><div class="bound">
-<nav><a href="../打开这里.html">← 试玩与设计目录</a><a href="../DesignPlan/FOGTIDE_技术详细设计.html">技术详设</a><a href="guide.html">守灯手册</a></nav>
+<nav><a href="../打开这里.html">← 试玩与设计目录</a><a href="../DesignPlan/FOGTIDE_首夜视听与技术设计.html">首夜设计</a><a href="guide.html">守灯手册</a></nav>
 <div class="lead"><div><div class="eyebrow">FOGTIDE　 /　WINDOWS x64　 ·　 ${version}</div>
 <h1>实现与验收手记</h1>
-<p>跟着一笔改令回到营地，检查木箱里的实物。再翻开连续二十八夜的存档，看看谁还在守灯。</p>
+<p>首夜与同伴的新版结果见实测记录。逐日读数与十八组场景图表来自 ${measures.version}。</p>
 <div class="shortcuts"><a href="#impl">实现索引</a><a href="#qa">实测记录</a><a href="#diary">逐日读数</a><a href="#studio">本机工作室</a></div></div>
 <a href="images/shore.jpg"><img src="images/shore.jpg" alt="盐脊营地 · Windows 实机原图"></a></div>
 </div></header>

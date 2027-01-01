@@ -1,7 +1,7 @@
 import {C,P,DAY,HZ,at,calendar,unit,pos,clamp,dist,dist2,isKey,keys,gearVerbs,slots,policies,box,origin,well,lamp,
  type Position,type Draft,type Human,type Input,type World,type Request,type Pack,type Cell,type Slot,type Verb,type Item} from '../contracts'
 import {Session,standing,still,stopJob,follow} from './world'
-import {advanceLights,beginHazards,advanceNeeds,updateAid,vitalDamage,dayStart,die} from './life'
+import {darkness,advanceLights,beginHazards,advanceNeeds,updateAid,vitalDamage,dayStart,die} from './life'
 import {beginDash,tickDash,strike,beastHit,beastThink,faunaStep,humanHit} from './combat'
 import {beginCraft,finishWork,playerUse} from './work'
 import {amount,consume} from './items'
@@ -15,7 +15,7 @@ export function legal(i:unknown):i is Input{
   if(Object.keys(i).length>15||'actor'in i||'targetId'in i||'owner'in i)return false
   switch(a.k){
     case 'move':return validReal(a.x)&&validReal(a.z)&&typeof a.sprint==='boolean'
-    case 'walkTo':return validReal(a.x)&&validReal(a.z)
+    case 'walkTo':return validReal(a.x)&&validReal(a.z)&&(a.resource===undefined||typeof a.resource==='string'&&a.resource.length<=64)
     case 'attack':return validReal(a.x)&&validReal(a.z)&&(a.confirm===undefined||typeof a.confirm==='string'&&a.confirm.length<=32)
     case 'control':return (!a.policy||isKey(policies,a.policy))&&(a.enabled===undefined||typeof a.enabled==='boolean')
     case 'chat':return typeof a.text==='string'&&a.text.length<=120&&!!a.text.trim()&&!/[\x00-\x1f]/.test(a.text)
@@ -59,12 +59,21 @@ function takeBack(s:Session){
   if(h.action)stopJob(s,h)
   s.note('老汀已交回手动。');s.event('manual',h.id,'')
 }
-function manual(s:Session,m:Input){
+export function manual(s:Session,m:Input){
   const h=s.player
   if(!standing(h))return
+  if(['cancel','stop','control'].includes(m.k))s.pending=undefined
+  if(['cancel','stop','control','dash','attack','use','walkTo','craft'].includes(m.k)||m.k==='move'&&(m.x||m.z))s.harvest=s.approach=undefined
+  if(m.k==='attack'||m.k==='dash'){
+    const ready=Math.max(h.recovery,m.k==='dash'?h.dashUntil:0)
+    if(ready>s.t&&ready-s.t<=P.inputWindow){
+      if(m.k==='dash'||s.pending?.input.k!=='dash')s.pending={input:m,until:s.t+P.inputWindow}
+      return
+    }
+  }
   switch(m.k){
     case 'stop':s.steer=at(0,0);s.sprint=false;s.walk=[];break
-    case 'hold':s.holding=m.value;break
+    case 'hold':s.holding=m.value;if(!m.value)s.harvest=undefined;break
     case 'move':
       if(m.x||m.z){
         takeBack(s);s.walk=[]
@@ -78,6 +87,12 @@ function manual(s:Session,m:Input){
       break
     case 'walkTo':{
       if(!s.canSee(m))return
+      s.walk=[]
+      if(m.resource){
+        const n=s.nodes.get(m.resource)
+        if(!n||!n.count||!s.revealed(n)||dist(n,m)>.01)return
+        s.approach=n.key
+      }
       const q=s.land.nearest(m,s.clock.closed,3)
       const path=q&&s.land.path(h,q,s.clock.closed)
       if(!path){s.note('那里走不通。','alert');return}
@@ -96,7 +111,7 @@ function manual(s:Session,m:Input){
       break
     case 'dash':
       takeBack(s);s.walk=[]
-      if(!beginDash(s,h,s.steer))s.note('还不能闪步。')
+      if(!beginDash(s,h,s.steer))s.note(h.rootedUntil>s.t?'缠足，无法闪步。':h.stamina<P.dash?'耐力不足 18。':'还不能闪步。','alert')
       break
     case 'attack':{
       takeBack(s);s.walk=[]
@@ -121,6 +136,7 @@ function manual(s:Session,m:Input){
         s.event('guest',h.id,'sent medicine',true);break
       }
       const reason=playerUse(s,m)
+      if(!reason&&m.verb==='pluck'&&m.n!==2&&s.holding)s.harvest={key:m.key,at:s.t+6}
       if(reason)s.note(reason,'alert')
       break
     }
@@ -154,6 +170,7 @@ export function tick(s:Session){
   const w=s.w
   if(s.paused||w.diedAt!==null)return
   s.clock=calendar(w.t)
+  const feet=w.humans.map(pos)
   const requests=s.input
   s.input=[]
   const next:(Draft|Input)[]=[]
@@ -169,7 +186,7 @@ export function tick(s:Session){
       // queue position too: E-down + E-up within one 50 ms step is NOT a hold.
       if(!m.value)s.holding=false
       next.push(m)
-    }else if(['stop','move','control','cancel','walkTo'].includes(m.k))manual(s,m)
+    }else if(s.w.auto&&['stop','move','control','cancel','walkTo'].includes(m.k))manual(s,m)
     else{
       if(m.k==='use'||m.k==='dash'||m.k==='attack')manualAction=true
       next.push(m)
@@ -190,15 +207,40 @@ export function tick(s:Session){
   maintain(s)
   // New instructions share a single ordered inbox. A confirmation submitted
   // before E in the same step must be consumed before evaluating that E press.
+  if(s.pending){
+    const {input,until}=s.pending,h=s.player
+    const ready=Math.max(h.recovery,input.k==='dash'?h.dashUntil:0)
+    if(until<s.t||s.w.auto||!standing(h)||next.some(m=>'k'in m&&['cancel','control','stop','attack','dash'].includes(m.k)))s.pending=undefined
+    else if(ready<=s.t){
+      s.pending=undefined
+      if(input.k!=='attack'||!input.confirm||s.w.humans.some(q=>q.id===input.confirm&&standing(q)&&s.revealed(q)))next.push(input)
+    }
+  }
   for(const m of next){
     if('k' in m)manual(s,m)
     else say(s,m)
   }
   manualMovement(s)
+  const key=s.approach||s.harvest?.key
+  if(key){
+    const h=s.player,n=s.nodes.get(key)
+    if(!standing(h)||!n?.count||!s.revealed(n)||s.w.auto||h.hit===s.t||s.w.beasts.some(b=>b.wind&&dist2(b,h)<36)){
+      s.harvest=s.approach=undefined;s.walk=[]
+    }else if(!h.action&&s.near(h,n)&&(s.approach||s.holding&&s.harvest&&s.harvest.at<=s.t)){
+      s.walk=[];s.approach=undefined
+      const why=playerUse(s,{k:'use',verb:'pluck',key})
+      if(why){s.note(why,'alert');s.harvest=undefined}
+    }else if(!s.walk.length&&s.approach)s.approach=undefined
+  }
   for(const h of w.humans)if(!h.order&&s.controllable(h))actorStep(s,h)
   for(const b of w.beasts)beastThink(s,b)
   faunaStep(s)
-  for(const h of w.humans)advanceNeeds(s,h)
+  w.humans.forEach((h,i)=>{
+    const d=feet[i]?dist(h,feet[i]):0
+    if(d>0&&d<.6)h.stride=(h.stride||0)+d/(h.running?1.8:1.2)
+    advanceNeeds(s,h)
+  })
+  for(const h of w.humans)darkness(s,h)
   advanceLights(s)
   w.t++
   s.clock=calendar(w.t)

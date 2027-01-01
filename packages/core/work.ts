@@ -335,7 +335,7 @@ export function listTargets(s:Session,h=s.player,onlyNear=true):Target[]{
   const all:Target[]=[]
   const make=(p:Position,key:string,type:Target['type'],label:string,title:string,sub:string,verb:Target['verb'],rank:number,allowed=true)=>{
     const q=dist2(h,p)
-    if(onlyNear&&q>P.aidRange**2+1e-8||!s.revealed(p)||onlyNear&&!s.sight(h,p))return
+    if(onlyNear&&q>P.aidRange**2+1e-8||key!=='lamp'&&!s.revealed(p)||onlyNear&&!s.sight(h,p))return
     all.push({...pos(p),key,type,label,title,sub,verb,score:rank+q,allowed})
   }
   make(lamp,'lamp','light','查看风箱灯','风箱灯',s.w.fuel?'余火 '+Math.ceil(s.w.fuel/HZ)+' 秒':'未点燃 · 每捆 20 秒','use',2)
@@ -388,7 +388,7 @@ export function playerUse(s:Session,x:Use):string{
   }
   if(x.verb==='pluck'){
     const d=s.nodes.get(k)
-    return d?startHarvest(s,h,d,undefined,x.n===2):'采集点已消失。'
+    return d&&s.revealed(d)?startHarvest(s,h,d,undefined,x.n===2):'采集点已消失。'
   }
   if(x.verb==='sow'){
     const d=s.nodes.get(k)
@@ -396,6 +396,7 @@ export function playerUse(s:Session,x:Use):string{
     if(!consume(p.bag,'twig',1))return '要先带一根枝条。'
     d.planted=true;d.next=s.clock.day+2;p.rev++;s.note('已经补栽，两晨后恢复。')
   }
+  if(x.verb==='take'&&!s.w.ground.some(d=>d.key===k&&s.revealed(d)))return '看不见那件物品。'
   if(x.verb==='take')return pickup(s,h,k)
   if(x.verb==='equip'||x.verb==='unequip'){
     const err=x.verb==='equip'?equip(h,i):x.slot?unequip(h,x.slot):'没有选择栏位。'

@@ -60,7 +60,7 @@ export class Soundscape{
       if(Math.abs(this.output.gain.value-v)>.001)this.output.gain.setTargetAtTime(v,this.ctx.currentTime,.028)
     }
   }
-  private grain(freq:number,strength:number,length:number,q=1,delay=0,slow=false,end?:number){
+  private grain(freq:number,strength:number,length:number,q=1,delay=0,slow=false,end?:number,pan=0){
     if(!this.ctx||!this.wind||!this.output||this.level.mute||!this.active||!this.level.fx)return
     const c=this.ctx,t=c.currentTime+delay,env=c.createGain(),b=c.createBiquadFilter(),s=c.createBufferSource()
     s.buffer=this.wind
@@ -69,7 +69,8 @@ export class Soundscape{
     env.gain.setValueAtTime(.00003,t)
     env.gain.exponentialRampToValueAtTime(strength,t+Math.min(length*.46,slow?.18:.009))
     env.gain.exponentialRampToValueAtTime(.00002,t+length)
-    s.connect(b);b.connect(env);env.connect(this.output)
+    s.connect(b);b.connect(env)
+    if(pan&&c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=pan;env.connect(p);p.connect(this.output)}else env.connect(this.output)
     s.start(t,Math.random()*2.6);s.stop(t+length+.005)
     s.onended=()=>{s.disconnect();b.disconnect();env.disconnect()}
   }
@@ -89,18 +90,27 @@ export class Soundscape{
   transition(f:Frame,old?:Frame){
     if(!old||!this.active||!this.ctx||f.t<=old.t||this.level.mute)return
     const h=f.me,t=f.t
-    if(h.moving&&t-this.step>(h.running?4:7)){
-      this.grain(h.wet?930:610,.149,.159,1.8,0,false,180)
+    if(h.warnedFor!==null&&old.me.warnedFor!==h.warnedFor){
+      this.grain(440,.75,.44,.98,0,true,1460,-.82)
+      this.grain(1330,.7,.51,.8,.24,true,220,.82)
+    }
+    if(calendar(t).phase==='暮光'&&calendar(old.t).phase==='白昼'){
+      this.grain(624,.84,.94,28);this.grain(1430,.43,.81,35,.01)
+    }
+    if(h.contact!==old.me.contact&&h.impact){this.grain(246,.76,.16);this.grain(1720,.24,.1)}
+    if(h.hit!==old.me.hit&&h.harm==='潮噬')this.grain(366,1,.22,.92,0,false,72)
+    if(h.moving&&Math.floor((h.stride||0)*2)!==Math.floor((old.me.stride||0)*2)){
+      this.grain(h.wet?930:610,.149,.07,1.8,0,false,180)
       this.grain(1720,.055,.17,.93,.04)
       this.step=t
     }
     if(h.dashLeft&&!old.me.dashLeft)this.grain(1800,.27,.32,1.7,0,true,340)
     if(h.action?.kind==='strike'&&old.me.action?.kind!=='strike')this.grain(2240,.21,.21,1.4,0,true,270)
-    if(h.action?.kind==='harvest'&&h.action.item==='brush'&&(t-h.action.start)%20===10){
+    if(h.action?.kind==='harvest'&&h.action.item==='bundle'&&(t-h.action.start)%20===10){
       this.grain(510,.71,.32,7);this.grain(2020,.31,.14,2)
     }
     if(h.hp<old.me.hp){this.grain(180,.9,.39,3);this.grain(1200,.23,.22,.6)}
-    if(f.chat.at(-1)?.no!==old.chat.at(-1)?.no)this.tap(true)
+    if(f.chat.at(-1)?.no!==old.chat.at(-1)?.no){this.tap(true);if(f.chat.at(-1)?.kind==='npc')this.grain(830,.21,.093,3,.088)}
     if(h.pack.rev!==old.me.pack.rev){this.grain(907,.22,.31,1.8);this.grain(260,.24,.18,2.7,.11)}
     if(!old.fuel&&f.fuel){this.grain(370,.37,.98,1.5,0,true,890);this.grain(2200,.14,.57,1.8,.13,true)}
     if(f.fuel&&dist(h,lamp)<6&&Math.random()<.16)this.grain(1540+Math.random()*850,.049,.115,1.3)

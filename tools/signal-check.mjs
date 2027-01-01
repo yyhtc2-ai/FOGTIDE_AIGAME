@@ -18,7 +18,7 @@ for(const phase of ['dawn','persisted']){
       await page.getByText('三座副灯应答了远航信号',{exact:false}).filter({visible:true}).first().waitFor({timeout:16000})
       await page.locator('.dawn.answered').filter({hasText:'第 29 日'}).waitFor()
       const room=await page.locator('.dawn.answered').evaluate(m=>{
-        const me=m.getBoundingClientRect(),clock=document.querySelector('.almanac').getBoundingClientRect()
+        const me=m.getBoundingClientRect(),clock=document.querySelector('.dial').getBoundingClientRect()
         return [me.top-clock.bottom,m.clientWidth-m.scrollWidth,innerHeight/2-me.bottom]
       })
       assert(room.every(n=>n>=0),'Signal banner overlaps clock, frame or action focus: '+room)

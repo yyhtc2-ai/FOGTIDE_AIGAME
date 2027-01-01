@@ -6,7 +6,7 @@ export const P = data.values
 export const HZ = P.tickHz
 export const DAY = P.daySec * HZ
 export const MAP_VERSION = 1
-export const FORMAT = 1
+export const FORMAT = 2
 export const VIEW_HEIGHT = 16
 export const TILT = 48 * Math.PI / 180
 export const SCALE_Z = Math.sin(TILT)
@@ -95,6 +95,7 @@ export type Mode = 'wait'|'go'|'work'|'deliver'|'escape'|'watch'|'rescue'|'follo
 export type Thought = {mode:Mode; goal?:Position; target?:string; path:Position[]; next:number; score:number; label:string; reason?:string}
 export type Human = Position & {
   id:string; base:Person; name:string; home:Position; role:string; side:Faction; fitness:number; mind:number
+  darkSince:number|null; nextDarkHit:number|null; warnedFor:number|null; stride?:number; contact?:number; impact?:boolean; risen?:number
   hp:number; stamina:number; food:number; cold:number; mist:number; wet:boolean; wetTicks:number; warmTicks:number
   shadeTicks:number; heatTicks:number; hot:boolean; hungerTicks:number; coldTicks:number; mistTicks:number; labor:number
   rest:number; dashUntil:number; dashLeft:number; dashDir:Vec; rootedUntil:number; recovery:number; hit:number; harm:string
@@ -113,7 +114,7 @@ export type Language='2B'|'4B'
 export type LanguageStatus='unavailable'|'starting'|'ready'
 export type LanguageInfo={name:Language;status:LanguageStatus;busy?:boolean;draft?:string}
 export type Draft = {
-  intent:Intent; who:string; n:number; item?:Item; goal?:string; route?:'safe'|'low'; deadline?:'dusk'|'dawn'
+  purpose?:'WOOD'|'FOOD'|'KEEP'; intent:Intent; who:string; n:number; item?:Item; goal?:string; route?:'safe'|'low'; deadline?:'dusk'|'dawn'
   code?:string; dismiss?:boolean; raw:string; ambiguous?:string; offer?:Item; offerN?:number
 }
 export type Proposal = {by:string; until:number; draft:Draft; version:string; code?:string}
@@ -121,7 +122,7 @@ export type Order = {
   id:number; rev:number; at:number; actor:string; request:Draft; due:number; target:string; goal:Position
   wanted:number; cargo:number; received:number; retry:number; eta:number; phase:'going'|'working'|'returning'|'unloading'|'avoiding'|'hold'
   stops?:{key:string;n:number}[]
-  deliveries:number; last:number; promised:string; saved?:'going'|'working'|'returning'; publicHint?:string
+  fuelSource?:string; wake?:number; brokenAt?:number; watchFrom?:number; blocked?:string; deliveredFood?:number; deliveries:number; last:number; promised:string; saved?:'going'|'working'|'returning'; publicHint?:string
 }
 export type Journal = {id:number; who:string; at:number; done:number; wanted:number; reason:string}
 export type Region = {ver:number; size:Size; seed:string; rle:string; hash:string; marks:Mark[]}
@@ -146,22 +147,23 @@ export type Input =
  | {k:'control'; policy?:Policy; enabled?:boolean}
  | {k:'use'; key:string; verb:Verb; idx?:number; slot?:Slot; n?:number; rev?:number; selfRev?:number; uid?:string; to?:number; source?:'box'|'self'}
  | {k:'craft'; id:Recipe}
- | {k:'walkTo'; x:number; z:number}
+ | {k:'walkTo'; resource?:string; x:number; z:number}
 export type SaveMeta = {ready:boolean;dawn:boolean;problem?:string;dead?:boolean;day?:number;seed?:string;size?:Size;branch?:string;tick?:number;recovered?:boolean}
 export type Request =
  | {k:'enter'; init:Create}
  | {k:'resume'; branch?:string}|{k:'retry';branch?:string}|{k:'save'}|{k:'menu'}|{k:'boot'}
  | {k:'viewport'; ratio:number}
- | {k:'mode'; paused:boolean; chatting:boolean; blurred:boolean}
+ | {k:'mode'; paused:boolean; chatting:boolean; blurred:boolean; browsing?:boolean}
  | {k:'input'; seq:number; session:string; data:Input}
 export type PublicActor=Position & {
   id:string; base:Person; name:string; role:string; side:Faction; down:boolean; hostile:boolean; moving:boolean; running:boolean
   facing:Vec; pose:string; progress:number; gear:Partial<Record<Slot,Item>>; carries:number; wet:boolean; full:boolean; torch:boolean; oil:boolean
-  hit:number; rescueLeft?:number; hpPct?:number; attack?:Aim; surrendered?:boolean
+  stride?:number; contact?:number; impact?:boolean; downAt?:number; risen?:number; hit:number; rescueLeft?:number; hpPct?:number; attack?:Aim; surrendered?:boolean
 }
 export type Target = Position & { key:string; label:string; sub:string; verb:Verb; title:string; type:'resource'|'crate'|'light'|'npc'|'wild'|'drop'|'station'|'rescue'|'rope'; score:number; allowed:boolean }
 export type CraftInfo = { id:Recipe; reason:string; counts:number[]; station:string }
 export type Frame = {
+  lightZones:(Position&{radius:number})[]; exposed:boolean; incoming:number; observedAt?:number
   t:number; session:string; seq:number; paused:boolean; auto:boolean; policy:Policy; me:Human; actors:PublicActor[]
   threats:Beast[]; fauna:Fauna[]; resources:Deposit[]; boxes:Box[]; stations:Station[]; drops:Drop[]; bait:World['bait']; visible:string[]
   targets:Target[]; craft:CraftInfo[]; chat:Speech[]; confirmation?:string; known:string[]; explored:number[]; fuel:number; chestWood:number|null;hopper?:{free:number;rev:number}

@@ -71,7 +71,7 @@ def collect_game(folder):
 
 def collect_design():
     selected = {}
-    for name in git('ls-files', '-z', '--', 'DesignPlan', 'docs', 'README.md', '打开这里.html', 'OpenGame/README.md', 'OpenGame/design').split('\0'):
+    for name in git('ls-files', '-z', '--', 'DesignPlan', 'docs', 'SPEC.md', 'spec-history', 'README.md', '打开这里.html', 'OpenGame/README.md', 'OpenGame/design').split('\0'):
         if not name:
             continue
         item = ROOT / name
@@ -220,6 +220,7 @@ def verify(dest):
 def main():
     parser = ArgumentParser()
     parser.add_argument('--verify', type=Path, help='Verify an already downloaded release')
+    parser.add_argument('--tested-folder', type=Path, help='Portable folder used by the full release trials')
     parser.add_argument('--candidate', help='Local QA only; do not publish')
     opts = parser.parse_args()
     if opts.verify:
@@ -231,7 +232,7 @@ def main():
         dest = ROOT / 'build' / 'rehearsal' / opts.candidate
     else:
         require(not git('status', '--porcelain'), 'Use a clean checkout or --candidate for QA only.')
-        src = ROOT / 'dist' / PLAYER
+        src = opts.tested_folder or ROOT / 'dist' / PLAYER
         dest = ROOT / 'dist' / ('v' + VERSION)
     require(not dest.exists(), 'Move the previous release first. No overwrites: ' + str(dest))
     data = {

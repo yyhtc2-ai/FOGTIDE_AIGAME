@@ -85,7 +85,7 @@ export function updateAid(s:Session,h:Human,j:Job){
   if(s.t>=p.down+P.down*HZ||!consume(h.pack.bag,'bandage',1)){stopJob(s,h);return}
   const injury=p.down
   h.pack.rev++
-  p.rescue='';p.down=null;p.hp=P.aidHp;p.hit=-1000
+  p.rescue='';p.down=null;p.risen=s.t;p.hp=P.aidHp;p.hit=-1000
   p.mindState=still(s.t+5,'刚刚恢复');p.hungerTicks=p.coldTicks=p.mistTicks=0
   if(p===s.player){s.w.auto=false;s.clearInputs();s.note(h.name+' 用一卷苔布救起了你。','good')}
   if(h===s.player){p.talkUntil=0;s.record(p,'saved'+injury,'老汀伸出了手',15);s.note(p.name+' 已经醒来。','good')}
@@ -235,17 +235,38 @@ export function advanceNeeds(s:Session,h:Human){
   h.hungerTicks=h.food<=0?h.hungerTicks+1:0
   h.coldTicks=h.cold>=P.coldTrigger-1e-8?h.coldTicks+1:0
   h.mistTicks=h.mist>=100?h.mistTicks+1:0
-  pulseLight(p)
+
 }
 export function vitalDamage(s:Session,h:Human){
   const every=P.damagePeriod*HZ
   if(!standing(h))return
   if(h.hungerTicks>=every){h.hungerTicks=0;damage(s,h,P.starveDmg,'饥饿')}
   if(h.coldTicks>=every){h.coldTicks=0;damage(s,h,P.frostDmg,'失温')}
-  if(h.mistTicks>=every){h.mistTicks=0;damage(s,h,P.mistDmg,'雾蚀')}
+
+}
+/** Sample every foot before consuming the last tick of ANY carried light. */
+export function darkness(s:Session,h:Human){
+  if(h.dead)return
+  if((!s.clock.dark&&!s.inCave(h))||s.lit(h)){
+    h.darkSince=h.nextDarkHit=h.warnedFor=null
+    return
+  }
+  if(h.darkSince===null){h.darkSince=s.t;h.nextDarkHit=s.t+P.darkFirst}
+  const due=h.nextDarkHit!
+  if(s.t>=due){
+    h.nextDarkHit=due+P.darkPeriod;h.warnedFor=null
+    if(h.down!==null){h.harm='潮噬';die(s,h)}
+    else damage(s,h,P.darkDamage,'潮噬')
+    s.event('tide-hit',h.id,String(h.hp),true)
+  }else if(s.t>=due-P.darkWarning&&h.warnedFor!==due){
+    h.warnedFor=due
+    if(h===s.player)s.note('黑潮靠近 · 立即举火或回到光里！','alert')
+  }
 }
 export function advanceLights(s:Session){
   const w=s.w
+  for(const h of w.humans)if(!h.dead)pulseLight(h.pack)
+  if(!w.fuel)for(const o of w.orders)if(o.request.purpose==='KEEP'&&s.t>=o.watchFrom!&&s.t<o.due)o.brokenAt??=s.t
   if(!w.fuel&&s.clock.dark)w.lanternStreak=false
   if(w.fuel&&--w.fuel===0){
     if(s.clock.local!==DAY-1&&s.canSee(lamp))s.note('风箱灯熄灭了。','alert')

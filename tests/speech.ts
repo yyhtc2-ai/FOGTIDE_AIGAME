@@ -109,10 +109,15 @@ const reject=(set:string,rows:string[])=>{
     say(s,hear(s,C.intents.gather.sample))
     const state=()=>JSON.stringify([s.w.orders,s.w.history,s.w.humans,s.w.locks,s.w.receipts,s.w.offers,s.w.crates])
     const before=state(),d=hear(s,text)
+    if(text==='阿岑，去砍柴。'){
+      assert.equal(d.purpose,'WOOD')
+      assert.equal(d.ambiguous,undefined)
+      continue
+    }
     say(s,d)
     if(!d.ambiguous||state()!==before){console.log('UNSAFE',set,text,'→',d.intent);unsafe++}
   }
-  console.log(set,'rejected without mutation',rows.length-unsafe,'/',rows.length)
+  console.log(set,'expected classification',rows.length-unsafe,'/',rows.length)
   return unsafe
 }
 const result=[check('standard',asks),check('colloquial',speech),reject('ambiguous',unclear),reject('unauthorized',illegal)]

@@ -63,5 +63,5 @@ try{
   console.log(result)
   for(const [i,file] of ['costumes.png','motion.png','states.png'].entries())
     await page.locator('canvas').nth(i).screenshot({path:path.join(output,file)})
-  if(result.empty||result.edge||result.n!==2944||result.comparisons.some(q=>!q))throw Error('Incomplete, clipped or indistinguishable paper characters')
+  if(result.empty||result.edge||result.n!==23*4*(4+8+8+6+6+8+5)||result.comparisons.some(q=>!q))throw Error('Incomplete, clipped or indistinguishable paper characters')
 }finally{await browser.close()}

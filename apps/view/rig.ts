@@ -3,7 +3,7 @@ import {fabric,brush,type Ink,type Paper} from './papers'
 
 /** 192 × 192 paper actors. Local coordinates face east; the foot always resolves to (96,166).
  * Pose sample, pivots and layer order are presentation-only: no animation can move a collider. */
-export const poses={idle:4,walk:6,work:6,strike:5,carry:6,down:5} as const
+export const poses={idle:4,walk:8,run:8,work:6,strike:6,carry:8,down:5} as const
 export type Pose=keyof typeof poses
 export type Side='S'|'N'|'E'|'W'
 type Design=[string,string,string,string,number] // tunic, edge, sash, hair, hair mass
@@ -24,25 +24,27 @@ const cast:Record<Person,Design>={
   wen:['#af8b57','#615037','#5b7869','#422c22',3]
 }
 const kin:Design=['#568080','#3b595f','#da9360','#463433',2]
-const edges=[-.94,-.5,.44,.94,.5,-.44]
-const timing=[-.6,-1.14,-.82,.92,1.42]
+const edges=[-1,-.77,0,.77,1,.77,0,-.77]
+const timing=[-.6,-1.14,-.82,.49,1.42,.56]
 const phase=(a:PublicActor,t:number,reduce:boolean)=>{
   const work=['harvest','craft','repair','salvage','rescue','unload'].includes(a.pose)
-  const pose:Pose=a.down?'down':a.pose==='strike'?'strike':work?'work':
-    a.moving?(a.carries?'carry':'walk'):'idle'
+  const rising=a.risen!==undefined&&t-a.risen<9&&!a.moving&&a.pose==='idle'
+  const contact=t-(a.contact??-100)
+  const pose:Pose=a.down||rising?'down':a.pose==='strike'||contact>=0&&contact<4?'strike':work?'work':
+    a.moving?(a.carries?'carry':a.running?'run':'walk'):'idle'
   const n=poses[pose]
   const side:Side=Math.abs(a.facing.z)>.82*Math.abs(a.facing.x)?a.facing.z<0?'N':'S':a.facing.x<0?'W':'E'
-  const step=pose==='strike'?Math.floor(a.progress*5):pose==='work'?Math.floor(a.progress*6*(a.pose==='harvest'?4:2))%6:
-    pose==='down'?Math.floor((900-(a.rescueLeft??0))/2):
-    Math.floor(t/(a.moving?(a.running?1.25:2):8))%n
+  const step=pose==='strike'?(contact>=0&&contact<4?contact<2?4:5:Math.floor(a.progress*4)):pose==='work'?Math.floor(a.progress*6*(a.pose==='harvest'?4:2))%6:
+    rising?4-Math.floor((t-a.risen!)/2):pose==='down'?Math.floor((900-(a.rescueLeft??0))/2):
+    Math.floor(a.moving?(a.stride??0)*8:t/12)%n
   const f=reduce&&pose==='idle'?0:clamp(step,0,n-1)
   return {pose,f,side}
 }
 
 export class Rig{
-  // Working set for 25 walkers alternating directions: 25 * 6 * 2.
+  // Working set for 25 walkers alternating directions: 25 * 8 * 2.
   // Keep headroom for a few strike/carry cycles. At 192² RGBA the CPU pixel
-  // budget for the pose cache alone is at most 54 MiB (not GPU overhead).
+  // budget for the pose cache alone is at most 63 MiB (not GPU overhead).
   frames=new Map<string,Paper>()
   private recent=new Set<string>()
   clear(){this.frames.clear();this.recent.clear()}
@@ -54,7 +56,7 @@ export class Rig{
       card=paint(a,side,pose,f)
       // Second chance, rather than FIFO: avoid continuously repainting the
       // first actor as a large party enters shot. Sweeps only occur on misses.
-      if(this.frames.size>=384){
+      if(this.frames.size>=448){
         for(const [key,frame] of this.frames){
           this.frames.delete(key)
           if(!this.recent.delete(key))break
@@ -121,11 +123,11 @@ export function paint(a:PublicActor,side:Side,pose:Pose,f:number){
   const back=side==='N',sideways=side==='W'||side==='E',flip=side==='W'
   const front=side==='S',armRight=front?-1:1,gear=a.gear,load=a.carries
   const swing=pose==='strike'?timing[f]:pose==='work'?[-.5,-1,.25,1.32,1.08,.42][f]:0
-  const stride=pose==='walk'||pose==='carry',cycle=stride?edges[f]:0
-  const breath=pose==='idle'?[0,1.1,2.5,1.2][f]:stride?-Math.abs(Math.sin(f*Math.PI/3))*4:0
+  const stride=pose==='walk'||pose==='run'||pose==='carry',cycle=stride?edges[f]:0
+  const breath=pose==='idle'?[0,1.1,2.5,1.2][f]:stride?-Math.abs(Math.sin(f*Math.PI/4))*4:0
   const down=pose==='down'?f/4:0
   const duck=down*28+Math.max(0,swing)*7+(pose==='carry'?4:0)
-  const lean=(sideways?.049:0)+(swing*.12+(load?.048:0)+down*.74)*(sideways?1:.56)
+  const lean=(sideways?.049:0)+(swing*.12+(load?.14:0)+down*.74)*(sideways?1:.56)
   const wave=(stride?6:3)*Math.sin(f*1.55)+down*12
   return fabric(192,192,g=>{
     const {path,line,disc,group}=brush(g)
@@ -135,8 +137,8 @@ export function paint(a:PublicActor,side:Side,pose:Pose,f:number){
     g.translate(0,-166)
     function leg(d:number){
       const move=cycle*d
-      const footX=(sideways?11:15)*d+(sideways?move*15:move*2)-down*(sideways?36:d*12)
-      const footY=158-(stride?Math.max(0,(f>0&&f<3?-1:1)*d)*Math.max(0,1-Math.abs(move)*.7)*10:0)
+      const footX=(sideways?11:15)*d+(sideways?move*(pose==='run'?22:15):move*2)-down*(sideways?36:d*12)
+      const footY=158-(stride?Math.max(0,(f>0&&f<4?-1:1)*d)*Math.max(0,1-Math.abs(move))*(pose==='run'?16:10):0)
       const x=d*9, y=117+down*21, knee=(x+footX)*.5+(sideways?3+down*22:0)
       path(`M${x-13} ${y-9}L${knee-13} ${y+16}L${footX-8} ${footY-1}L${footX+8} ${footY-1}L${knee+14} ${y+14}L${x+13} ${y-11}Z`,d<0?'#50382e':'#735342')
       group(footX,footY,0,()=>{

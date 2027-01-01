@@ -2,7 +2,7 @@ import {C,P,DAY,HZ,VIEW_HEIGHT,at,calendar,clamp,isKey,mmss,type Create,type Pac
 import {Saves,branchOK,recover,type SaveIO} from '../../packages/core/saves'
 import {Session,newWorld,still} from '../../packages/core/world'
 import {Interpreter,type Engine} from '../../packages/orders/interpret'
-import {tick,latchInput} from '../../packages/core/simulation'
+import {tick,latchInput,legal,manual} from '../../packages/core/simulation'
 import {project} from '../../packages/core/project'
 import {hash32} from '../../packages/core/terrain'
 
@@ -14,6 +14,7 @@ export class Runtime {
   s:Session|null=null
   private clockAt=0
   private accumulator=0
+  private browsing=false
   private textMode=false
   private viewport=16/9
   private lastSave=0
@@ -66,7 +67,7 @@ export class Runtime {
     if(this.helper)s.onPhrase=d=>this.helper?.submit(s,d)??false
     s.ticket=this.id()
     s.paused=true;s.ratio=this.viewport
-    this.textMode=false;this.saveFailed=false
+    this.browsing=false;this.textMode=false;this.saveFailed=false
     if(fresh){
       this.saves.save(s,true)
       this.saves.save(s,true)
@@ -129,8 +130,19 @@ export class Runtime {
           }
           const rec=this.saves.read(id,retry)
           if(!rec)throw Error('没有找到有效的'+(retry?'晨档。':'存档。'))
-          if(retry){rec.world.branch=this.id()}
+          if(retry||rec.migrate){rec.world.branch=this.id()}
           const s=recover(rec.world)
+          if(rec.migrate){
+            for(const h of s.w.humans)if(!h.dead&&(s.clock.dark||s.inCave(h))&&!s.lit(h)){
+              h.darkSince=s.t;h.nextDarkHit=s.t+P.darkFirst
+            }
+            s.note('已将 0.6 档案复制到独立旅程。无光处将在 5 秒后遇袭，立即举火。','alert')
+            if(!retry){
+              const morning=this.saves.read(id,true)
+              if(morning){morning.world.branch=s.w.branch;this.saves.save(recover(morning.world),true)}
+              this.saves.save(s)
+            }
+          }
           if(rec.recovered)s.note('上一份档案不完整，已自动恢复较早的一代。','alert')
           if(retry)s.note('已从晨档另开旅程，原分支仍在。','good')
           this.start(s,retry)
@@ -149,12 +161,23 @@ export class Runtime {
             if(paused){s.clearInputs();this.helper?.clear()}
             s.paused=paused
           }
-          if(req.chatting&&!this.textMode){s.steer=at(0,0);s.sprint=false;s.walk=[]}
+          if(req.chatting&&!this.textMode){s.pending=s.harvest=s.approach=undefined;s.steer=at(0,0);s.sprint=false;s.walk=[]}
+          if(!!req.browsing!==this.browsing){
+            this.browsing=!!req.browsing;this.clockAt=this.now();this.accumulator=0
+            if(this.browsing)s.clearInputs()
+          }
           this.textMode=!!req.chatting
           this.frame()
           break
         }
         case 'input':
+          if(this.browsing){
+            const s=this.s,m=req.data
+            if(s&&!s.paused&&s.ticket===req.session&&Number.isSafeInteger(req.seq)&&req.seq>s.acknowledged&&legal(m)&&m.k==='use'&&['equip','unequip','eat','drop','heal','swap','toggle','pour','refuel','stow','put','bait'].includes(m.verb)){
+              s.acknowledged=req.seq;manual(s,m);this.frame()
+            }
+            break
+          }
           if(this.s&&req.session===this.s.ticket&&latchInput(this.s,req.seq,req.data))this.frame()
           break
       }
@@ -163,7 +186,7 @@ export class Runtime {
   pump(){
     const now=this.now(),s=this.s,elapsed=Math.max(0,now-this.clockAt)
     this.clockAt=now
-    if(!s||s.paused||s.w.diedAt!==null||this.active)return
+    if(!s||this.browsing||s.paused||s.w.diedAt!==null||this.active)return
     if(elapsed>2000){
       // Sleeping computers never catch up a long unattended interval.
       this.helper?.clear();s.paused=true;s.clearInputs();this.accumulator=0

@@ -1,0 +1,205 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>雾潮守灯人 · 首夜与同伴 ｜ 视听与技术执行稿</title><style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box}body{margin:0;color:#122f35;background:#142e33;font:14px/1.72 "Microsoft YaHei",sans-serif}
+article{margin:1rem auto;background:#fffbf1;width:210mm;min-height:297mm;padding:14mm 15mm;break-after:page}
+article:last-child{break-after:auto}header{letter-spacing:2px;color:#985224;font-weight:700;border-bottom:2px solid #ad8651;padding-bottom:9px;margin-bottom:18px}
+header b{float:right}h1,h2{font-family:SimSun,serif;line-height:1.28}h1{font-size:27px}h2{font-size:22px;margin:19px 0 8px}
+p{margin:9px 0}figure{margin:15px 0}img{display:block;width:100%;height:auto}figcaption{padding-top:5px;color:#675739;font-size:12px}
+table{width:100%;border-collapse:collapse;line-height:1.48;font-size:13px}
+th,td{padding:7px 9px;vertical-align:top;text-align:left}th{background:#173c3f;color:#fff2d9}td{border-bottom:1px solid #cfb895}
+td:first-child{font-weight:700;white-space:nowrap;color:#884320}tr:nth-child(even){background:#f4eddc}
+a{color:#82501f}article:nth-child(2) img{width:82%;margin:auto}
+article:nth-child(2) td{padding:5px 9px}
+article:nth-child(4){font-size:13px;line-height:1.54}article:nth-child(4) td{padding:5px 8px}article:nth-child(4) table{font-size:12.5px}
+@media print{body{background:white}article{margin:0;height:297mm}*{print-color-adjust:exact}}
+@media screen and (max-width:790px){article{width:100%;padding:5vw;min-height:0}table{display:block;overflow:auto}}
+</style><body><article><header>FOGTIDE　 /　 首夜与同伴 <b>0.7　 •　 01 ／ 04</b></header><h1>雾潮守灯人　｜　首夜与同伴 · 0.7 视听与交互执行稿</h1>
+<p>2027-01-01　Windows x64 ／ 16∶9 正交纸绘海岸 ／ Three.js + Canvas + DOM + Web Audio</p>
+<figure><img alt="05:00　回青季 · 右上十六格潮钟，下沿对应实际背包。" src="../docs/images/shore.jpg"><figcaption>05:00　回青季 · 右上十六格潮钟，下沿对应实际背包。</figcaption></figure><h2>01　首夜分镜</h2>
+<table>
+<thead>
+<tr>
+<th>分秒</th>
+<th>视线与构图</th>
+<th>运动、声音与操作</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>05:00</td>
+<td>风箱灯在老汀左手，营箱在右，斗笠红巾留在中间。钟盘斜纹三格，标题给出入夜倒数。</td>
+<td>单次铜钟，岸边斜影。先交代阿岑要送多少，再让禾青接灯。</td>
+</tr>
+<tr>
+<td>05:30 → 06:00</td>
+<td>外沿白沫换叉刻，岔路留出地图入口。</td>
+<td>路封只换图形和字。重算走高路，不用红色满屏闪。</td>
+</tr>
+<tr>
+<td>06:20</td>
+<td>验箱后才允许火舌上窜，铜虚线稳定在七米。</td>
+<td>一次擦火和短噼啪。灯余时与黎明同刻时写可到天明。</td>
+</tr>
+<tr>
+<td>06:22 → 06:30</td>
+<td>斜阳从赭石压到靛青。切夜当步掩去光外纸纹、海浪、树冠、名字和资源。</td>
+<td>钟针进入星点区。优先看断芯和真实包格，地形不借角色补光显现。</td>
+</tr>
+<tr>
+<td>06:32 → 06:35</td>
+<td>两侧潮痕内收，断芯下显示 3、2、1。见光立即撤去。</td>
+<td>左湿响后右湿响，首击只压肩和红巾，字幕持续可读。此后每六秒一轮。</td>
+</tr>
+<tr>
+<td>08:00</td>
+<td>三秒晨光，露天先解除危险，洞窟仍黑。</td>
+<td>收起夜警，分别报人和灯。倒地继续显示救援期限。</td>
+</tr>
+</tbody></table>
+</article><article><header>FOGTIDE　 /　 首夜与同伴 <b>0.7　 •　 02 ／ 04</b></header><h2>03　RIG07 动作表</h2>
+<p>192×192 逻辑帧，共用四向骨件，以双足中点为根，工具围绕掌心旋转。每轮相位 0、1/8、2/8、3/8 为左脚接地、受力、提踵、摆腿，后四拍镜像。走 1.2 米、跑 1.8 米一轮，以实际路程驱动，撞墙不空踩。待机 2.4 秒一息。背柴倾身 8°，停步两帧下沉，巾尾迟两帧。斧作准备、后拉、劈落、着木、反弹、归位六姿，临界步才交货。拳、叉、锤按 4／5／10 步接触，8／9／15 步回收。倒地失衡、屈膝、落肩、滑落、伏地，反向撑起只改表现。命中反馈不得挪碰撞体。</p>
+<table>
+<thead>
+<tr>
+<th>敌人</th>
+<th align="right">起手步数</th>
+<th>剪影与落点</th>
+<th>回收步数、躲法</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>剪绳獭</td>
+<td align="right">14</td>
+<td>贴地蓄气，爪合、尾甩，牙前水泡</td>
+<td>32，出窄扇</td>
+</tr>
+<tr>
+<td>沉钟兽</td>
+<td align="right">28</td>
+<td>三沉肩、蹄钉地，直冲扬尘</td>
+<td>44，借柱阻挡后 80</td>
+</tr>
+<tr>
+<td>盐壳蟹</td>
+<td align="right">18</td>
+<td>单钳抬高，扇面扫沙</td>
+<td>30，绕背</td>
+</tr>
+<tr>
+<td>雾喙鸦</td>
+<td align="right">12</td>
+<td>收翼压影，掠线展翅</td>
+<td>28，横离影线</td>
+</tr>
+<tr>
+<td>刺鳍鳗</td>
+<td align="right">20</td>
+<td>脊线弓起，逐节亮鳍，水纹前推</td>
+<td>36，横移</td>
+</tr>
+<tr>
+<td>苔背豕</td>
+<td align="right">24</td>
+<td>低头刨地，苔穗后甩</td>
+<td>40，侧闪</td>
+</tr>
+<tr>
+<td>缚根藤</td>
+<td align="right">16</td>
+<td>根尖卷入，泥点向心</td>
+<td>32，退出锁圈</td>
+</tr>
+<tr>
+<td>灯蛾群</td>
+<td align="right">22</td>
+<td>绕心收紧，扑落后散开</td>
+<td>30，带灯出圈</td>
+</tr>
+</tbody></table>
+<figure><img alt="由上至下为行走、砍柴、挥锤、背负、倒地。每行按动作帧数排列。" src="../docs/images/motion07.png"><figcaption>由上至下为行走、砍柴、挥锤、背负、倒地。每行按动作帧数排列。</figcaption></figure></article><article><header>FOGTIDE　 /　 首夜与同伴 <b>0.7　 •　 03 ／ 04</b></header><h2>02　原画与特效分层</h2>
+<p>底色深海墨 #132A30，轻纸纤维顺海岸横向走；旧帆 #F2E5C5 写正文，蚀铜 #B98A52 做细边，火金 #F4B85A 只标可用光和选中，朱红 #B04632 加叉或文字标危险。暮色和警告禁止共用无字红块。保留既有斗笠、风箱灯和角色骨件。老汀辨识看宽帽与红巾，阿岑看斧刃与背架，禾青看药卷与灯。背面先读轮廓，再读握点，最后读衣纹。</p>
+<p>从远到近画地形、水迹、脚影、预告、远肢、背架、躯干、近手和工具、帽檐、接触碎片、夜幕、潮痕、字幕与 HUD。手火的火芯跟腕，安全圈以脚点为准。光区内 85% 保留暖纸本色，外缘过渡至冷铜断线。多个圈只并集，交叠不增亮。无光底 #04080D。减弱动效保留边界、接触形、阶段纹理、静态警戒线和数值。</p>
+<figure><img alt="入夜后只在同层光源覆盖处显示地形。灯圈外仍能看清行囊和倒数。" src="../docs/images/night07.jpg"><figcaption>入夜后只在同层光源覆盖处显示地形。灯圈外仍能看清行囊和倒数。</figcaption></figure><h2>04　HUD07 信息与容错</h2>
+<p>1600×900 以右上 164 像素潮钟定标。昼放射、暮斜刻、夜星点，十六段各 30 秒。中心保留 60% × 55% 无固定实板。状态章用心、食、步三种图形加数值。左上单行按倒地、潮噬、战斗、熄灯、目标排序。左签 B 制作、M 地图，右下标控制方式。底栏十格 84 像素，从左至右 1–9、0，背架另计，空格不压缩。角标数量、动词、耐久与保鲜分层展示。悬停亮边，按下沉两像素，禁用加斜纹，焦点双线。小窗先折说明，保留每格至少 40 像素。矢量按设备像素栅格化，图片失败仍有文字。正文目标 4.5∶1。</p>
+<p>E 只取一个动词，Q 换目标，右键人打开会话，地面寻路，资源靠近再采。箱边按批次记收货，灯边显示实存、承诺未交、缺口、余时和添后时刻。聊天受击收起留稿，输入法组合时不提交。静音不关警报文字。十格只按实例与背包版本使用，空位不触发。新旅程展示夜长与柴量，旧档迁移走新分支。</p>
+</article><article><header>FOGTIDE　 /　 首夜与同伴 <b>0.7　 •　 04 ／ 04</b></header><h2>05　LUX07 声音制作单</h2>
+<p>沿用项目本地 Web Audio，复用原有配乐，新增短音均由振荡器、带通噪声和增益包络实时合成。无语音、无外部采样。下表是混音目标，警报优先于拟音，按模拟步去重，首次交互前及静音只显示文字。</p>
+<table>
+<thead>
+<tr>
+<th>事件</th>
+<th>声源、目标时长与空间</th>
+<th>无声提示</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>入暮</td>
+<td>铜钵两条非整倍频泛音，0.9 秒居中衰减</td>
+<td>暮光、倒数</td>
+</tr>
+<tr>
+<td>足底</td>
+<td>沙砾低通短冲，约 70 毫秒，按半轮落脚</td>
+<td>脚影承重</td>
+</tr>
+<tr>
+<td>挥空／击中</td>
+<td>空气扫频 0.13 秒／低频撞击叠木或甲壳高频 0.16 秒</td>
+<td>弧线／局部压肩</td>
+</tr>
+<tr>
+<td>暗袭预告</td>
+<td>左右相隔约 0.24 秒的潮水滤波，峰值低于命中</td>
+<td>黑潮靠近与三秒倒数</td>
+</tr>
+<tr>
+<td>袭击</td>
+<td>低频下滑 0.22 秒，尾音急收</td>
+<td>潮痕扣合，生命变化</td>
+</tr>
+<tr>
+<td>复燃</td>
+<td>火石短擦加 0.3 秒细碎火噪</td>
+<td>灯焰与余火</td>
+</tr>
+<tr>
+<td>回执</td>
+<td>轻木扣两下，避免掩蔽危险</td>
+<td>姓名、承诺或阻碍</td>
+</tr>
+</tbody></table>
+<h2>06　验收与来源</h2>
+<p>HUD07、RIG07、LUX07 均按 P0 执行。按 SPEC 的 T01–09 对照模拟和客户端，以实际测试报告为准。T10 须另邀五位初见玩家，自动截图不能代替。检查 1024×620、1280×720、1920×1080 两档字号，分别观察满包、倒地、静音、暗场与失焦。资产源为本仓库既有人设与本轮原创矢量、程序姿态和 Web Audio 参数，未引入第三方角色、音乐或生成模型录音。</p>
+<h2>0.7 · 首夜与同伴　技术增补</h2>
+<p><a href="../SPEC.md">策划基线</a>　·　<a href="%E9%A6%96%E5%A4%9C%E4%B8%8E%E5%90%8C%E4%BC%B4-%E8%A7%86%E5%90%AC%E4%B8%8E%E4%BA%A4%E4%BA%92.md">美术、动画、特效、音效与界面</a></p>
+<p>以下增补优先于后面的 0.6 章节。基线保留以便旧档与旧版排查。</p>
+<table>
+<thead>
+<tr>
+<th>替换章节</th>
+<th>写入端与只读端</th>
+<th>约束与验收</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>03–06、13</td>
+<td>world 判同层光源，simulation 在输入与救援后调用 life，再耗燃时，project 投影可见圈</td>
+<td>darkSince、nextDarkHit、warnedFor 用绝对步。40 预告，100 命中，周期 120，伤害 55。站立至多倒地，倒地再击只清算一次。T01–03</td>
+</tr>
+<tr>
+<td>09–12、15</td>
+<td>parse 归一化与拒绝，ledger 记意图与运单，actors 持灯和供给，work.feed 提交</td>
+<td>FOOD 实收三份潮菜，WOOD 按剩余夜长减燃时、实存和在途，KEEP 排他看火至黎明。预留不算实存，交接仍用 UID、rev 和租约。T04–06</td>
+</tr>
+<tr>
+<td>18–21</td>
+<td>Input 进单写者，Frame 传实际脚点、动作、光区、伤害步和告警。layout、game、rig、weather、sounds 只消费帧</td>
+<td>20 Hz，末三步单槽预按，输入失焦清理。手动工作先结算，托管接管例外。按帧间位移算步相，预告跟碰撞形，音频故障降级文字。T07–08</td>
+</tr>
+<tr>
+<td>22–23</td>
+<td>import_content 从表生成 catalog，Saves 验格式、内容指纹和地图版本，runtime 先写独立分支再继续</td>
+<td>仅旧版 185826c 配置允许 1 → 2，保留原档，未知拒写。按同种子及损坏代复验。T09</td>
+</tr>
+</tbody></table>
+<p>视觉尺寸、动作时序、配色、分辨率和混音参数以执行稿各表为准。五人静音辨识、首玩和实测性能须独立记录。不得将设计目标当作跑分。</p>
+</article></body></html>

@@ -126,6 +126,8 @@ function daily(s:Session,h:Human){
   const auto=h===s.player,t=s.t
   if(h.duty&&t>=h.dutyUntil)h.duty=''
   if(h.surrendered&&s.t-h.hit<6*HZ){h.mindState=still(t+20,'停战');return}
+  if(s.clock.dark&&h.side==='camp'&&s.w.fuel&&dist2(h,lamp)>5**2&&!s.inCave(h)&&planAt(s,h,lamp,'home','回到灯下'))return
+  if(!s.clock.dark&&s.clock.local>=s.clock.night-24*HZ&&dist2(h,h.home)>4&&planAt(s,h,h.home,'home','入夜前会合'))return
   if(planFirstAid(s,h)||!h.surrendered&&defend(s,h)||eastPlan(s,h))return
   if(h.hp<=P.retreat&&amount(h.pack.bag,'bandage')>(auto?1:0)){
     consume(h.pack.bag,'bandage',1);h.pack.rev++;h.hp=clamp(h.hp+P.heal);h.mindState=still(t+30,'包扎伤口');return
@@ -186,6 +188,9 @@ function daily(s:Session,h:Human){
 }
 export function actorStep(s:Session,h:Human){
   if(!standing(h)||!autonomous(s,h))return
+  if((s.clock.dark||s.inCave(h))&&!s.lit(h)&&!h.action&&amount(h.pack.bag,'tinder')&&!(s.w.fuel&&dist2(h,lamp)<11**2&&!s.inCave(h))){
+    lightPlan(s,h)
+  }
   if(h.dashLeft){tickDash(s,h);return}
   if(h.recovery>s.t)return
   if(!h.order&&!h.surrendered&&dodge(s,h))return

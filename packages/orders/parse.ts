@@ -65,6 +65,22 @@ export function parse(text:string,peopleNames:readonly string[] = people.map(k=>
   if(/别走浅滩|不要走浅滩|不走浅滩|高路|绕开浅滩|走高地/.test(rest)){
     a.route='safe';body=body.replace(/别走浅滩|不要走浅滩|不走浅滩|高路|绕开浅滩|走高地/g,'')
   }else if(/浅滩|近道|走水路|抄近路|低路/.test(rest))a.route='low'
+  const goalText=body.replace(/^(?:请|随手|帮忙|帮我|麻烦你|麻烦|给我|顺手|今晚|先|能不能|天黑前|日落前|入夜前|今天|咱们|你|去|到|从|把)+/,'').replace(/(?:吧|啊|呀|一下|去|带回来|回来|送回营地|送到营箱|到天亮|到明早|一晚上|一整夜|整晚)+$/,'')
+  if(/天黑前|入夜前|日落前/.test(body))a.deadline='dusk'
+  if(/^(?:(?:维持|保持|看好|照看|看着|守好|守着|护住|守住|守|照顾|看住|照料|管好|管|给)?(?:主灯|风箱灯|灯火|营火|灯|火)(?:别灭|别熄灭|不要灭|不灭|不熄|常亮|亮着|别断|添柴|续火|别让它灭了?)?|(?:别让|不要让|不能让|让)(?:主灯|灯火|火|灯|风箱灯)(?:熄灭|灭|断|不灭|一直亮着|熄)了?|续灯|保火|添柴守灯|守灯添柴|看火续柴|续上灯火|续上火|看着火别让灯灭了)$/.test(goalText)&&goalText.length>=2&&!/^(?:灯火|主灯|风箱灯|营火)$/.test(goalText)){
+    if(all)return fail('请选一位负责守火的伙伴。')
+    return {...a,purpose:'KEEP',intent:'guard',goal:'home',deadline:'dawn',n:1}
+  }
+  const task=goalText.replace(/^(?:北林|贝滩)(?:去)?/,'')
+  const wood=/^(?:(?:砍|打|劈|取|备|备好|准备|收集|捡|找|弄|整|带|留|留着|攒|采|拾|伐)(?:点|些|一些|一点|足)?(?:干柴|木柴|柴火|柴|木头|木料)|砍树|伐木)$/.test(task)
+  const meal=/^(?:找|弄|带|备好|备|准备|搜集|收集|整|采|拿|捎|寻|搞|留|留着|取|采集|收)(?:点|些|一点|一些)?(?:吃的|能吃的|食物|口粮|吃食|吃的东西|粮食|干粮|食材|饭|晚饭)$/.test(task)
+  if((wood||meal)&&!/[零〇两二三四五六七八九十0-9负半+-]/.test(body)){
+    if(all)return fail('请选一位负责人，阿岑还是禾青？')
+    if(wood&&/贝滩/.test(body)||meal&&/北林/.test(body))return fail('请确认要去的地点。')
+    return {...a,intent:'gather',purpose:wood?'WOOD':'FOOD',item:wood?'bundle':'tideleaf',goal:/北林/.test(body)?'north':/贝滩/.test(body)?'beach':undefined,n:0}
+  }
+  if(/^(?:去)?砍[一二三四五六七八九十两0-9]+捆$/.test(body))body+='柴'
+  if(/(?:守灯|守火|看火|找吃的).*(?:砍|采|弄)|(?:砍|采|弄).*(?:守灯|守火|看火|找吃的)|不要|不必|无需|别去|勿|禁止|拒绝/.test(body)&&!/不要砍了/.test(body))return fail(bad)
   const swapping=/用.+换|拿.+换|交换|交易/.test(body)
   const nums=body.match(actionQuantity)??[]
   if(nums.length>(swapping?2:1)||/又|再去|接着|外加|撤单后|取消后|完了就|接下来|以后再|顺路|二选一/.test(body))return fail(bad)

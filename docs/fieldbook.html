@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta name="fogtide-source-sha256" content="9852afbf63452e812402b61029947041796e2c52dae5ff2156b000ff9fe73c1a">
+<meta name="fogtide-source-sha256" content="1a191eeba1fe71276c577105ce118cfca21bc4474ff5ae89d16f41d1ceb64165">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; script-src 'self' file:; style-src 'self' file:; base-uri 'none'; form-action 'none'">
-<title>雾潮守灯人 · 实现与验收手记 0.6.0</title>
+<title>雾潮守灯人 · 实现与验收手记 0.7.0</title>
 <link rel="stylesheet" href="fieldbook.css">
 <script src="fieldbook.js" defer></script>
 </head>
 <body id="top">
 <header><div class="bound">
-<nav><a href="../打开这里.html">← 试玩与设计目录</a><a href="../DesignPlan/FOGTIDE_技术详细设计.html">技术详设</a><a href="guide.html">守灯手册</a></nav>
-<div class="lead"><div><div class="eyebrow">FOGTIDE　 /　WINDOWS x64　 ·　 0.6.0</div>
+<nav><a href="../打开这里.html">← 试玩与设计目录</a><a href="../DesignPlan/FOGTIDE_首夜视听与技术设计.html">首夜设计</a><a href="guide.html">守灯手册</a></nav>
+<div class="lead"><div><div class="eyebrow">FOGTIDE　 /　WINDOWS x64　 ·　 0.7.0</div>
 <h1>实现与验收手记</h1>
-<p>跟着一笔改令回到营地，检查木箱里的实物。再翻开连续二十八夜的存档，看看谁还在守灯。</p>
+<p>首夜与同伴的新版结果见实测记录。逐日读数与十八组场景图表来自 0.6.0。</p>
 <div class="shortcuts"><a href="#impl">实现索引</a><a href="#qa">实测记录</a><a href="#diary">逐日读数</a><a href="#studio">本机工作室</a></div></div>
 <a href="images/shore.jpg"><img src="images/shore.jpg" alt="盐脊营地 · Windows 实机原图"></a></div>
 </div></header>
@@ -23,7 +23,41 @@
 <div class="bound layout">
 <aside><nav aria-label="手记章节"><a class="major" href="#impl">01　实现索引</a><a href="#impl-1">追一笔订单</a><a href="#impl-2">世界不跟着界面重开</a><a href="#impl-3">美术变成哪些运行资源</a><a href="#impl-4">数值表、双宿主和保全</a><a href="#impl-5">本版边界</a><a class="major" href="#qa">02　实测记录</a><a href="#qa-1">桌面版实际玩过什么</a><a href="#qa-2">与技术案逐项对照</a><a href="#qa-3">能不能一直活下去</a><a href="#diary">逐日读数</a><a href="#qa-4">发现过的问题与修复</a><a href="#qa-5">运行时表现与限制</a><a href="#qa-6">复查入口</a><a class="major" href="#studio">03　OpenGame 部署</a><a href="#studio-1">这台开发机</a><a href="#studio-2">从源工程更新</a><a href="#studio-3">新机器部署</a><a href="#studio-4">保全和恢复</a></nav></aside>
 <main><article aria-labelledby="impl"><h2 id="impl"><small>01 / 03</small>实现索引</h2>
-<p><a href="guide.pdf">十页玩家手册</a> · <a href="#qa">实测记录</a> · <a href="../DesignPlan/FOGTIDE_%E6%8A%80%E6%9C%AF%E8%AF%A6%E7%BB%86%E8%AE%BE%E8%AE%A1.html">技术详细设计</a> · <a href="https://github.com/yyhtc2-ai/FOGTIDE_AIGAME/tree/v0.6.0">本版源码</a></p>
+<p><a href="../SPEC.md">策划基线</a>　·　<a href="../DesignPlan/%E9%A6%96%E5%A4%9C%E4%B8%8E%E5%90%8C%E4%BC%B4-%E8%A7%86%E5%90%AC%E4%B8%8E%E4%BA%A4%E4%BA%92.md">美术、动画、特效、音效与界面</a></p>
+<p>以下增补优先于后面的 0.6 章节。基线保留以便旧档与旧版排查。</p>
+<div class="wide textual" role="region" aria-label="替换章节对照表" tabindex="0"><table>
+<thead>
+<tr>
+<th>替换章节</th>
+<th>写入端与只读端</th>
+<th>约束与验收</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>03–06、13</td>
+<td>world 判同层光源，simulation 在输入与救援后调用 life，再耗燃时，project 投影可见圈</td>
+<td>darkSince、nextDarkHit、warnedFor 用绝对步。40 预告，100 命中，周期 120，伤害 55。站立至多倒地，倒地再击只清算一次。T01–03</td>
+</tr>
+<tr>
+<td>09–12、15</td>
+<td>parse 归一化与拒绝，ledger 记意图与运单，actors 持灯和供给，work.feed 提交</td>
+<td>FOOD 实收三份潮菜，WOOD 按剩余夜长减燃时、实存和在途，KEEP 排他看火至黎明。预留不算实存，交接仍用 UID、rev 和租约。T04–06</td>
+</tr>
+<tr>
+<td>18–21</td>
+<td>Input 进单写者，Frame 传实际脚点、动作、光区、伤害步和告警。layout、game、rig、weather、sounds 只消费帧</td>
+<td>20 Hz，末三步单槽预按，输入失焦清理。手动工作先结算，托管接管例外。按帧间位移算步相，预告跟碰撞形，音频故障降级文字。T07–08</td>
+</tr>
+<tr>
+<td>22–23</td>
+<td>import_content 从表生成 catalog，Saves 验格式、内容指纹和地图版本，runtime 先写独立分支再继续</td>
+<td>仅旧版 185826c 配置允许 1 → 2，保留原档，未知拒写。按同种子及损坏代复验。T09</td>
+</tr>
+</tbody></table></div>
+<p>视觉尺寸、动作时序、配色、分辨率和混音参数以执行稿各表为准。五人静音辨识、首玩和实测性能须独立记录。不得将设计目标当作跑分。</p>
+<hr>
+<h3>雾潮守灯人 · 0.6.0 实现索引</h3>
+<p><a href="guide.pdf">十页玩家手册</a> · <a href="#qa">实测记录</a> · <a href="../DesignPlan/FOGTIDE_%E6%8A%80%E6%9C%AF%E8%AF%A6%E7%BB%86%E8%AE%BE%E8%AE%A1.md">技术详细设计</a> · <a href="https://github.com/yyhtc2-ai/FOGTIDE_AIGAME/tree/v0.6.0">本版源码</a></p>
 <p>这是一版可独立存档的 Windows x64 单机试玩。下面解释<strong>哪些设计已在同一局中连通、哪些仍是目标</strong>。具体通过了哪些检查，以实测记录为准。源码路径相对仓库根；设计资料包不含运行工程。</p>
 <h3 id="impl-1"><small>01</small>追一笔订单</h3>
 <p>教学首夜，阿岑在你左近。喊他备六捆，跟过去再改为四捆，或留在营地喊同一句。判断功能是否生效，看回营的木箱，不只看聊天框。</p>
@@ -132,7 +166,40 @@
 
   <div class="end"><a href="Implementation.md">Markdown 原稿 ↗</a><a href="#top">返回页首 ↑</a></div></article>
 <article aria-labelledby="qa"><h2 id="qa"><small>02 / 03</small>实测记录</h2>
-<p><a href="../%E6%89%93%E5%BC%80%E8%BF%99%E9%87%8C.html">试玩与设计目录</a> · <a href="guide.pdf">十页玩家手册</a> · <a href="#impl">实现范围</a> · <a href="../DesignPlan/FOGTIDE_%E6%8A%80%E6%9C%AF%E8%AF%A6%E7%BB%86%E8%AE%BE%E8%AE%A1.html">原验收矩阵</a> · <a href="https://github.com/yyhtc2-ai/FOGTIDE_AIGAME/releases/tag/v0.6.0">下载与校验</a></p>
+<p><a href="../SPEC.md">新策划案</a> · <a href="../DesignPlan/FOGTIDE_%E9%A6%96%E5%A4%9C%E8%A7%86%E5%90%AC%E4%B8%8E%E6%8A%80%E6%9C%AF%E8%AE%BE%E8%AE%A1.html">视听与交互</a> · <a href="#impl">技术增补</a> · <a href="guide.pdf">玩家手册</a></p>
+<p><strong>本轮已复验的内容</strong>　2027-01-01，Windows x64，教学种子 FOG-01。以下为脚本实测。下方 0.6 记录保留作历史对照。</p>
+<div class="wide textual" role="region" aria-label="项目对照表" tabindex="0"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>方法与结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>规则、读档与语句</td>
+<td>53 项基础规则、11 项存储测试通过。旧语料 120 条，新口语目标各 20 条，另测拒绝、抢占、断光、救援、按键预存及旧档分支。未做真人盲测。</td>
+</tr>
+<tr>
+<td>首夜</td>
+<td>浏览器以真实按键发两条口令，见证五捆入箱、同伴点灯。走出光圈收到预警，按 4 举火后生命保留 100。</td>
+</tr>
+<tr>
+<td>角色与界面</td>
+<td>4,140 帧图像检查，检查空帧和裁切。1024×620、1280×720、1920×1080 三档界面共 135 个状态，未报溢出。</td>
+</tr>
+<tr>
+<td>地图与时间</td>
+<td>每档 10,000 张地图，验证生成、可通行性与满员晨档读回。18 组 CPU 逻辑场景达标。三档托管各至第 57 日，玩家生还。中图三座副灯的模拟于第 29 日收到信号。</td>
+</tr>
+<tr>
+<td>重现</td>
+<td>npm.cmd run test:unit、npm.cmd run test:maps、npm.cmd run test:regions。打包后以独立档案运行 npm.cmd run test:windows，另用 tools/companion-check.mjs 测口语合作。</td>
+</tr>
+</tbody></table></div>
+<p><strong>已知范围</strong>　觅食优先采三份潮菜，未覆盖全套替代食谱。怪物动作叠加在既有造型上。未实测五人静音辨识、落脚漂移上限和每项操作百次延迟。长期托管有居民死亡风险。地图回放、加速模拟和 Windows 实时观测分开统计。</p>
+<hr>
+<h3>雾潮守灯人 · 0.6.0 历史实测记录</h3>
+<p><a href="../%E6%89%93%E5%BC%80%E8%BF%99%E9%87%8C.html">试玩与设计目录</a> · <a href="guide.pdf">十页玩家手册</a> · <a href="#impl">实现范围</a> · <a href="../DesignPlan/FOGTIDE_%E6%8A%80%E6%9C%AF%E8%AF%A6%E7%BB%86%E8%AE%BE%E8%AE%A1.md">原验收矩阵</a> · <a href="https://github.com/yyhtc2-ai/FOGTIDE_AIGAME/releases/tag/v0.6.0">下载与校验</a></p>
 <p><strong>对象</strong>：Windows x64 单人离线试玩，未签名。固定内容，默认种子 <code>FOG-01</code>。运行程序来自 <code>97e3cb2</code>；其后提交补充验收、文档和发行校验。除特别标注，桌面验收使用独立档案和打包后的真实程序，不修改玩家存档。下文的“实机”指程序在这台电脑上由脚本操作，不代表真人盲测或多台机器结果。</p>
 <div class="wide textual" role="region" aria-label="可复核的材料对照表" tabindex="0"><table>
 <thead>
@@ -325,7 +392,7 @@
 </tr>
 </tbody></table></div>
 <figure id="diary">
-<figcaption><span>实机观测　/　中型 · FOG-01</span><strong>守营的这二十八夜</strong></figcaption>
+<figcaption><span>0.6.0 历史记录 · 实机观测　/　中型 · FOG-01</span><strong>守营的这二十八夜</strong></figcaption>
 <p>这次只在出发时按了一次 T。选一天，查看当日首次读到的存档。开局是 05:00，之后的读数可能晚于日出几秒。柱高表示老汀当时的饱食值，满值为 100，并非全天均值。</p>
 <div class="explorer" hidden>
 <div class="stamp"><b id="day"></b><span id="moment"></span></div>
@@ -380,7 +447,7 @@
 <h3 id="qa-5"><small>05</small>运行时表现与限制</h3>
 <p>测试机：Windows 11 企业版 x64（26200），i7-12700，约 31.7 GiB 内存，RTX 3070 8 GiB（驱动 616.56）。目标为 1920×1080、标准画面 60 帧、帧间隔 P95 ≤20 毫秒、接管 ≤100 毫秒，模拟步 P95 &gt;10 毫秒预警。</p>
 <p><strong>实际地图</strong>：三档 × 营地 / 北林 / 浅滩 × 自然分布 / 将人群聚到附近。后者是人为安排的初始站位。每场窗口 21 秒，另在相同起点量 600 个逻辑步。共 22,643 帧，59.91–59.95 fps，单场最差 P95 / P99 为 16.8 / 16.8 毫秒；超过 50 毫秒共 0 帧，最长 50 毫秒。72 次接管，最慢 20.6 毫秒。最慢一组逻辑步 P95 为 0.0398 毫秒。</p>
-<details class="regions"><summary>逐场查看 18 组实图测量</summary>
+<details class="regions"><summary>0.6.0 历史记录 · 逐场查看 18 组实图测量</summary>
 <p>帧间隔、接管与逻辑步都用毫秒。每场接管只记录 4 次，不能把单个地点的最大值当作普遍上界。</p>
 <div class="wide" tabindex="0" role="region" aria-label="十八个实图场景测量">
 <table><thead><tr><th>场景</th><th>站位</th><th>帧数</th><th>fps</th><th>帧 P95</th><th>最慢帧</th><th>最慢接管</th><th>逻辑 P95</th></tr></thead>
@@ -570,6 +637,6 @@ node OpenGame/sync.mjs --create
   <div class="end"><a href="../OpenGame/README.md">Markdown 原稿 ↗</a><a href="#top">返回页首 ↑</a></div></article>
 </main>
 </div>
-<footer><div class="bound">雾潮守灯人 · 0.6.0　 /　 单机试玩　　<a href="../打开这里.html">返回设计目录 ↑</a></div></footer>
+<footer><div class="bound">雾潮守灯人 · 0.7.0　 /　 单机试玩　　<a href="../打开这里.html">返回设计目录 ↑</a></div></footer>
 </body>
 </html>

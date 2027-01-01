@@ -14,6 +14,10 @@ export class Session {
   sprint=false
   walk:Position[]=[]
   holding=false
+  pending?:{input:Extract<Input,{k:'attack'|'dash'}>;until:number}
+  harvest?:{key:string;at:number}
+  approach?:string
+  observed?:{fuel:number;at:number}
   input:Input[]=[]
   acknowledged=0
   ticket=''
@@ -70,7 +74,7 @@ export class Session {
     return Math.abs(p.x-h.x)<=VIEW_HEIGHT*aspect/2&&Math.abs((p.z-h.z)*SCALE_Z+LIFT)<=VIEW_HEIGHT/2
   }
   revealed(p:Position){
-    return this.canSee(p)&&(!this.clock.dark&&!this.inCave(p)||dist2(p,this.player)<=22.5625||this.lit(p))
+    return this.canSee(p)&&(!this.clock.dark&&!this.inCave(p)||this.lit(p))
   }
   /** Actors only: this gate is used for each direction separately, not just for subtitles. */
   hears(h:Human){
@@ -81,15 +85,15 @@ export class Session {
   }
   near(a:Position,b:Position,d=P.aidRange){return dist2(a,b)<=d*d+1e-7&&this.sight(a,b)}
   inCave(h:Position){return this.land.get(h.x,h.z)===Tile.Gallery}
-  warm(h:Position){return this.w.fuel>0&&dist2(h,lamp)<=P.warmZone**2}
+  warm(h:Position){return this.w.fuel>0&&!this.inCave(h)&&dist2(h,lamp)<=P.warmZone**2}
   lit(h:Position){
     if(this.warm(h))return true
-    if(this.w.ground.some(q=>q.stack.id==='tinder'&&q.stack.light&&q.stack.fuel&&dist2(h,q)<=16))return true
+    if(this.w.ground.some(q=>q.stack.id==='tinder'&&q.stack.light&&q.stack.fuel&&dist2(h,q)<=16&&this.inCave(h)===this.inCave(q)))return true
     for(const v of this.w.humans){
       const r=lampDistance(v.pack)
-      if(r&&dist2(v,h)<=r*r)return true
+      if(r&&!v.dead&&dist2(v,h)<=r*r&&this.inCave(v)===this.inCave(h))return true
     }
-    return this.w.structures.some(s=>s.kind==='beacon'&&s.fixed&&dist2(h,s)<=36)
+    return this.w.structures.some(s=>s.kind==='beacon'&&s.fixed&&dist2(h,s)<=36&&this.inCave(h)===this.inCave(s))
   }
   covered(h:Position){
     return this.w.structures.some(s=>(s.kind==='tent'||s.kind==='shelter')&&dist2(h,s)<4.6)
@@ -146,6 +150,7 @@ export class Session {
   }
   visit(){
     const h=this.player,step=8,n=this.land.n/step
+    if((this.clock.dark||this.inCave(h))&&!this.lit(h))return
     const x=Math.floor((h.x+this.land.h)/step),z=Math.floor((h.z+this.land.h)/step)
     if(this.fogStep!==x+z*n){
       this.fogStep=x+z*n
@@ -160,7 +165,7 @@ export class Session {
     }
   }
   controllable(h:Human){return h!==this.player||this.w.auto}
-  clearInputs(){this.steer=at(0,0);this.sprint=false;this.walk=[];this.holding=false;this.input=[]}
+  clearInputs(){this.pending=this.harvest=this.approach=undefined;this.steer=at(0,0);this.sprint=false;this.walk=[];this.holding=false;this.input=[]}
 }
 
 export function segmentDistance(q:Position,a:Position,b:Position){
@@ -175,7 +180,7 @@ export function human(id:string,base:Person,p:Position,side:Faction,t:number,var
   const h:Human={
     ...pos(p),id,name:variant?c.role+'·'+['桦','桐','松','杉','梧','樟','桂','杏','柳','柏','榆','柚'][variant-1]:c.name,base,
     home:pos(p),role:c.role,side,fitness:c.fitness,mind:c.mind,trust:c.trust??100,loyalty:c.loyalty??0,
-    hp:100,food:P.startFood,stamina:100,cold:0,mist:0,wet:false,wetTicks:0,warmTicks:0,shadeTicks:0,heatTicks:0,
+    darkSince:null,nextDarkHit:null,warnedFor:null,hp:100,food:P.startFood,stamina:100,cold:0,mist:0,wet:false,wetTicks:0,warmTicks:0,shadeTicks:0,heatTicks:0,
     hot:false,hungerTicks:0,coldTicks:0,mistTicks:0,labor:0,rest:0,dashUntil:0,dashLeft:0,dashDir:at(0,0),
     rootedUntil:0,recovery:0,hit:-1000,harm:'',down:null,dead:false,facing:base==='keeper'?at(.93,.36):at(-1,.2),
     moving:false,running:false,pack,action:null,mindState:still(t,'整备'),memories:[],fightUntil:0,surrendered:false,
@@ -333,6 +338,14 @@ export function newWorld(init:Create,branch:string):Session{
       place('pillar-1','pillar',nextTo('light3',2,2))
       place('pillar-2','pillar',nextTo('light3',-2,-2))
     }
+  }
+  // Shared shelter stock. No consumption of terrain or loot RNG.
+  const shelters:Human[]=[]
+  for(const h of humans)if(h.side!=='camp'){
+    if(shelters.some(q=>dist2(q.home,h.home)<=9&&land.direct(q.home,h.home,true)))continue
+    shelters.push(h)
+    for(let i=1;i<Math.ceil(calendar(t).season.night/P.tinderSec);i++)
+      insert(h.pack.bag,stack('tinder',1,'shelter-'+h.id+'-'+i,t))
   }
   const nests=[at(10.5,3),nextTo('light3',3,-2),here(7,6),here(3,-14),at(0,-6),here(-15,-5),here(-22,12),here(5,3)]
   function beast(i:number,p:Position,key:string){

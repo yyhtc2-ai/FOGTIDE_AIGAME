@@ -108,6 +108,7 @@ export class UI{
   zoom=0
   policy:Policy='guard'
   along=''
+  pickedSource=false
   feed:'box'|'self'='box'
   amount=5
   lastCode=''
@@ -148,7 +149,7 @@ export function setup(ui:UI){
    ${head('选择一座海岸')}
    <div class="sizes">${buttons}</div>
    <p class="reading">${titles[ui.size]}</p>
-   <p class="hint note">三人从盐脊营地出发，人数不含老汀。地图大小不会改变说话范围，开局后不可更换。</p>
+   <p class="hint note">首夜 90 秒 · 06:30 入夜 · 主灯至少 5 捆干柴。教学从暮色开始。</p>
    <div class="modes">${btn('tutorial:yes','教学首夜　05:00',ui.teaching?'on':'')}${btn('tutorial:no','自由生存　00:00',!ui.teaching?'on':'')}</div>
    <label class="seed">地图种子<input id="seed" value="${safe(ui.seed)}" maxlength="40" autocomplete="off" spellcheck="false" placeholder="${ui.teaching?'FOG-01':'留空随机生成'}"></label>
    <footer><span class="hint">${ui.user.ready?'新开独立旅程，保留旧存档。':'时间无尽，老汀死亡才会结束。'}</span>${btn('embark','进入营地　→','gold')}</footer>`,'newgame')

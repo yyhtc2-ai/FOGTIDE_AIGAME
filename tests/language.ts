@@ -34,7 +34,7 @@ async function scenarios(){
   const send=(m=word)=>say(s,hear(s,m))
   const reply=async(k:Topic)=>{entries.at(-1)!.reply(k);await after();it.poll(s)}
   const state=facts(s)
-  for(const line of [...unclear,...illegal])send(line)
+  for(const line of [...unclear.filter(x=>x!=='阿岑，去砍柴。'),'阿岑，不要去砍柴。',...illegal])send(line)
   assert.equal(facts(s),state);assert(!entries.length)
   const h=s.w.humans[1]
   send();assert(it.view(s).busy)
@@ -79,7 +79,7 @@ async function compare(){
       assert(!it.submit(s,d))
     }
     const state=facts(s)
-    for(const text of [...unclear,...illegal])say(s,hear(s,text))
+    for(const text of [...unclear.filter(x=>x!=='阿岑，去砍柴。'),'阿岑，不要去砍柴。',...illegal])say(s,hear(s,text))
     assert.equal(facts(s),state);assert.equal(loc.stats.requests,0)
     console.log(key,'120 regression rows handled by rules as designed; zero model calls')
     const times:number[]=[]

@@ -75,7 +75,7 @@ function collect(id:Item,target:number){
     const node=w.nodes.filter(q=>q.item===id&&s.available(q.key,h.id,q.count)>0).sort((a,b)=>dist2(h,a)-dist2(h,b))[0]
     if(!node||attempts>28)throw Error('No harvest: '+id+' '+explain())
     go(node)
-    if(!node.count)continue
+    if(!s.available(node.key,h.id,node.count))continue
     assert(listTargets(s).some(v=>v.key===node.key),'Interaction not visible '+explain())
     const before=held(id)
     issue({k:'use',key:node.key,verb:'pluck'})

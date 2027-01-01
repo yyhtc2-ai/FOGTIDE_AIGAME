@@ -3,7 +3,7 @@ import {C,P,HZ,DAY,VIEW_HEIGHT,SCALE_Z,at,pos,keys,dist2,dist,clamp,slots,recipe
 import {standing,Session} from './world'
 import {footprint} from './footprint'
 import {craftCheck,listTargets} from './work'
-import {amount,countWood,lights} from './items'
+import {amount,countWood,lights,lampDistance} from './items'
 
 export function actor(s:Session,h:Human):PublicActor{
   const p=h.pack,j=h.action,down=h.down!==null
@@ -11,6 +11,7 @@ export function actor(s:Session,h:Human):PublicActor{
   for(const k of slots)if(p.gear[k])gear[k]=p.gear[k]!.id
   const state:PublicActor={
     id:h.id,name:h.name,role:h.duty||h.role,base:h.base,side:h.side,...pos(h),down,hostile:h.fightUntil>s.t&&!h.surrendered,
+    stride:h.stride,contact:h.contact,impact:h.impact,downAt:h.down??undefined,risen:h.risen,
     moving:h.moving,running:h.running,facing:pos(h.facing),hit:h.hit,gear,...lights(p),carries:countWood(p),wet:p.wet>0,
     full:!!p.gear.mainHand?.water,surrendered:h.surrendered,
     pose:down?'down':h.dashLeft?'dash':h.moving?'walk':j?.kind??'idle',
@@ -41,6 +42,7 @@ export function guidance(s:Session,stock:number|null){
   if(h.cold>=80)return '快回风箱灯旁取暖。'
   const min=Math.ceil(c.season.night/P.fuelSec)
   if(c.dark){
+    if(!s.revealed(lamp)&&!s.near(h,lamp))return "留在光里 · 靠近营地查看灯火"
     const short=Math.ceil(Math.max(0,DAY-c.local-w.fuel)/(HZ*P.fuelSec))
     if(!short)return '余火足够到天明。趁灯亮，做点吃的。'
     return !w.fuel?'风箱灯未燃 · 近灯按 E 添柴':'守到天明还需要 '+short+' 捆干柴。'
@@ -76,17 +78,29 @@ export function project(s:Session):Frame{
   const targets=listTargets(s)
   if(w.outpost.guest&&!w.outpost.guestSafe&&s.near(h,well))targets.unshift({...well,key:'guest',type:'rescue',title:'等待救治的伤者',
     sub:'给砚九的妹妹一卷苔布',verb:'aid',label:'送药给伤者',score:-1,allowed:true})
-  const stock=s.revealed(s.camp)?amount(s.camp.bag,'bundle'):null
+  const exposed=(s.clock.dark||s.inCave(h))&&!s.lit(h)
+  const layer=s.inCave(h)
+  const lightZones:(import('../contracts').Position&{radius:number})[]=[]
+  function add(p:import('../contracts').Position,radius:number){
+    if(radius&&s.inCave(p)===layer&&Math.abs(p.x-h.x)<=VIEW_HEIGHT*s.ratio/2+radius&&Math.abs(p.z-h.z)<=VIEW_HEIGHT/SCALE_Z/2+radius+2)lightZones.push({...pos(p),radius})
+  }
+  if(w.fuel)add(lamp,P.warmZone)
+  for(const q of w.humans)if(!q.dead)add(q,lampDistance(q.pack))
+  for(const q of w.ground)if(q.stack.id==='tinder'&&q.stack.light&&q.stack.fuel)add(q,4)
+  for(const q of w.structures)if(q.kind==='beacon'&&q.fixed)add(q,6)
+  if(s.revealed(lamp)||s.near(h,lamp))s.observed={fuel:w.fuel,at:w.t}
+  const incoming=w.orders.reduce((n,o)=>n+(o.request.item==='bundle'&&o.request.intent==='gather'?Math.max(0,o.wanted-o.received):0),0)
+  const stock=s.revealed(s.camp)||s.near(h,lamp)?amount(s.camp.bag,'bundle'):null
   const actors=w.humans.filter(q=>q===h||!q.dead&&s.revealed(q)).map(q=>actor(s,q))
   const frame:Frame={
-    t:w.t,session:s.ticket,seq:s.acknowledged,paused:s.paused,auto:w.auto,policy:w.strategy,me:h,actors,
+    lightZones,exposed,incoming,observedAt:s.observed?.at,t:w.t,session:s.ticket,seq:s.acknowledged,paused:s.paused,auto:w.auto,policy:w.strategy,me:h,actors,
     threats:w.beasts.filter(b=>b.active&&s.revealed(b)&&!(b.kind==='lampMoth'&&!s.clock.dark))
       .map(b=>b.wind?{...b,wind:footprint(s,b.wind,b.kind==='finEel',b.kind==='ropeOtter'&&b.target==='rope',Math.round(C.enemies[b.kind].windup*HZ))}:b),
-    fauna:w.fauna.filter(a=>s.revealed(a)),resources:w.nodes.filter(nearby),
-    boxes:w.crates.filter(b=>b.faction==='camp'&&s.near(h,b)),stations:w.structures.filter(nearby),
+    fauna:w.fauna.filter(a=>s.revealed(a)),resources:w.nodes.filter(q=>nearby(q)&&(!s.clock.dark&&!s.inCave(q)||s.lit(q))),
+    boxes:w.crates.filter(b=>b.faction==='camp'&&s.near(h,b)),stations:w.structures.filter(q=>nearby(q)&&(!s.clock.dark&&!s.inCave(q)||s.lit(q))),
     drops:w.ground.filter(a=>s.revealed(a)),bait:w.bait.filter(a=>s.revealed(a)),
     visible:actors.filter(q=>q.id!==h.id&&!q.down).map(q=>q.name),
-    targets,craft:craftList(s),chat:w.chat,known:w.known,explored:w.explored,fuel:w.fuel,chestWood:stock,night:w.lastNight,
+    targets,craft:craftList(s),chat:w.chat,known:w.known,explored:w.explored,fuel:s.observed?.fuel??0,chestWood:stock,night:w.lastNight,
     nights:w.goodNights,diedAt:w.diedAt,signal:w.signal,relit:w.structures.filter(a=>a.kind==='beacon'&&a.fixed&&w.known.includes(a.key)).map(a=>a.key),beacons:w.structures.filter(a=>a.kind==='beacon'&&a.fixed).length,
     ropeHits:w.ropeHits,notices:nByState(s,h),tutorial:w.tutorial,tutorialDone:w.tutorialDone,
     historyCount:w.chat.filter(a=>a.kind==='npc').length,guide:guidance(s,stock),alarm:s.alarm

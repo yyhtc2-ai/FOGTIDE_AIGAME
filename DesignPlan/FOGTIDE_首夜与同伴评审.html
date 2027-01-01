@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>雾潮守灯人 · 首夜与同伴 ｜ 0.7 策划评审</title>
+<style>
+*{box-sizing:border-box}html{scroll-padding-top:72px}body{margin:0;color:#172f32;background:#f5f1e6;font:16px/1.7 "Microsoft YaHei",sans-serif}a{color:#196158;text-underline-offset:4px}b,strong{font-weight:700}h1,h2,h3,p,figure{margin:0}h1,h2,h3,.serif{font-family:Georgia,"Songti SC",SimSun,serif;font-weight:700;line-height:1.25}button,textarea{font:inherit}button,summary{cursor:pointer}button{border:1px solid #b9b5a6;border-radius:5px;padding:7px 14px;color:inherit;background:transparent;font-size:14px;font-weight:bold;line-height:1.5}button:hover{background:#e5dfcb}button[aria-pressed=true],button.main{background:#195650;color:white;border-color:#195650}button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #e79a40;outline-offset:3px}button:disabled{cursor:default;opacity:.5}
+header{position:sticky;top:0;z-index:8;background:#102d30;color:#f2e5c5;border-bottom:2px solid #bd9156}.wrap{width:min(1440px,93vw);margin:auto}header .wrap,nav,.bar,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header .wrap{min-height:58px}header a{color:inherit;text-decoration:none;font-size:14px}nav{gap:26px}nav a:hover{text-decoration:underline}.brand{font:bold 19px Georgia;letter-spacing:3px}.brand i{color:#f3bf71;font-style:normal}.intro{padding:32px 0 20px;align-items:end}.tag{font-size:13px;letter-spacing:2px;color:#8d462d;font-weight:bold}.intro h1{font-size:clamp(35px,3.4vw,57px);margin:6px 0}.intro p,.muted,figcaption{color:#516564}.intro p{font-size:16px}.row{justify-content:flex-start;gap:7px}.review{display:grid;grid-template-columns:minmax(0,2.7fr) minmax(295px,1fr);gap:24px}.review>*,.plans>*{min-width:0}.board{container-type:inline-size;background:#0b1c22;position:relative;aspect-ratio:16/9;overflow:hidden;box-shadow:0 3px 8px #142f3030;border-radius:5px}
+#scene{position:absolute;inset:0;font-size:1.72cqw;line-height:1.2;color:#f9edd1;background:#04080d;isolation:isolate}
+.land,.shade,#old{position:absolute;inset:0}.land{background:url("assets/Review05/09-saltwind.png") center/cover}.person{position:absolute;transform:translate(-50%,-94%);width:var(--size);aspect-ratio:1;background:url("assets/Review05/10-cast.png") var(--u) var(--v)/400% 200% no-repeat;filter:drop-shadow(.18cqw .24cqw .13cqw #352b23ab)}
+#old{width:100%;height:100%;object-fit:cover}.shade{pointer-events:none;box-shadow:inset 0 0 6cqw #19180f57}
+#scene[data-sun=dusk] .shade{background:linear-gradient(#b547252e,#db711731 59%,#33153866)}
+#scene[data-sun=lit] .shade{background:radial-gradient(ellipse 26% 34% at 54% 48%,#ffbc4152 5%,#ffad3e29 56%,#1e1c2166 80%,#04080d 100%)}
+#scene[data-sun=dark] .shade{background:#04080d}
+#scene[data-sun=hand] .shade{background:radial-gradient(ellipse 16% 22% at 49% 53%,#ffbe4152 5%,#ffad3e29 57%,#171c22ab 84%,#04080d 100%)}
+.chip,.dial,.badge,.item,.sig{background:#122c30f5;border:.17cqw solid #c19457;box-shadow:0 0 0 .18cqw #241c15d9,0 .25cqw .48cqw #130f0c66;color:#f9edcd}
+.chip{position:absolute;top:3.9%;left:2.3%;border-radius:.35cqw;padding:.72cqw 1.1cqw;letter-spacing:.04em;font-weight:bold}.chip b{color:#ffd27a}.badge,.dial{border-radius:50%;display:grid;place-content:center;text-align:center;font-family:Georgia,SimSun,serif;font-weight:bold}
+.dial{position:absolute;right:2.4%;top:4%;width:10.3%;aspect-ratio:1;background:repeating-conic-gradient(#162d32 0 1.8deg,transparent 1.8deg 22.5deg),conic-gradient(#f4c269 0 225deg,#cc6945 225deg 292.5deg,#38536b 292.5deg 360deg);outline:.18cqw solid #f3d794;outline-offset:.24cqw}
+.dial div{position:absolute;inset:13%;border-radius:50%;background:#122b31;border:.14cqw solid #4e3924;display:flex;flex-direction:column;justify-content:center;font-size:1.36cqw}.dial b{font:700 2.02cqw Georgia}.dial i{position:absolute;width:.34cqw;top:-.67cqw;left:calc(50% - .17cqw);height:calc(50% + .67cqw);transform-origin:center bottom;background:linear-gradient(#fff 0 33%,transparent 33%);filter:drop-shadow(0 0 .1cqw #452310)}
+.status{position:absolute;right:14.4%;top:5.3%;display:flex;gap:.65cqw}.badge{width:5.55cqw;aspect-ratio:1;line-height:1.05;font-size:1.25cqw;border:.32cqw double #e9b86a}.badge b{font:700 2.04cqw Georgia}.badge:first-child{background:#80372d}.badge:nth-child(2){background:#664720}.badge:nth-child(3){background:#26564b}
+#phase{position:absolute;top:24.8%;right:2.2%;background:#112833e8;font-size:1.34cqw;padding:.4cqw .7cqw;border-radius:.4cqw}.signs{position:absolute;left:1.5%;top:32%;display:grid;gap:.63cqw}.sig{font-size:1.35cqw;text-align:center;padding:.5cqw;border-radius:.3cqw 1.3cqw 1.3cqw .3cqw}.sig svg{display:block;width:3.35cqw;height:3.35cqw;margin:auto}
+#message{position:absolute;left:49%;top:61%;transform:translateX(-50%);padding:.55cqw 1cqw;border:1px solid #e7c78296;background:#0e2329ef;border-radius:.4cqw;white-space:nowrap;font-size:1.58cqw}#scene[data-sun=dark] #message{top:53%;font-size:2.2cqw;border:0;background:none;color:#ffb390}#threat{position:absolute;left:49%;top:44%;transform:translate(-50%,-50%);font-size:2.4cqw;font-weight:bold;color:#ffe5b0;white-space:nowrap}#threat:not(:empty):before,#threat:not(:empty):after{content:'⟩⟩';color:#be634c;margin:0 1.2cqw}#threat:not(:empty):after{content:'⟨⟨'}
+.belt{position:absolute;bottom:3.4%;left:50%;transform:translateX(-50%);display:flex;gap:.4cqw}.item{display:block;position:relative;background:linear-gradient(#e9cd90,#b59566);width:5.48cqw;height:5.48cqw;border:.25cqw solid #452f24;border-radius:.55cqw;box-shadow:0 0 0 .13cqw #edcf8c,0 .4cqw .4cqw #130f0c99}.item svg{position:absolute;inset:7%;width:86%;height:86%}.item small{position:absolute;left:-.26cqw;top:-.45cqw;background:#1a302f;border-radius:50%;font:700 1.23cqw/1.6cqw Georgia;width:1.6cqw;text-align:center}.item em{position:absolute;bottom:0;right:0;background:#142c31;font:700 1.25cqw Georgia;padding:0 .23cqw}.item.empty{background:#352e26d9}.item.hot{outline:.34cqw solid #ffd159;outline-offset:.18cqw}.manual{position:absolute;bottom:4%;right:2%;background:#112833d9;padding:.35cqw .7cqw;font-size:1.3cqw}
+figcaption{font-size:13px;margin-top:9px}.panel{border-top:3px solid #315956;padding:15px 0 0}.panel h2{font-size:26px;margin:7px 0 12px}.switch{display:grid;grid-template-columns:1fr 1fr;gap:7px}.switch button{padding:8px 4px}.block{margin:18px 0 12px;padding:14px 0;border-top:1px solid #bab59f;border-bottom:1px solid #bab59f}.block label{display:flex;justify-content:space-between;font-size:14px;font-weight:bold}input[type=range]{accent-color:#9d462c;width:100%;margin:14px 0 2px}.marks{display:flex;justify-content:space-between;font:13px Georgia;color:#5c655c}.outcome{margin-top:12px;line-height:1.6;font-size:15px}.panel h3{font-size:20px;color:#93412b;margin-bottom:6px}.wide{width:100%;margin-top:12px}#rescue[aria-pressed=true]{background:#8c4029;border-color:#8c4029}
+.part{margin-top:40px;border-top:1px solid #a9ac9e;padding-top:24px}.part h2{font-size:clamp(24px,2.4vw,37px);margin:5px 0 14px}.plans{display:grid;grid-template-columns:1fr 2.3fr;gap:24px;margin-top:16px}.choices{display:grid;gap:8px;align-content:start}.choices button{text-align:left;font-size:17px;padding:13px}.answer{background:#153438;color:#f8ecd0;padding:22px 28px;border-radius:6px}.answer h3{color:#ffd387;font-size:23px;margin:8px 0 18px}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.steps p{border-top:1px solid #89a097;padding-top:10px;font-size:15px}.steps b{display:block;color:#accebb}.answer small{color:#bfdbcc;font-size:14px}.pre{font-size:15px;margin:8px 0;color:#536966}
+details{border-top:1px solid #c2bfad}summary{font-size:19px;line-height:1.45;font-weight:700;padding:17px 4px}summary:hover,details[open] summary{color:#984226}details[open]{padding-bottom:20px}details p{margin:11px 0;max-width:88ch}table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.65}th,td{text-align:left;vertical-align:top;border-bottom:1px solid #d2cbb7;padding:10px 12px}th{background:#254848;color:#fff6dd}td:first-child{min-width:120px;font-weight:700;color:#1b534d}tr:nth-child(even){background:#ece8da}.scroll{overflow-x:auto;margin:16px 0}#votes{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.vote{border-top:3px solid #b18552;padding:16px 0}.vote strong{display:block;margin-bottom:10px}textarea{border:1px solid #bbb9a7;width:100%;padding:12px;background:#fffdf5;color:#142e31;border-radius:4px}footer{padding:20px 0 48px}#result{color:#1f5854}
+@media(max-width:990px){.review,.plans{grid-template-columns:1fr}.panel{padding-top:10px}.switch{grid-template-columns:repeat(4,1fr)}.choices{grid-template-columns:repeat(3,1fr)}.choices button{font-size:15px;text-align:center;padding:9px 3px}#votes{grid-template-columns:1fr;gap:0}.intro{padding-top:20px}}@media(max-width:650px){nav{gap:10px}.brand{font-size:15px}.wrap{width:94vw}.steps{grid-template-columns:1fr}.answer{padding:17px}.switch{grid-template-columns:1fr 1fr}table{min-width:680px}header .wrap{gap:3px;padding:8px 0}.intro h1{font-size:34px}.tag{font-size:12px}header a{font-size:12px}.part{margin-top:26px}.panel h2{font-size:22px}}@media print{header,button,#votes,textarea,#review,footer{display:none!important}.wrap{width:100%}.review,.plans{display:block}details{break-before:page}tr{break-inside:avoid}.board,.answer,th{print-color-adjust:exact;-webkit-print-color-adjust:exact}.scroll{overflow:visible}td,th{font-size:10pt;padding:5px}}
+.timing{display:grid;grid-template-columns:1.75fr 1fr;gap:26px;margin:22px 0}.timing>div{min-width:0}.track{display:flex;gap:2px;margin-top:22px;height:32px}.track i{background:#b1c7bf;flex:1;border-radius:2px}.track .hit{background:#b34124}.track .buffer{background:#287062}.track .prep{background:#d5ae67}.track .now{outline:3px solid #182f32;outline-offset:1px;position:relative}.track .now:after{position:absolute;top:-17px;left:50%;transform:translateX(-50%);content:"";border:5px solid transparent;border-top-color:#182f32}.beat{background:#eae3d2;border-left:3px solid #a87b48;padding:16px 22px}.beat h3{font-size:24px;margin:5px 0 9px}.beat span{color:#89422b;font-size:14px}.beat p{font-size:15px}#moment{font-weight:700;color:#89422b}#keys button{padding:5px 9px;font-size:13px}#keys{margin-top:14px}@media(max-width:900px){.timing{grid-template-columns:1fr}.track{gap:1px}}</style></head><body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="it-axe" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#c08043" d="M8 52Q21 40 38 8l6 3Q27 44 14 58L8 56Z"/>
+      <path fill="#a5b5b0" d="M27 11l8-3 11 11q5 4 11 5-2 13-14 20l-6-12-15-12Z"/>
+      <path fill="#5e7977" stroke="none" d="M24 20l6-7q5 13 21 13l-10 9-3-5Z"/>
+      <path fill="#fff0ce" d="M38 34q10-3 19-10-2 13-14 20Z"/>
+      <path fill="#f1b44e" d="M25 25L39 11l6 7-13 13Z"/>
+      <path stroke-width="2.4" d="M34 18l5 6"/>
+    </g>
+  </symbol>
+  <symbol id="it-torch" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#b97b42" d="M12 55l12-30 14 5-19 28Z"/>
+      <path fill="#cd502b" d="M24 33Q12 23 29 11l-1 10Q38 15 37 6q11 5 10 16l7-4q2 16-20 20Z"/>
+      <path fill="#ffd25e" stroke="none" d="M29 34q-2-7 6-13v6l8-7q3 10-8 16Z"/>
+      <path fill="#f1b44e" d="M23 29l15 8-5 7-14-7Z"/>
+      <path stroke-width="2.5" d="M29 33l-4 7"/>
+    </g>
+  </symbol>
+  <symbol id="it-hammer" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#bc8049" d="M8 51l31-40 7 6-30 41Z"/>
+      <path fill="#b95335" d="M8 51l10-13 9 7-11 13Z"/>
+      <path fill="#869899" d="M19 16l8-10 9 1 22 18-1 9-8 10-9-2-21-18Z"/>
+      <path fill="#445c61" stroke="none" d="M21 19l19 15 1 6-20-17Z"/>
+      <path fill="#ded9be" d="M40 34l10-13 8 4-1 9-8 10-9-2Z"/>
+      <path fill="none" d="M21 17l19 17"/>
+      <path fill="#edac48" d="M26 29L39 10l6 5-13 19Z"/>
+    </g>
+  </symbol>
+  <symbol id="it-bucket" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="none" stroke-width="6" d="M15 28Q16 7 32 7t17 21"/>
+      <path fill="none" stroke="#e2b275" stroke-width="2.5" d="M15 28Q16 7 32 7t17 21"/>
+      <path fill="#cd8a45" d="M10 25h44l-5 28q-16 8-34 0Z"/>
+      <path fill="#87512f" stroke="none" d="M12 27l4 25 10 3-3-24Z"/>
+      <path fill="#72452a" d="M10 25c1-9 42-9 44 0-2 9-43 9-44 0Z"/>
+      <path fill="none" stroke-width="2.5" d="M24 32l2 23m14-23-2 23"/>
+      <path fill="#a2b9aa" d="M12 35q20 7 40 0l-1 7q-19 7-38 0Z"/>
+    </g>
+  </symbol>
+  <symbol id="it-spear" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#c98843" d="M7 53l30-31 6 6-31 30Z"/>
+      <path fill="#bed0be" d="M32 27l1-12 14-9-9 12v6h7l13-8-10 14-11 2Z"/>
+      <path fill="#bd492e" d="M31 29Q22 18 7 28l9 1-4 6q11-5 19 0Z"/>
+      <path fill="#ecb450" d="M24 33l7-8 9 9-8 7Z"/>
+      <path stroke-width="2.4" d="M28 29l8 8"/>
+    </g>
+  </symbol>
+  <symbol id="it-coat" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#816045" d="M19 17h25l7 36-20 4-19-4Z"/>
+      <path fill="#dfad64" d="M19 34l27-2 1 7-28 2Z"/>
+      <path fill="#f1b436" d="M31 15l13-2q8 6 14 33l-10-7 1 11q-12-10-18-35Z"/>
+      <path fill="#ffca54" d="M35 15q-4 22-23 41l2-12-8 5 6-20q3-12 11-16Z"/>
+      <path fill="#d28827" stroke="none" d="M15 26l4-9 14 1-4 10-5 7 2-9Z"/>
+      <path fill="#bf702d" d="M18 15l5-8q10 4 19 0l4 9-13 6Z"/>
+      <circle cx="33" cy="20" r="4" fill="#ffe7a0"/>
+    </g>
+  </symbol>
+  <symbol id="it-hat" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#be502d" d="M27 34Q23 48 8 50l9 2-4 5q14-1 19-21Z"/>
+      <path fill="#7d482d" d="M7 39Q21 23 57 23c6 16-46 33-50 16Z"/>
+      <path fill="#f8bb43" d="M7 39Q13 20 24 10q2-3 6-2 15 4 27 15Q33 20 7 39Z"/>
+      <path fill="#d5892c" stroke="none" d="M29 10l11 14 13-2Q42 13 29 10Z"/>
+      <path fill="none" d="M19 17q8-1 16-7"/>
+      <path fill="none" stroke="#fff0ab" stroke-width="2.5" d="M16 29q3-5 8-8"/>
+    </g>
+  </symbol>
+  <symbol id="it-rack" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#b87c42" d="M14 8l9-1 3 48-9 2Zm26 0l8-1 3 47-8 2Z"/>
+      <path fill="#dda25b" d="M8 15l46-3 1 9-46 3Zm2 29l46-3 1 9-46 3Z"/>
+      <path fill="#865232" d="M12 30l42-3 1 8-42 3Z"/>
+      <path stroke-width="6" d="M16 14l31 33M44 13L21 50"/>
+      <path stroke="#efc788" d="M16 14l31 33M44 13L21 50"/>
+      <path fill="#b94c30" d="M27 31l5-6 6 5-5 6Z"/>
+    </g>
+  </symbol>
+  <symbol id="it-lamp" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="32" cy="15" r="9" fill="none" stroke-width="5"/>
+      <path fill="#ed9e34" d="M21 21h22l7 14-6 16H20l-6-16Z"/>
+      <path fill="#ffdd76" d="M27 22h10l5 13-5 16H27l-5-16Z"/>
+      <path fill="#fff8cf" stroke="none" d="M32 27l5 8-5 10-5-10Z"/>
+      <path fill="#9f6035" d="M17 24l4-8h22l4 8ZM16 57l3-8h26l3 8Z"/>
+      <path stroke="#f3bd59" stroke-width="2.4" d="M24 20h12M23 53h14"/>
+    </g>
+  </symbol>
+  <symbol id="it-boot" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#965132" d="M23 10l19-2 1 20q14-2 15 12l-31 4Z"/>
+      <path fill="#d99548" d="M21 9l23-3 1 8-22 3Z"/>
+      <path fill="#b87841" d="M10 19l21-3 1 19 10 3q9 3 8 12l-36 4Z"/>
+      <path fill="#6e402e" d="M13 49l37-3 1 7-23 3-3-2-2 3-9 1Z"/>
+      <path fill="#deb673" d="M7 18l25-4 2 9-25 4Z"/>
+      <path fill="none" d="M18 30l15 7m-17 2 15-10"/>
+    </g>
+  </symbol>
+  <symbol id="it-leaf" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#6e986b" d="M29 54Q4 40 9 17q8 0 14 12l4 7Z"/>
+      <path fill="#527f68" d="M26 56q10-30 31-33-6 7-4 16-2 9-18 12l-3 6Z"/>
+      <path fill="#a6b457" d="M26 55q3-10-2-23Q17 14 42 7l-2 10q5 7-2 17-6 9-7 21Z"/>
+      <path fill="none" stroke-width="2.6" d="M29 54q0-21 5-32M34 48l11-10M24 47l-8-16"/>
+    </g>
+  </symbol>
+  <symbol id="it-shell" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#ffe7bc" d="M22 41Q0 29 12 20q-1-10 11-8 8-11 17-2 13-2 12 8 15 6-8 21Z"/>
+      <path fill="#cf9564" stroke="none" d="M15 29l3-7 10 11-4-16 9 13 5-15 2 14 11-9-5 14-16 7Z"/>
+      <path fill="#d96942" d="M14 43q2-14 14-13 6-8 15-2 8 6 7 13l-8 9H21Z"/>
+      <path fill="#fcb660" stroke="none" d="M28 38q3-11 13-7l3 7-6 5Z"/>
+      <path fill="#f2cc96" d="M7 39q22 12 50-4-3 17-22 21Q15 58 7 39Z"/>
+      <path stroke-width="2.5" d="M23 49l4 5m9-6-1 6"/>
+    </g>
+  </symbol>
+  <symbol id="it-grass" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#89974e" d="M18 56q6-22-8-37 15 4 19 18L38 7l-3 35q8-15 21-16-11 10-21 30Z"/>
+      <path fill="none" d="M24 47l-2-28m10 27 15-29"/>
+      <path fill="#efb843" d="M18 10q6-6 8 1l1 9q-4 6-8 0Zm27 0q5-4 8 2l-5 10q-4 5-8-1Z"/>
+      <path fill="#be492f" d="M18 40l20 3-2 8-18-3Z"/>
+    </g>
+  </symbol>
+  <symbol id="it-resin" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#e58a2b" d="M36 6C34 21 51 25 50 40q-2 18-20 18C9 58 6 37 20 24Z"/>
+      <path fill="#b84922" stroke="none" d="M18 43q16 11 26-11 6 10-4 19-14 10-22-8Z"/>
+      <path fill="#fff1ac" stroke="none" d="M20 39q-1-11 13-20l-5 17Z"/>
+      <path fill="#ffc450" d="M49 12l-4 8q1 8 9 3 3-3-5-11Z"/>
+    </g>
+  </symbol>
+  <symbol id="it-bandage" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#ddc39a" d="M9 31l9 1q19-4 25 1 14 4 15 20l-11-2-5 6q-4-11-13-12L9 42Z"/>
+      <path fill="#fff1d0" d="M12 17l13-8q15-6 22 11 6 11-5 18l-11 7-17-1Z"/>
+      <ellipse cx="21" cy="31" rx="13" ry="16" transform="rotate(-30 21 31)" fill="#e3c6a0"/>
+      <ellipse cx="21" cy="31" rx="5" ry="6.5" transform="rotate(-30 21 31)" fill="#845337"/>
+      <path fill="#57846d" stroke="none" d="M27 11q12 4 14 20l-4 4q-1-16-14-21Z"/>
+      <path stroke="#bd4e32" stroke-width="4" d="M40 43l9-4m-6-2 4 9"/>
+    </g>
+  </symbol>
+  <symbol id="it-soup" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="none" stroke="#d58236" stroke-width="3.6" d="M23 20q-6-3-2-9M35 19q-5-4 0-7l1-5M45 20l2-6"/>
+      <path fill="#9b5033" d="M20 47l1 9h22l1-9Z"/>
+      <path fill="#39716b" d="M7 32h50q-3 20-25 20T7 32Z"/>
+      <path fill="#f4dbaf" d="M8 35q24 10 48 0l-3 7q-22 8-42 0Z" stroke="none"/>
+      <path fill="#eaa141" d="M7 31c0-11 50-11 50 0S7 42 7 31Z"/>
+      <path fill="#769655" stroke-width="2.4" d="M31 34q-9-1-12-9 10 0 12 9Z"/>
+      <path fill="#f5e1ab" stroke-width="2.4" d="M34 32q6-13 13-1Z"/>
+    </g>
+  </symbol>
+</defs></svg>
+<header><div class="wrap"><a href="#top" class="brand">FOG<i>TIDE</i>　/　0.7</a><nav><a href="#top">首夜</a><a href="#orders">同伴</a><a href="#motion">动作</a><a href="#rules">七章详案</a><a href="#review">评审意见</a></nav></div></header>
+<main id="top" class="wrap">
+<div class="intro bar"><div><div class="tag">雾潮守灯人　/　策划评审 01　 ·　尚未实装</div><h1>入夜之前，把灯托给谁？</h1><p>阿岑负责备柴，禾青留守风箱灯。你独自去了贝滩，天黑时还回得来吗？</p></div>
+<div class="row" id="version"><button aria-pressed="true">0.7 布局提案</button><button aria-pressed="false">0.6 实机对照</button></div></div>
+<div class="review">
+<figure>
+<div class="board">
+<div id="scene" data-sun="lit">
+<div class="land">
+<div class="person" id="lamp" style="--size:10%;left:54.4%;top:50%;--u:33.3333%;--v:100%"></div>
+<div class="person" style="--size:7.8%;left:62%;top:52.3%;--u:66.6667%;--v:100%"></div>
+<div class="person" style="--size:6.3%;left:41.6%;top:47.5%;--u:33.3333%;--v:0%"></div>
+<div class="person" style="--size:6.3%;left:60%;top:62%;--u:66.6667%;--v:0%"></div>
+<div class="person" style="--size:6.4%;left:49%;top:58%;--u:0%;--v:0%"></div></div>
+<div class="shade"></div><div class="chip" id="goal"></div>
+<div class="dial"><div>第 1 日<b id="time"></b></div><i id="needle"></i></div>
+<div class="status"><div class="badge">生命<b id="hp"></b></div><div class="badge">饱食<b>80</b></div><div class="badge">耐力<b>100</b></div></div>
+<div id="phase"></div><div class="signs"><span class="sig"><svg><use href="#it-hammer"/></svg>B 制作</span><span class="sig">M 海图</span></div>
+<div id="threat"></div><div id="message"></div><div class="belt" id="belt"></div><div class="manual">手动 · T 托管</div></div>
+<img id="old" src="../docs/images/shore.jpg" alt="0.6 实机画面" hidden></div>
+<figcaption id="caption">构图示意 · 复用项目已有美术，亮区大小仅示意。具体半径见 DN02。画面内的按键是标注。</figcaption>
+</figure>
+<aside class="panel"><div class="tag">01　/　同一座营地，四种光线</div><h2>哪一刻必须举火？</h2>
+<div id="switch" class="switch"><button>白昼 · 04:30</button><button>暮色 · 05:00</button><button>有灯 · 06:30</button><button>熄灯 · 06:30</button></div>
+<div class="block"><label for="elapsed">连续无光推演 <span id="secs">0 秒</span></label><input type="range" min="0" max="17" step="1" value="0" id="elapsed"><div class="marks"><span>0 入夜</span><span>5 受击</span><span>11 倒地</span><span>17 死亡</span></div><button class="wide" id="rescue" aria-pressed="false">对比 · 第 7 秒举火</button></div>
+<div aria-live="polite" class="outcome"><h3 id="title"></h3><p id="explain"></p></div>
+</aside></div>
+<section class="part" id="orders"><div class="tag">02　/　口语指令</div><div class="bar"><h2>说目的，让同伴想办法</h2><div id="condition" class="row"><button>条件充足</button><button>遇到阻碍</button></div></div><p class="pre">已点选同屏伙伴，以下是六段编写好的对话示例。切换条件，比较承诺与实际交付。</p><div class="plans"><div class="choices" id="choices"><button>“去找些吃的”</button><button>“去砍柴”</button><button>“维持灯不要灭”</button></div><div class="answer" aria-live="polite"><small id="actor"></small><h3 id="line"></h3><div class="steps" id="steps"></div></div></div></section>
+<section class="part" id="motion"><div class="tag">03　/　动作与手感</div><div class="bar"><h2>这一拍，能不能闪开？</h2><div class="row" id="weapons"><button>老汀 · 潮叉</button><button>盐壳蟹 · 横扫</button><button>老汀 · 砍柴</button></div></div>
+<p class="pre">拖动时间轴查看动作姿势和输入结果。每格 0.05 世界秒。这里对照判定时序，动作成片留待制作后验收。</p>
+<div class="timing"><div><div class="bar"><strong id="pose"></strong><output id="moment" for="frame"></output></div>
+<div class="track" id="track"></div><input id="frame" aria-label="查看动作的世界步" type="range" min="0" max="14" value="11">
+<div class="row" id="keys"></div></div>
+<div class="beat" aria-live="polite"><span id="action"></span><h3 id="call"></h3><p id="effect"></p></div></div></section>
+<section class="part" id="rules"><div class="tag">04　/　系统、美术、交互与验收</div><div class="bar"><h2>策划修订全文</h2><button id="expand">展开全部</button></div><p class="pre">基于 0.6.0 · 185826c。第 3 章列出八种怪的动作，第 4 章定义黑暗伤害，第 5 章定义自主计划。</p>
+<details><summary>01　先评审一次首夜</summary>
+<p>本稿是系统、数值、视觉、操作和技术设计的共同修订页。仅下列冲突项在批准后替换旧口径。旧版文档、配置表、试玩包和测试记录仍描述 0.6，评审通过前不改运行配置。</p>
+<div class="scroll"><table><tr><th>试玩反馈</th><th>0.6 实际情况</th><th>拟改成什么</th><th>评审时看什么</th></tr><tr><td>界面粗糙</td><td>状态、时间、目标和快捷键各占一块，底部看不到包里有什么</td><td>右上潮钟和三枚状态章，底部十格行囊，左侧制作签，脚边一个动词</td><td>不开面板，能说出还有几秒天黑、哪一格能救命</td></tr><tr><td>人和怪僵硬</td><td>人物按动作进度采样有限姿势，移动与落脚容易脱节</td><td>按实际位移落脚，独立头手和衣摆，八种怪各有蓄势、击中和收势</td><td>静音时看肩、钳、影子也能闪避</td></tr><tr><td>操作不跟手</td><td>右键既交谈又寻路，工作与闪步缺少明确的接续提示</td><td>按下即标目标，移动打断未提交工作，末段可预按一次</td><td>右键走到半途改方向、砍柴中闪避，不能多扣或暗中补做</td></tr><tr><td>夜里不怕黑</td><td>雾色覆盖后仍能辨路，近身 4.75 米可揭示，迷向满后才周期扣血</td><td>无光地带近黑，有预告的连续攻击，返光可以打断</td><td>离营即使主灯亮仍受击，举火后立刻止袭</td></tr><tr><td>必须背命令格式</td><td>采集缺数量被拒，“守灯”会被解成驻守</td><td>保留精确指令，新增找食、采柴、续灯三种目标，自主拆步骤和改路</td><td>玩家只说目的，同伴能说明去处、交付和阻碍</td></tr></table></div>
+<p><strong>试玩脚本 · 回青季第 1 日，教学从 05:00 开始。</strong> 表中时间均为本日已过的分秒。以下是计划示例，出发和交付时刻以实际到达为准。</p>
+<div class="scroll"><table><tr><th>时刻</th><th>玩家看见与能做的事</th><th>世界实际发生的事</th></tr><tr><td>05:00</td><td>钟盘剩三格暮色。选阿岑说“去砍柴”</td><td>空箱、无余火，阿岑接受 5 捆，经高路返营。木箱仍为 0</td></tr><tr><td>05:03</td><td>选禾青说“维持灯不要灭”</td><td>她知道阿岑已承诺送柴，检查到货时间，在灯边等候。计划量与入箱量分列</td></tr><tr><td>05:30 / 06:00</td><td>钟缘依次出现白沫、封路叉。可在日落前试走回营路线</td><td>浅滩预警再封闭。路断重算，知道有承诺不等于知道远方实时位置</td></tr><tr><td>06:20</td><td>已实收 5 捆时，禾青亲手添柴，灯牌显示“可到天明”</td><td>100 秒余火刚好覆盖到 08:00。缺货则提示实缺，绝不预支</td></tr><tr><td>06:30</td><td>夜到，营地暖圈外海岸消失。若老汀还在贝滩，按引火束所在格</td><td>角色各自判断光照。若不点火且无人干预，06:35 首击，06:41 倒地，06:47 死亡</td></tr><tr><td>08:00</td><td>幸存者看见晨光，短报“主灯整夜未断”或断火时间</td><td>主灯记录与人物存亡分开。倒地者不会被日出自动救起</td></tr></table></div>
+<p><strong>产品边界。</strong> Windows x64 离线单人，键鼠，另保留临时浏览器预览。面向愿意边探索边组织同伴的生存玩家。首夜教学 180 世界秒，之后每昼夜 480 秒，无固定终局。小、中、大仍为 256、384、512 米，另有 12、18、24 名 NPC。保留十格七槽、24 配方、八种威胁、三座副灯、四季与潮路。主角真正死亡才结束，信号成功仍能继续。无新增联网、账号、理智条、角色职业树或付费内容。</p>
+</details>
+<details><summary>02　交互与美术 · 先看海岸，再看手里的东西</summary>
+<p>借鉴 <a href="https://dontstarve.wiki.gg/wiki/Guides/Getting_Started_Guide" target="_blank" rel="noopener">《饥荒》上手指南</a> 的可见物品、制作分类和昼夜提示分工。保持《雾潮》的纸绘、斗笠与风箱灯。以旧帆布、绳结、蚀铜刻线作边，不复刻原作角色、字形、纹样、图标和面板轮廓。背景不换画风，优先减少遮挡。</p>
+<div class="scroll"><table><tr><th>编号与优先级</th><th>布局及操作</th><th>状态变化、失败与检查</th></tr><tr><td>UI01 · P0</td><td>1600×900 基准，右上直径 164 像素的铜质潮钟。外圈十六格，内圈日数、分秒和下一阶段倒计时；白沫与封路另刻于外沿</td><td>昼用放射线、暮用斜纹、夜用点星。悬停或键盘聚焦展开确切时刻、季节和高路说明。倒计时向上取整，不出现提前 0 秒</td></tr><tr><td>UI02 · P0</td><td>钟旁三枚状态章常显生命、饱食、耐力，数字配图形。左上仅一行当务之急，左侧为制作和地图签。右下显示手动或托管</td><td>倒地 &gt; 暗袭 &gt; 战斗 &gt; 灯将灭 &gt; 任务。高优先级抢位，低优先级收纳，聊天草稿保留。看不到主灯时只显示上次观察值与时间</td></tr><tr><td>UI03 · P0</td><td>下沿十格直接映射真实包格 1 至 0，基准每格 84 像素。点按或数字键只执行标出的默认动作，悬停看名、耐久、份数、保鲜或燃时。装备区单列</td><td>道具装备后空位留空，不重排。食物明确标“吃”，坏食禁用；投饵仍用 R。双手占用、满包、陈旧格版本须先验整笔交换；失败高亮原格并写明原因</td></tr><tr><td>UI04 · P0</td><td>目标脚边只显示一个当前动词、快捷键和必要代价。E 查看主灯，面板并列现有燃时、实存、在途和预计缺口。B 按照明、食物、工具、建造分类</td><td>未选来源不直接添柴。显示添后能烧到几分几秒；材料不齐给缺项和已知来源，未知则提示探索。地图不可远程用物</td></tr><tr><td>UI05 · P0</td><td>右键同伴或 Enter 打开贴底短对话，头像和姓名锁明收件人。上方一行承诺，可展开步骤、改令和撤单</td><td>未选对象时提示补选。听不到时保留草稿，禁止自动重发。离屏只留最后已听见的话和时间，禁止实时跟踪</td></tr><tr><td>UI06 · P1</td><td>标题以“继续旅程／新的旅程”优先，地图预览先展示夜长和最低柴量。手册、设置、结算沿用同一铜扣与纸签</td><td>删除与覆盖需确认；无存档时突出新旅程。夜间打开手册不让场景因透明底恢复可见</td></tr></table></div>
+<p><strong>屏幕流。</strong> 标题 → 新建或继续 → 场景 ⇄ 对话／操作面板／暂停 → 倒地 → 救回场景或死亡页 → 有效晨档新分支或标题。Esc 先退出输入法候选，再退一层，最后才暂停。对话按 1/4 速；营灯、箱子和现场工位照常计时；完整行囊、配方浏览、地图、手册、设置、暂停及失焦冻结。现场操作进度只在世界运转时推进。输入框不吞危险警告，受击关闭对话并存草稿。游戏恢复时清按住状态。</p>
+<p><strong>视觉规范。</strong> 深海墨 #132A30、旧帆 #F2E5C5、铜边 #B98A52、火金 #F4B85A、朱红 #B04632。常态只画一圈细铜边，悬停提亮并写动词，按下内陷 2 像素，禁用加斜纹与原因，键盘焦点双线。中间 60% 宽、55% 高不放固定实底面板。1024×620 至 1920×1080 测 100% 和 125% 字号；720p 正文至少 16、告警 22，1080p 为 24、32 像素。小屏折叠任务说明和装备详情，十格最小 40×40，正文对比度至少 4.5∶1。静音有字幕，减弱动效取消抖动与快速明灭，保留计时、纹理和打击帧。</p>
+</details>
+<details><summary>03　动作与操控 · 先让落脚与命中可信</summary>
+<p><a href="https://dontstarve.wiki.gg/wiki/Controls" target="_blank" rel="noopener">《饥荒》键鼠操作</a> 将常用动作和攻击区分，<a href="https://dontstarve.wiki.gg/wiki/Guides/Mob_Killing_Guide" target="_blank" rel="noopener">战斗指南</a> 强调躲过起手后再反击。这里保留已形成习惯的 E 交互、空格闪步，按玩家指向明确“对谁、干什么、现在能否打断”。</p>
+<div class="scroll"><table><tr><th>编号与优先级</th><th>玩家动作</th><th>反馈与硬边界</th></tr><tr><td>IN01 · P0</td><td>WASD／方向键直接走，Shift 加速，右键地面寻路。方向输入当步接管托管并撤销旧路径</td><td>本地立即画落点或方向，下一模拟步开始移动。松手下一步停，碰墙沿合法切向滑动，不能穿角。停步动画不继续移动碰撞体</td></tr><tr><td>IN02 · P0</td><td>右键同伴交谈，右键明确资源靠近后交互，右键空地仅走。E 就近一次，Q 轮换。按住 E 满 0.30 秒可续作同一资源</td><td>悬停描边和动词与提交目标一致。锁定稳定 ID，目标消失、满载、涨潮或危险即停。不得顺带拔根、取最后救命物、误伤或自动改采邻树。Shift+E 特殊采集须显示确认，救援仍需连续按住 3 秒</td></tr><tr><td>IN03 · P0</td><td>左键沿指向攻击，友方不受击，中立目标需原有确认。空格按方向闪步，无输入取朝向。X 取消等待和未提交工作</td><td>闪步 1.6 米／0.20 秒，耗 18 耐力，冷却 1.20 秒，无额外无敌。受缚或耐力不足当帧写原因。未命中的攻击可按原规则用闪步取消，已扣耐力不退，已中判定与后摇不跳过</td></tr><tr><td>IN04 · P0</td><td>攻击恢复或闪步冷却剩余 1–3 步时，允许预按一次攻击或闪步。方向持续读取，动作按键不连发</td><td>单槽最多保留 3 步，闪步优先，同类取最后一次。到期、失焦、进入 UI、切换控制、目标失效、X 均清；释放时再验耐力和武器。禁把交易、拾取、输入法按键塞入缓冲</td></tr><tr><td>IN05 · P0</td><td>操作下达、提交、受阻分开反馈。步频 20 Hz 不变，渲染按前后脚点插值，朝向提示立即变化</td><td>60 Hz 本机采 100 次，按下至可见反馈 p95 ≤50 毫秒，至合法位移 p95 ≤100 毫秒。30／60／120 帧回放相同输入，终点、命中步、耐力及物资必须一致</td></tr></table></div>
+<p><strong>IN06 · P0　按下与结算同一步。</strong> 手控中，已到期的工作和攻击先提交，再处理新输入。老汀体能 70，砍柴需 ceil(400 / 70) = 6 秒，第 119 步移动取消，第 120 步移动保留实收；阿岑体能 80 同一工作为 5 秒。托管转手控沿用原优先接管例外，接管先于未提交的托管工作。潮叉第 5 步判定，第 14 步可再动作，第 11 至 13 步可预按。盐壳蟹第 18 步先命中，最迟从第 14 步闪才能在判定之前走完整段，仍须实际出圈。</p>
+<p><strong>AN01 · P0　人物。</strong> 远手、背架、身体、近手、头和衣摆独立。四向都做重心交换，水平翻面后校正工具握点。待机呼吸周期 2.4 秒，行走八姿、跑步八姿，按实际路程分别每 1.2／1.8 米完成左右一整轮。脚跟接地、承重、蹬离、摆腿各有极值；急停压膝两帧，背架和红巾迟两帧归位。负重前倾 8°，转身头先于胯，火光跟随握点。砍柴按准备、拉斧、落刃、木屑、回弹分拍，仅结束步入包。落空只有风声，命中给材质音和两帧局部压缩，不冻结世界。倒地先失衡再落肩，获救撑地起身时恢复输入，不加硬直。</p>
+<p><strong>AN02 · P0　攻击。</strong> 以下时间为秒，沿用现有配置。拳、潮叉、双手锤分别在起手后第 4、5、10 步命中，恢复 8、9、15 步。武器弧线的接触姿势必须对准判定，受击只让上身和衣摆偏移。怪物察觉 → 接近 → 蓄势 → 判定一次 → 回收 → 追击或归巢；目标丢失按已锁形状落空，死亡清预告且掉落一次。不可达走原有归巢逻辑。</p>
+<div class="scroll"><table><tr><th>威胁</th><th>蓄势／回收</th><th>玩家看到的动作与避让方向</th></tr><tr><td>剪绳獭</td><td>0.70／1.60</td><td>潜身鼓泡，双爪扣绳，合牙后甩尾；避开头前窄扇</td></tr><tr><td>沉钟兽</td><td>1.40／2.20</td><td>三次沉肩，末次前蹄钉地，冲击后滑停；绕柱，撞柱回收延至 4 秒</td></tr><tr><td>盐壳蟹</td><td>0.90／1.50</td><td>侧移压低，单钳抬起再横扫；起势锁扇面，向背侧绕</td></tr><tr><td>雾喙鸦</td><td>0.60／1.40</td><td>收翼，地影拉直，掠过再展翼；垂直离开影线</td></tr><tr><td>刺鳍鳗</td><td>1.00／1.80</td><td>躯干弓起，鳍尖逐节亮，沿水纹弹出；侧移离开直道</td></tr><tr><td>苔背豕</td><td>1.20／2.00</td><td>扒地低头，背苔后甩，冲过再刹；横移，勿沿直线逃</td></tr><tr><td>缚根藤</td><td>0.80／1.60</td><td>根尖内卷，泥点向心，破土合拢；出圈再返回</td></tr><tr><td>灯蛾群</td><td>1.10／1.50</td><td>蛾群绕光收紧，扑落后散开；预告留在锁定点，带灯撤出圆外</td></tr></table></div>
+<p><strong>AN03 · P1　验片。</strong> 在 60 fps 下 录四向走停、急转、满载、持火、砍柴和三武器。支撑脚相对地面漂移基准 900p ≤3 像素，命中与接触姿势差 ≤1 模拟步。五名初见玩家静音遮名各看八次预告，至少四人各说对六种避让方向。减弱动效保留预告，禁止用整张立绘拉伸代替骨件或关键姿态。</p>
+</details>
+<details><summary>04　昼夜与无光袭击 · 走进光里才安全</summary>
+<p><strong>参考边界。</strong> <a href="https://dontstarve.wiki.gg/wiki/Clock" target="_blank" rel="noopener">《饥荒》昼夜资料</a> 说明默认一天 8 分钟、16 格，每格 30 秒，暮色阶段仍能活动。<a href="https://dontstarve.wiki.gg/wiki/Charlie/Darkness" target="_blank" rel="noopener">黑暗袭击条目</a> 记载完全黑暗后有声响预告，首次约 5–10 秒，之后约每 5–11 秒再袭，直到见光或死亡。不同版本存在特殊光照情形。以下固定节拍、伤害、救援、洞窟与季节安排均为《雾潮》提案，模拟同样的“准备、天黑、找光、迟了会死”体验。按试玩要求，每晚都需要真实光源，不设满月免袭。</p>
+<p><strong>DN01 · P0　潮钟。</strong> 每日 9,600 步，1 步 0.05 世界秒；四季各 7 日，每 28 日轮换，日数不归零。日界取左闭右开。晴昼看得清资源；暮色到来有海鸟归巢、斜影与铜钟一响，最后 8 秒从赭黄压向靛青，仍可辨路。分针触夜即切断无光区域的场景细节。日出当步解除露天黑暗，之后 3 秒淡入晨色。室外黎明不能照亮洞内。</p>
+<div class="scroll"><table><tr><th>季节</th><th>昼／暮／夜格数</th><th>入暮／白泡／封路／入夜</th><th>夜长</th><th>空灯整夜最低干柴与一次点满窗口</th></tr><tr><td>回青</td><td>10／3／3</td><td>05:00／05:30／06:00／06:30</td><td>90 秒</td><td>5 捆，06:20–06:30</td></tr><tr><td>旱雷</td><td>11／3／2</td><td>05:30／06:00／06:30／07:00</td><td>60 秒</td><td>3 捆，07:00</td></tr><tr><td>锈雨</td><td>9／3／4</td><td>04:30／05:00／05:30／06:00</td><td>120 秒</td><td>6 捆，06:00</td></tr><tr><td>封潮</td><td>8／3／5</td><td>04:00／04:30／05:00／05:30</td><td>150 秒</td><td>8 捆，05:20–05:30</td></tr></table></div>
+<p><strong>DN02 · P0　什么算光。</strong> 角色脚点与同层有效光源做水平距离平方判断，等于半径安全，跨层不穿透。主灯余火大于零 7 米，修复后发光的副灯 6 米，有油点亮的腰灯 5 米，点燃的手持或地面引火束 4 米。别人持火也能救我。亮区取并集，不叠半径。背包或箱里的火、鼠标光、特效、闪电、地标与屏幕亮度都不提供保护。只有主灯供暖。模拟层提供光源、边界和各人的安全状态，表现层不得另算一套安全圈。</p>
+<p><strong>DN03 · P0　画面与可操作性。</strong> 移除现有夜间以玩家为中心的补亮和 4.75 米无光揭示。夜底用 #04080D，未照地形、敌人、资源、远端名牌和可拾取轮廓均不可辨，不能靠鼠标扫出隐藏对象。光区内暖纸本色，火心偏金，最后 15% 半径向冷色衰减，半径处用断续铜线提示边界，圈外只留不揭示地形的微弱散光。光焰可摇，判定圈不抖。角色脚下状态与点火同步，不因渐变延迟。UI 保持可读。黑暗中可移动、闪步、使用本人已有光具、盲挥、求救，在已知灯旁按 E 添柴；允许用自有材料手制引火束，禁新锁定不可见目标、隔黑点人或拾取，地图只保留已有记忆。方向提示只指向自己见过且当前可确认的亮区，未知时给“按 4 举火”之类真实格号。无灯可用就提示可制作条件或已知营地方向，不给虚假距离。</p>
+<p><strong>DN04 · P0　黑暗的攻击。</strong> 暂名“潮噬”。它从视野边缘逼近，没有可打实体、掉落或经验。独立于八种怪物。所有存活人类含 NPC、托管和离屏角色按同一规则。下表为初始生命 100、无其他伤害、持续无光的唯一计时基准。</p>
+<div class="scroll"><table><tr><th>无光时间</th><th>可见、可听与判定</th></tr><tr><td>0 秒 · 第 0 步</td><td>进入夜间或洞窟且脚下无光，记录 darkSince。显示断开的灯芯与自救键，尚不扣血</td></tr><tr><td>2 秒 · 第 40 步</td><td>脚边出现收紧的潮痕，左、右两次湿响和字幕“黑潮靠近”，显示 3 秒倒计时</td></tr><tr><td>5 秒 · 第 100 步</td><td>第一击，潮痕扣合，短促闷响，生命 100 → 45。中止会被伤害打断的工作，仍可自救</td></tr><tr><td>8 秒／11 秒 · 第 160／220 步</td><td>先再预告，第二击生命 45 → 0，倒地。求救栏并列“黑潮再袭 6 秒”和原有救援期限，显示较短者为主</td></tr><tr><td>14 秒／17 秒 · 第 280／340 步</td><td>再预告，仍倒地且无光则死亡。归还预留、掉落和死因仅提交一次；老汀死亡进结算</td></tr><tr><td>任一击前及时见光</td><td>该步取消攻击并清暴露；再次离光重新计时。已受伤不回血，已倒地仍须施救。日出只救露天脱离黑暗，不复活</td></tr></table></div>
+<p>每击固定 55 点生命，最低降至 0，站立者该击至多倒地，已倒地者再遭一次暗袭才死。攻击间隔 120 步，每次提前 60 步预告。不能靠护甲、闪步无敌或镜头规避，闪步进入亮区有效。有人已因别的原因倒地，仍按自身暴露时钟计算。若获救但脚下仍黑，时钟不中断。倒地本身的 900 步死亡期限保留，施救须耗 1 卷苔布，连续 60 步并严格早于期限，恢复 30 生命。例：第 220 步倒下，第 339 步同伴持火赶到，340 不再袭击，仍须在 1120 前完成救援。只在远处点主灯无效。</p>
+<p><strong>DN05 · P0　与模拟同步。</strong> 以第 t 步开始时的季节、日相为准。原有到期死亡、既定伤害和怪物命中先执行，保留旧订单与新话的顺序。再处理本步有效的移动、添柴、换装、点火和救援，采样光，再裁定暗袭，最后耗光源一格燃时、推进世界。光源余 1 步本步仍有效；第 100 步点火成功挡住首击，第 101 步点火已受 55 伤。若午夜最后一步到达攻击时刻仍结算，恰在次日第 0 步则室外先天亮。计时跨日、存读档、切控制器、进出无光洞穴不送额外宽限。暂停和失焦不计时，对话照世界步计。角色死亡后不再被锁定。</p>
+<p><strong>替换旧雾蚀。</strong> 迷向保留无光每秒 +2、有光每秒 −4、上限 100、60 起遮地图细节。删去满值每 5 秒再扣 5 血，避免与暗袭双罚。饥饿、低温及普通敌袭独立。主灯夜间任一步熄灭就断守夜记录；个人靠火把活下去仍可守灯失败。首夜放任不管会死人，不能靠打开聊天免死。</p>
+<p><strong>DN06 · P0　首夜公平性。</strong> 教学初始老汀原有引火束 1 支，45 秒，远不足覆盖整夜。第一次入暮展示一次真实格号；离光时始终可见。营地 NPC 即使在教学也会避夜、执行已接受的续灯令，但不擅自代玩家完成教学。非同营现有一支引火束仅够 45 秒，废除只按一两支备夜的估算。入暮前按同行计划共享现有光源，先回已知安全点，再以实际余量补足全夜，缺口支数向上取整。材料为每支灯草 2、树脂 1、手作 2 秒。组队分摊轮换，持火者离队或将熄立即重排，不凭空补货。为避免首夜开局即团灭，新世界非营地居民按可会合住点分组，给每个孤立组补足首夜所需的实际引火束，计入初始物资和负重，不送进玩家营箱。后续按实际生产生存。缺料先回光区、求助；记录真实失败。固定种子无人干预对照须剔除因漏规划导致全岛同一时刻死亡的地图。</p>
+</details>
+<details><summary>05　同伴听得懂目的，也能说清计划</summary>
+<p><strong>AI01 · P0　谁在听。</strong> 在同屏可听范围内，称名优先，其次右键选中的交谈对象，再其次唯一可听的同营伙伴；名字与选中冲突时按明示姓名并亮出收件人。多人无指向则给两个人名供选，一次点选沿用原句。不把“大家”当任意一人；模糊群令要求选负责人，明确群令走旧分发。屏外未送达、倒地、死亡、无权限不建单；同屏求救仍可用原有例外。已接受的任务离屏继续，只有再会面才更新口头进展。</p>
+<p><strong>AI02 · P0　理解顺序。</strong> 离线可用，先规范全半角、称呼、语气和标点。先拦越权、否定、撤单、改令、冲突数量和多意图，再识别明确订单；对缺数量、缺物种的请求只开放下列三个白名单。守灯持续句优先于旧的驻守词。将“维持灯不要灭／别让灯灭了”整体解释为保火；“不要去砍柴／别去找吃的”不可反向立单。短语区分“今晚改做守灯”（换岗）、“守在灯旁”（站位）、“别让灯灭”（续火）。识别“顺手、麻烦、帮忙、弄点、整些、留着点、天黑前”等口语变体。若明确写 4 捆、指定北林或禁走浅滩，约束必须保留。写了 0、负数、分数、三四捆、互斥条件不得当缺省。自由模型只给可编辑建议，不直接下命令，关闭模型时三个原句都必须成立。</p>
+<div class="scroll"><table><tr><th>玩家原话与变体</th><th>接受时锁定的目标</th><th>同伴如何做、怎样算完成</th></tr><tr><td>“去找些吃的”／“弄点能吃的回来”</td><td>FOOD，默认给营箱新增至少 24 点可直接食用的饱食值，限本次 1 趟，白天默认入夜前，夜间至本次天明</td><td>先找已知可达的潮菜，3 份 ×8 即可；可用新收获做 1 碗羹 +30。对照食用表，生贝、坏食和未加工原料不算成品。到期前送进箱才记数</td></tr><tr><td>“去砍柴”／“帮我备点干柴”</td><td>WOOD，空灯空箱首夜自动算 5 捆。默认 1 趟，上限背架 6 捆；已足时明确说“今晚够了，我再备 2 捆”</td><td>查工具、空位、柴点、高路、雨和回程；干柴实收入营箱才算。湿柴要等晒好再交。说“去砍 4 捆”按原有精确令，不擅自补到 5</td></tr><tr><td>“维持灯不要灭”／“看着火，别让它灭了”</td><td>KEEP，默认主灯，已点亮从现在守到下个黎明；未点亮且白天从入夜起守，夜里已灭先复燃</td><td>检查灯膛和已知库存，安排取柴／备柴／等待／添柴／复查。点一次不算完成。到日出查逐步记录，中断后尽力复燃并报告断过，不能补记成功</td></tr></table></div>
+<p><strong>三段示例回话。</strong> 禾青说“我去贝滩采三份潮菜，天黑前放营箱。”阿岑说“灯还差五捆。我从北林走高路回来。”禾青接着说“阿岑在送柴，我等他入箱，六分二十秒点灯，守到天亮。”只报已知事实。若消息过时，改说“上次说要送五捆，我得去箱边看一眼。”</p>
+<p><strong>AI03 · P0　怎样选行动。</strong> 感知只用本人可见、已听承诺和最后观察到的库存。候选按可在截止前安全往返、能达标、预计完成步最早、消耗稀缺物最少、稳定 ID 排序。保留关系门槛，原评分 ≥50 接受，30 至不足 50 提替代，低于 30 拒绝。能做部分时只提可交量，玩家同意才立单。承诺时把目的、量、来源限制、落点、截止和首步说给玩家；无需连续填写表单。禁动他人私包、最后救命物、他营库存，交易、招募和高风险行为仍须原确认。</p>
+<div class="scroll"><table><tr><th>计划</th><th>计算与执行细则</th><th>受阻时的回话与退路</th></tr><tr><td>找食</td><td>枚举本人知道的采集点、临期批次、工具和路线；按交付步核对新鲜度。汤需已有点亮的锅、配方及授权原料；不能挪营箱旧饭再塞回去。食物价值按新增交付逐批累计</td><td>“贝滩封了，我改从营边采潮菜。”袋满先交已有货；只有两份能带回就问“先送两份行吗？”不偷换为战斗狩猎</td></tr><tr><td>砍柴</td><td>目标时长为未点主灯的整夜，或已点灯到天明的余时。缺捆 = ceil(max(0, 目标秒 − 灯内秒) / 20)。再减可用干柴和未重复计入的可信在途承诺，最低为 0。缺口为零才备 2，超 6 明说剩余差额。缺斧先检查可用工具或可做配方</td><td>“只剩三捆干的，湿柴赶不上今晚。”若承诺失效重估，不为凑数拔根。改四捆是总量，已砍第五捆仍背回，按原账本分开记</td></tr><tr><td>续灯</td><td>每秒复查，熄灭、缺货、断路、撤单、交付立即唤醒。给可提前点灯的最早时刻设精确闹点。已燃且覆盖不足时在余火 20 秒前到位，按灯膛可容整捆数与缺口取小，在 1.5 米内验库存提交。预计火将先熄就立即求援或添可用量</td><td>“只够到 07:50，还差一捆。”若无人送柴，仅在能安全返回且不误预约添柴时自行采集。路途超过余火不得盲目离岗；已熄时先复燃，持续记录失守</td></tr></table></div>
+<p><strong>AI04 · P0　不重复劳动。</strong> 计划量只用于预测，实存只按真实库存。例：阿岑承诺 5、在途 5、入箱 0，禾青不能再派第二个 5 或从空箱取货。部分交付 3 后，在途仅 2；撤单释放未执行步骤，背上实物仍归持有人。可入捆数 = 向下取整 (160 − 余火秒) ÷20，141 秒拒收，140 秒收 1。灯具岗位同一时段唯一，候补须交接；其他人可以手动添柴，触发重算。只预留下一步所需资源，15 秒租约，每 5 秒续约，持有者死、撤销、路径失效即释放。承诺、预留、运输、实收、实际点燃分别记账。</p>
+<p><strong>AI05 · P0　生命周期。</strong> 收到 → 解析 → 澄清／拒绝／提议／承诺 → 取材与执行 ⇄ 等待或改路 → 交付或守至天明 → 完成／部分／失败／撤回。缺照明、即将受击与救援先于普通订单；中断后从已提交的下一步恢复。每人每 20 步规划一次，紧急事件当步唤醒，10 秒内同一失败原因至多重试 2 次，随后等待库存或路况变化，未恢复则到期报实情。无合法行动不得原地反复换装。只在同屏报告首个阻碍和结果，重遇后可问“做到哪了”。一人只接一个主目标，有冲突先问是否替换，切勿隐式撤单。</p>
+</details>
+<details><summary>06　同步到哪些设计和实现</summary>
+<div class="scroll"><table><tr><th>旧案位置</th><th>本稿取代或新增的裁定</th><th>实施时同步的文件</th></tr><tr><td>0.4 总案与 0.5 系统数值 · 首夜、灯火、生存</td><td>DN01–06。按脚点判光，移除雾蚀伤害，补黑暗攻击与首夜照明分配</td><td>DesignPlan/FOGTIDE_策划配置.xlsx、tools/import_content.py、content/catalog.json、packages/core 下 world、life、simulation、project</td></tr><tr><td>技术详细设计 09–12、15</td><td>AI01–05。16 类精确意图保留，新目标可分解成现有动作；守灯和站岗分义</td><td>packages/orders 下 parse、interpret、ledger；packages/actors 下 plan、supplies；营灯 feed 复用现有原子提交</td></tr><tr><td>美术与 UI 细化、界面交互样机、技术 19–21</td><td>UI01–06、AN01–03、IN01–06。新潮钟、十格、暗场、输入和姿态</td><td>apps/view 下 layout、inventory、game、rig、scene、weather、sounds、style；packages/core/combat.ts</td></tr><tr><td>技术 03–06、13、18、22–23</td><td>灯光判定、攻击计时、存档、接管与失焦一致，保留首夜点灯和第 28 夜信号</td><td>packages/contracts/index.ts、core/saves.ts、apps/sim/runtime.ts、tests 和 Windows 验收脚本</td></tr><tr><td>首夜手册、README、语言说明、验收手记</td><td>评审阶段仅新增入口。批准并实装后替换旧键位图、命令样例、死亡原因、封路与补救提示，重生成手记</td><td>docs/guide.html、windows.txt、language.txt、Implementation.md、QA.md 和 tools/fieldbook.mjs</td></tr></table></div>
+<p><strong>SYS01 · P0　状态契约。</strong> TypeScript 20 Hz 单一模拟器写世界，Electron 与浏览器共享。人物新增 darkSince、nextDarkHit、warnedFor，均为绝对整数步或空；呈现层收取可见光源、自己的暴露阶段、可见动作的开始／接触／结束步。计划保存 id、owner、kind、目标值与单位、来源限制、destination、deadline、phase、已交量、reservationIds、失守首步、最近阻碍、下次重算步。死亡、撤销、到期均清锁。地图地形和原始随机序列不变，额外首夜物资编号独立派生。任务选择同分按稳定 ID。不得由 DOM、插帧、声音或自然语言模型直接改包。</p>
+<p><strong>SYS02 · P0　保全。</strong> 拟将格式 1 升至 2。仅对白名单 0.6 指纹迁往独立分支，原 A/B 与晨档只读。原明确订单、物品 UID、燃料、时间和守夜结果照搬；新计划空，旧迷向保留，取消旧雾蚀计时。旧档在黑暗中首次进入新分支，从当前步起算一次，给出提示，立刻保存再继续。新档读回准确剩余步，不能刷宽限。损坏回退沿用有效代，未知格式或写盘失败拒绝覆盖，回原版入口。输入缓冲不落盘。若迁移会改变不可重建世界，提示新开旅程，不默改原档。</p>
+<p><strong>SYS03 · P0　内容与预算。</strong> 配置新增首击 100 步、再袭 120 步、预告 60 步、伤害 55、食物目标 24、备柴 2 和输入缓冲 3 步。均为本轮固定试调值；编译须断言预告小于两段间隔、生命与库存不为负、燃时不超过 3200 步、季节合计 16 格。不得手改生成的 catalog。只记录本地匿名事件 ID、世界步、目标与结果，不上传玩家原文。按本机 RTX 4060、32 GB、Windows x64、1080p 测试，模拟 p95 ≤10 毫秒，帧间隔 p95 ≤20 毫秒，首次可操控 ≤5 秒，客户端工作集目标 ≤1.5 GiB。超预算先降远处装饰与雾粒，不砍受击预告、输入频率或离屏生存。</p>
+<div class="scroll"><table><tr><th>资产编号</th><th>新增交付及验收</th><th>来源与回退</th></tr><tr><td>HUD07 · P0</td><td>十六格潮钟 1 套、状态章 3 枚、包格四态与告警 3 级，矢量原件及 1×／2×</td><td>本次网页复用 Review05 既有场景、人物和物品作示意，正式稿另绘。丢图显示文字和数字</td></tr><tr><td>RIG07 · P0</td><td>192×192 逻辑帧，四向共用骨件，待机 4、走 8、跑 8、背负 8、作业 6、攻击 6、倒地 5、起身 5 姿／向，工具接触锚点独立</td><td>复用已确认的人设；八种敌人各做察觉、起手、击中、回收。缺姿态仍画地面预告</td></tr><tr><td>LUX07 · P0</td><td>光区遮罩 1、断芯提示 1、三阶段潮痕 1 套。暮钟、脚步、挥空、命中、暗袭预警、袭击、复燃、回执各 1 组短音效</td><td>音效与美术均待原创制作，音频失败转字幕。禁复用参考作音画。后续生成资产逐项登记工具、提示词、参数、日期、来源、授权与审核人</td></tr></table></div>
+</details>
+<details><summary>07　评审通过后怎样验收</summary>
+<p>下表为未来验收目标，证据均计划写入 build/proof/07-批次号/ 下各子目录。现有 0.6 测试结果不能充当新规则通过的证据。</p>
+<div class="scroll"><table><tr><th>用例与优先级</th><th>对应规则</th><th>操作与可判定结果</th><th>计划证据</th></tr><tr><td>T01 · P0</td><td>UI01–05、DN01</td><td>第 1、8、15、22 日核对格数及相变前后 1 步；教学从 05:00 进入，回青封路 06:00、夜 06:30，首夜 5 捆覆盖到晨</td><td>hud/clock.json</td></tr><tr><td>T02 · P0</td><td>DN02–05</td><td>逐灯测半径内、边界、外 0.01 米、跨层及遮罩。离光 99 步生命 100，第 100 步 45，220 倒地，340 死；第 100 步举火则无伤。验证同伴持灯、地面火、切换相邻光圈</td><td>dark/ticks.json</td></tr><tr><td>T03 · P0</td><td>DN04–06、SYS02</td><td>已倒地者第 339 步照亮、连续救援 60 步恢复 30；同刻死亡优先。第 90 步保存读回，余 10 步。离屏和托管同判。模拟 28 夜，复查无光死亡归因和守夜记录</td><td>dark/rescue.json</td></tr><tr><td>T04 · P0</td><td>AI01–02</td><td>同屏点名、已选、唯一对象下三个原句均接受或说明具体不可行原因。多个对象无指向只询问。否定、屏外、过期、伪造、输入法组合不立单</td><td>orders/hearing.json</td></tr><tr><td>T05 · P0</td><td>AI03–05</td><td>空箱首夜两人接单，只采 5，未收不可添；入箱 5、用掉 5，06:20 点到 08:00。强制迟到或少交须告警，不得记满。满库存、湿柴、封路、改四捆、撤单、双人抢最后一捆逐案对账</td><td>orders/ledger.json</td></tr><tr><td>T06 · P0</td><td>AI02–05</td><td>食物实收 3 份潮菜计 24，生贝与坏食计 0；原料不够改路、不可达提议部分、无食可采报告失败。守灯中途熄灭又点亮，记录断守</td><td>orders/plans.json</td></tr><tr><td>T07 · P0</td><td>IN01–06、AN01–02</td><td>不同帧率同种子，采集提交前后各按一次闪步；未交付不扣，已交付不复制。右键改路、托管接管、失焦清键、三步预按及连续救援逐步比对</td><td>input/replay.json</td></tr><tr><td>T08 · P0</td><td>UI01–05、AN01–02、SYS03</td><td>三档分辨率、两档字号、静音、减弱动效，截图无截断；八怪命中各一次、朝向与预告同形；三档地图各六个 CPU 场景和离线 EXE 重测</td><td>visual/contact.html</td></tr><tr><td>T09 · P0</td><td>SYS01–03、DN06</td><td>固定种子跑全图连通、各出生地照明可解性、A/B 故障和旧档迁移。首夜非同营孤立组有实物来源，后续不凭空发火；连续回放世界散列一致</td><td>save/compat.json</td></tr><tr><td>T10 · P1</td><td>UI06、AN03</td><td>5 人首次游玩，至少 4 人在 10 秒内找到应急火、能判断天黑时刻，静音辨认通过 AN03；分别记录首个误点与失败原因</td><td>playtest/first-night.md</td></tr></table></div>
+<p><strong>旧测试必须改预期并保留反例。</strong> tests/speech.ts 目前把“阿岑，去砍柴。”列为模糊拒绝，改作可规划正例；“大家弄点吃的”改为询问负责人，仍不直接派单。“砍 3 捆柴”在多人未选对象时继续澄清。冻结旧 120 句逐项对照，新增三类各 20 个未参与规则编写的口语表达，目标每类至少 18 个正确归类；额外 30 个否定、越权或矛盾句必须零误派。关掉模型复跑。区分听懂目标、能否承诺与最终交付三个指标。</p>
+<p><strong>实施顺序与评审门槛。</strong> 第一阶段先做首夜一条可玩的路线，打通光照、暗袭、潮钟、点火快捷键和最小避险，T01–03 通过再扩展。第二阶段接入三类目标、动作与输入，T04–07 通过。第三阶段补齐八怪、四季、迁档和可达性，T08–10 通过再定版。沿用 Node 24、Python 3.12、Three.js、Electron、Playwright。新增测试接入 npm.cmd run test:unit，随后跑 test:maps、test:regions、test:voyage、test:desktop 和打包后的 test:windows --offline（使用唯一 --run 标签）。长线回归不得以改血、冻结夜袭或代发物资通过。</p>
+<p><strong>本轮请拍板的三件事。</strong> ① 是否采用全黑后 5 秒受击、11 秒倒地、17 秒死亡，见光保留正常救援期；② 是否接受潮钟移至右上、行囊十格常驻、保留现有战斗按键；③ 是否允许低风险目标在对象明确时直接执行，危险或有歧义时才追问。均为建议默认值，未获批准前不进入生产。</p>
+<p><strong>修订记录。</strong> v1 汇总五条人工试玩反馈，作为 0.6.0 的增量评审稿。历史文档保留原版，本轮未发布新客户端。</p>
+</details>
+</section>
+<section class="part" id="review"><div class="tag">05　/　主创决策</div><h2>本轮评审意见</h2><p class="pre">选项和备注仅保留在当前页面。可下载文本后发回，或直接在聊天里给意见。</p><div id="votes"></div><textarea id="note" rows="3" aria-label="评审备注" placeholder="例如：首击再晚两秒，倒地后保留现有救援期。"></textarea><div class="row"><button class="main" id="export">下载评审意见 .txt</button><span id="result" role="status"></span></div></section>
+<footer><a href="../打开这里.html">返回本地总目录</a>　·　<a href="FOGTIDE_技术详细设计.html">0.6 技术基线</a>　·　<a href="FOGTIDE_界面交互样机.html">0.5 旧样机</a></footer></main><script>
+const $=id=>document.getElementById(id), buttons=id=>Array.from($(id).querySelectorAll('button'))
+const group=(id,n)=>buttons(id).forEach((b,i)=>b.setAttribute('aria-pressed',String(n===i)))
+const bind=(id,fn)=>buttons(id).forEach((b,i)=>b.onclick=()=>fn(i))
+const stamp=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')
+let mode=2,elapsed=0,rescue=false
+function version(v){group('version',v);$('old').hidden=!v;$('scene').hidden=!!v;$('caption').textContent=v?'现版 0.6.0 实机 · 开局 05:00。切换右侧选项返回提案。':'0.7 构图示意 · 复用项目已有美术，光圈不按比例。按键是标注，拖动滑块可查看无灯后果。'}
+bind('version',version)
+function draw(){
+ version(0);group('switch',mode)
+ const t=mode===3?elapsed:0,hand=mode===3&&rescue&&t>=7,dark=mode===3&&!hand
+ const hp=dark&&t>=11?0:mode===3&&t>=5?45:100
+ const at=[270,300,390,390][mode]+t
+ $('scene').dataset.sun=hand?'hand':['day','dusk','lit','dark'][mode]
+ $('lamp').style.setProperty('--u',mode===2?'33.3333%':'0%')
+ $('hp').textContent=hp;$('time').textContent=stamp(at);$('needle').style.transform='rotate('+at*.75+'deg)'
+ $('phase').textContent=mode===0?'白昼 · 30 秒入暮':mode===1?'暮光 · 90 秒入夜':'夜雾 · '+(480-at)+' 秒天亮'
+ $('goal').textContent=['白泡前，备好 5 捆干柴','浅滩将在 60 秒后封闭','风箱灯 · 余火 90 秒','主灯已熄 · 寻找光源'][mode]
+ $('elapsed').value=t;$('secs').textContent=t+' 秒';$('rescue').setAttribute('aria-pressed',String(rescue))
+ $('rescue').textContent=rescue?'对比 · 保持无光至第 17 秒':'对比 · 第 7 秒举火'
+ $('belt').innerHTML=['axe','spear','bandage','torch','leaf','','','','',''].map((a,i)=>'<span class="item '+(!a||hand&&i===3?'empty':'')+(i===3&&dark&&hp?' hot':'')+'">'+(a&&!(hand&&i===3)?'<svg><use href="#it-'+a+'"/></svg>':'')+'<small>'+(i+1)%10+'</small>'+(i===4?'<em>2</em>':'')+'</span>').join('')
+ let [title,explain,msg]=[
+ ['准备出发','白天看得到路。第 1 天有 10 格白昼、3 格暮色与 3 格黑夜，一格 30 秒。','E　查看风箱灯'],
+ ['给同伴留出回程','暮色还不用举火。阿岑走高路，禾青看营箱。五捆干柴能烧 100 秒，最早 06:20 一次点满。','Enter　与阿岑交谈'],
+ ['灯内安全，灯外仍有危险','老汀站在主灯 7 米内。走到圈外，或拖动上方滑块假设主灯熄灭，查看没有其他光源时会发生什么。','E　查看风箱灯　·　可到天明'],
+ ['夜色压下','脚下不再自带照明。第 2 秒预警，第 5 秒第一次受击。拖动滑块查看第 11 秒和第 17 秒。','4　举起引火束']
+ ][mode]
+ let warn=''
+ if(hand){title='保住了 45 点生命';explain='第 7 秒使用原有引火束，立刻取消后续攻击，主灯仍然断守。手中这支只够到 07:22，天亮前还差 38 秒。';msg='手持引火束 · 余 '+(52-t)+' 秒';$('goal').textContent='主灯已熄 · 手持火光暂时安全'}
+ else if(dark){
+ if(t>=2)warn='黑潮靠近 · '+(5-t)+' 秒'
+ if(t>=5){warn=t>=8?'再袭 · '+(11-t)+' 秒':'受击　−55';title='还来得及举火';explain='生命剩 45。第 11 秒前恢复光照可以免掉下一击。试试上方的“第 7 秒举火”。'}
+ if(t>=11){warn='倒地 · '+(17-t)+' 秒后再袭';msg='求救　·　需要同伴先带光靠近';title='救人先带光';explain='同伴只要在致命判定前带光靠近，就能停下暗袭。倒地计时仍在走，须在原有 45 秒内用苔布救起。';$('goal').textContent='倒地救援 · 余 '+(56-t)+' 秒'}
+ if(t>=17){warn='旅程结束';msg='潮噬　·　连续无光 17 秒';title='倒地后仍然无光';explain='第三击致死。对比第 7 秒举火的分支，检查预警时长是否足够。';$('goal').textContent='第 1 夜 · 未能获救';$('phase').textContent='夜雾 · 06:47';$('belt').innerHTML=''}
+ }
+ $('threat').textContent=warn;$('title').textContent=title;$('explain').textContent=explain;$('message').textContent=msg
+}
+bind('switch',i=>{mode=i;elapsed=0;rescue=false;draw()})
+$('elapsed').oninput=e=>{elapsed=+e.target.value;mode=3;draw()}
+$('rescue').onclick=()=>{mode=3;rescue=!rescue;elapsed=17;draw()}
+draw()
+const examples=[
+ [['禾青 · 找食','我去贝滩采三份潮菜，天黑前放营箱。','新增 24 点饱食，最多一趟。','走已知安全路线，三份潮菜各值 8 点。','新鲜食物实际入箱才算。'],['禾青 · 先问清楚','浅滩封了，营边只能采到两份。先送这两份行吗？','仍差 8 点饱食。','不把生贝或过期食物算进去。','等你同意部分交付，不擅自改量。']],
+ [['阿岑 · 采柴','我去北林砍五捆，走高路回来。','首夜需 90 秒，空箱，空灯。','每捆 20 秒，五捆能装进一副背架。','到箱前仍算在途。你可以当面改成四捆。'],['阿岑 · 已有承诺','禾青说会送两捆。我再砍三捆，走高路。','总共要五捆。','扣掉两捆可信在途量，不重复采集。','禾青还没回来前，灯膛不能用那两捆。']],
+ [['禾青 · 续灯','阿岑在送柴，我等他入箱，六分二十秒点灯，守到天亮。','主灯到 08:00 不断火。','到灯旁复核五捆实收，06:20 添入。','逐步检查燃时，天亮才结单。'],['禾青 · 求援','只有四捆。我先点灯，能撑到七分五十秒，还缺一捆！','06:30 入夜，只能烧 80 秒。','就近求援，来不及往返就不离岗。','中间一旦熄灭，即使复燃也要报告断过。']]
+]
+let who=0,blocked=0
+function plan(){group('choices',who);group('condition',blocked);const [a,b,...rest]=examples[who][blocked];$('actor').textContent=a;$('line').textContent='“'+b+'”';$('steps').innerHTML=rest.map((x,i)=>'<p><b>'+['目标','计划','结果与边界'][i]+'</b>'+x+'</p>').join('')}
+bind('choices',i=>{who=i;plan()});bind('condition',i=>{blocked=i;plan()});plan()
+let weapon=0
+const phases=[{duration:14,contact:5,marks:[[0,'沉肩'],[4,'可取消'],[5,'叉尖接触'],[11,'预按闪步'],[14,'恢复']]},{duration:48,contact:18,marks:[[0,'侧身锁向'],[14,'最后完整闪步'],[18,'合钳'],[25,'反击机会'],[48,'可再起手']]},{duration:122,contact:120,marks:[[0,'站稳'],[30,'斧刃落下'],[119,'最后可中断'],[120,'提交入架'],[122,'收斧']]}]
+function motion(){
+ const s=phases[weapon],t=+$('frame').value
+ $('moment').textContent='第 '+t+' 步 · '+(t/20).toFixed(2)+' 秒'
+ $('track').innerHTML=Array.from({length:s.duration+1},(_,j)=>'<i class="'+(j===s.contact?'hit':j<s.contact?'prep':weapon===0&&j>=11&&j<14?'buffer':'rest')+(j===t?' now':'')+'"></i>').join('')
+ const row=weapon===0?
+ (t<5?[t<2?'压低重心，后脚发力':'向前送叉，尚未接触','这时闪步','取消本次挥击','不会造成伤害。起手消耗的 8 点耐力不退，另须有 18 点耐力才能闪步。']:t===5?['叉尖触敌，前脚承重','这时闪步','命中已经提交','本步先判命中，之后进入 9 步恢复，不能用闪步跳过。']:t<11?['屈肘收叉，后脚接重','这时闪步','按得太早，不缓存','还剩 '+(14-t)+' 步恢复。动作条标出最后三步可预按窗口。']:t<14?['叉尾回位，站姿已稳','这时预按一次闪步','第 14 步自动接上','现在还差 '+(14-t)+' 步。到点重新检查方向、耐力和冷却，不重复扣费。']:['回到可操作姿势','现在按下闪步','可立即起步','若已预按则只执行一次。闪步 4 步共 1.6 米，碰墙提前停。']):
+ weapon===1?
+ (t<18?[t<9?'压壳，朝目标侧举钳':'弓身蓄力，钳尖外翻','从静止开始闪步',t<=14?'还有完整四步的机会':'未必来得及','第 18 步先检查 1.6 米、130° 扇区。必须真的离开范围，闪步本身没有无敌。']:t===18?['横向合钳，地面预告收起','此时才按闪步','本次判定已发生','站在扇区内会承受 12 点基础伤害。出招后不能转身追打。']:t<48?['钳落地，侧移复位','反击窗口','距恢复还有 '+(48-t)+' 步','手持潮叉的起手需要 5 步。注意自己的距离和下一次预告。']:['回到警戒姿势','再次选敌','重新取向','目标已走远就归巢，无目标不原地连击。']):
+ (t<120?[t===0?'支撑脚站稳，双手握斧':t%30===0?'斧刃落下，飞出木屑':'交替抬斧、送肩与回弹','此刻移动或闪步','尚未得到干柴','手控老汀体能 70，这次砍柴需 6 秒。前几次落斧只有姿势和敲击声，未提交前中断不扣材料。']:['最后一斧，背架接重','此刻移动或闪步','保留已完成的这一捆','示例假设工具、资源和容量均有效。提交只发生在第 120 步，收势不锁脚。'])
+ ;['pose','action','call','effect'].forEach((id,i)=>$(id).textContent=row[i])
+}
+function setWeapon(i){weapon=i;group('weapons',i);const s=phases[i];$('frame').max=s.duration;$('frame').value=[11,14,119][i];$('keys').innerHTML=s.marks.map(([n,label])=>'<button>'+n+' · '+label+'</button>').join('');bind('keys',j=>{$('frame').value=s.marks[j][0];motion()});motion()}
+bind('weapons',setWeapon);$('frame').oninput=motion;setWeapon(0)
+
+const sections=Array.from(document.querySelectorAll('details'))
+$('expand').onclick=()=>{const open=sections.some(x=>!x.open);sections.forEach(x=>x.open=open);$('expand').textContent=open?'收起全部':'展开全部'}
+const labels=['黑暗袭击 · 5 秒受伤，11 秒倒地，17 秒死亡','界面与手感 · 潮钟、十格和原战斗键位','同伴 · 明确对象后自主执行低风险目标']
+$('votes').innerHTML=labels.map((v,i)=>'<div class="vote"><strong>'+v+'</strong><div class="row" id="vote'+i+'"><button>同意</button><button>需修改</button><button>暂不决定</button></div></div>').join('')
+let values=[2,2,2];labels.forEach((v,i)=>{const id='vote'+i;group(id,2);bind(id,n=>{values[i]=n;group(id,n);$('result').textContent=''})})
+$('export').onclick=()=>{const content=['雾潮守灯人 · 0.7 第 1 稿',...labels.map((l,i)=>l+'　'+buttons('vote'+i)[values[i]].textContent),'备注', $('note').value].join('\r\n');const link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['\ufeff'+content],{type:'text/plain;charset=utf-8'}));link.download='FOGTIDE-07-评审意见.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);$('result').textContent='已请求下载，未发送任何数据。'}
+let prev;window.onbeforeprint=()=>{prev=sections.map(x=>x.open);sections.forEach(x=>x.open=true)};window.onafterprint=()=>sections.forEach((x,i)=>x.open=prev[i])
+</script></body></html>

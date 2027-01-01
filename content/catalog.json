@@ -89,7 +89,14 @@
     "freshLife": 480,
     "tideGain": 8,
     "fruitGain": 20,
-    "stewGain": 35
+    "stewGain": 35,
+    "darkFirst": 100,
+    "darkPeriod": 120,
+    "darkWarning": 60,
+    "darkDamage": 55,
+    "mealGoal": 24,
+    "extraWood": 2,
+    "inputWindow": 3
   },
   "seasons": [
     {
@@ -1566,5 +1573,5 @@
       "durability": 25
     }
   },
-  "fingerprint": "44e55b75da7d8a7218a49619820c1e6a20895148dd5e4f9e6f81f73121320909"
+  "fingerprint": "46c15933e2d509d6dfee49882d02106d0f099d50ec27ec3da5c5ca97b729aa3a"
 }

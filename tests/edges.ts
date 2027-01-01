@@ -50,7 +50,7 @@ export function registerEdges(test:Register){
     const s=scene(),p=s.player,h=s.byId.get('cen')!
     s.w.humans=[p,h];move(p,origin);setTime(s,410*HZ)
     assert(s.clock.dark);assert.equal(s.w.fuel,0)
-    move(h,at(4.749,0));assert(s.hears(h))
+    move(h,at(4.749,0));assert(!s.hears(h))
     move(h,at(4.751,0));assert(s.canSee(h));assert(!s.hears(h))
     ask(s);assert.equal(s.queues.length,0)
     const lamp=s.make('lantern')

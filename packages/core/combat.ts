@@ -48,6 +48,7 @@ export function humanHit(s:Session,h:Human,j:Job){
     if(defending||attacking||h===s.player&&j.target===p.id&&s.revealed(p))candidates.push({id:p.id,d:dist2(a.p,p),person:p})
   }
   const selected=candidates.sort((a,b)=>a.d-b.d||a.id.localeCompare(b.id,'en'))[0]
+  h.contact=s.t;h.impact=!!selected
   if(!selected)return false
   const damageN=h.base==='shao'&&h.side==='east'?16:w.damage
   if(selected.beast){

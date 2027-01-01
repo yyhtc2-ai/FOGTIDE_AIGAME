@@ -25,7 +25,7 @@ export function nearestNode(s:Session,h:Human,ids:Item[],radius=16,center?:Posit
   for(const n of s.localNodes(h)){
     if(!n.count||dist2(h,n)>=d||dist2(n,anchor)>limit**2||!ids.includes(n.item)||!s.available(n.key,h.id,n.count))continue
     if(!s.sight(h,n)||!safe(s,h,n))continue
-    if((s.clock.dark||s.inCave(n))&&dist2(h,n)>4.75**2&&!s.lit(n))continue
+    if((s.clock.dark||s.inCave(n))&&!s.lit(n))continue
     d=dist2(h,n);best=n
   }
   return best
@@ -119,6 +119,9 @@ export function lightPlan(s:Session,h:Human){
   if(!c.dark&&!here&&h.cold<50)return false
   if(s.warm(h)&&h.cold>=50)return wait(s,h,'围炉取暖')
   if(s.lit(h)&&h.cold<50)return false
+  if((here||c.dark)&&!s.lit(h)&&owns(h,'tinder')&&(here||!s.w.fuel||dist2(h,lamp)>11**2)){
+    if(swapGear(h,'tinder'))return wait(s,h,'举火避险')
+  }
   if((camp||dist2(h,lamp)<24**2||h.cold>53)&&s.w.fuel&&dist2(h,lamp)>40)
     return planAt(s,h,at(-2,1.4),'home','回灯下取暖')
   if(!c.dark&&!here)return false
@@ -127,7 +130,7 @@ export function lightPlan(s:Session,h:Human){
   if(s.lit(h))return false
   const beacon=s.w.structures.find(q=>q.kind==='beacon'&&q.fixed&&dist2(h,q)<16**2&&s.sight(h,q))
   if(beacon&&dist2(beacon,h)>25)return planAt(s,h,beacon,'home','借副灯照明')
-  if(!here&&h.mist<48&&(h!==s.player||guardian(s,h)))return false
+
   if(!lampDistance(h.pack)&&owns(h,'tinder')){
     if(h.pack.gear.mainHand?.id==='hammer')unequip(h,'mainHand')
     if(swapGear(h,'tinder'))return wait(s,h,'举起火把')
@@ -136,8 +139,10 @@ export function lightPlan(s:Session,h:Human){
 }
 export function lightReserve(s:Session,h:Human){
   if(h.side==='camp'||s.clock.dark||s.inCave(h))return false
-  const n=s.clock.season.night>100?2:1
-  if(owns(h,'tinder')>=n||lampDistance(h.pack))return false
+  const ownTicks=(v:Human)=>v.pack.bag.reduce((t,q)=>t+(q?.id==='tinder'?q.fuel||0:0),0)
+  const group=s.w.humans.filter(v=>!v.dead&&v.down===null&&v.side!=='camp'&&dist2(h.home,v.home)<=9&&s.sight(h.home,v.home))
+  const held=group.reduce((t,v)=>t+ownTicks(v),0)
+  if(held>=s.clock.season.night*HZ||lampDistance(h.pack))return false
   if(prepare(s,h,'tinder'))return true
   return false
 }
@@ -151,7 +156,7 @@ function supply(s:Session,h:Human,wet=false){
 }
 /** Wait until even the last partial interval fits. Daytime heat is separately accounted for. */
 export function hearth(s:Session,h:Human){
-  if(h.side!=='camp'||lesson(s,h)||!guardian(s,h))return false
+  if(h.side!=='camp'||lesson(s,h)||!guardian(s,h)||s.w.orders.some(o=>o.request.purpose==='KEEP'))return false
   const c=s.clock,remaining=DAY-c.local,stock=s.available('camp:bundle',h.id,amount(s.camp.bag,'bundle'))
   const early=(Math.ceil(c.season.night/P.fuelSec)*P.fuelSec-c.season.night)*HZ
   const tend=c.local>=c.night-early-13*HZ
@@ -174,7 +179,7 @@ export function prepareWood(s:Session,h:Human){
   // Only transferred stock counts as available. A cutter's own dry load can trigger the return trip.
   const actual=amount(s.camp.bag,'bundle')
   const reserve=c.seq>=10&&c.seq<=28?(c.seq<15?7*(c.seq-9):c.seq<=21?28:10):0
-  const missing=target+reserve-actual
+  const missing=target+reserve-actual-s.w.orders.reduce((n,o)=>n+(o.request.intent==='gather'&&o.request.item==='bundle'?o.wanted-o.received:0),0)
   if(h.pack.wet&&(!woodRoom(h)||!wet))return supply(s,h,true)
   if(h.pack.dry&&(!woodRoom(h)||missing<=h.pack.dry||!h.pack.gear.mainHand||c.dark||wet||c.local>=c.night-32*HZ))return supply(s,h)
   if(missing<=0||wet||c.dark||!woodRoom(h)||h.food<15||c.local>=c.night-40*HZ)return false

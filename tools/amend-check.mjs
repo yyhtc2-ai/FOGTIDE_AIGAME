@@ -10,7 +10,7 @@ const size=opt('size','medium'),npc={small:12,medium:18,large:24}[size]
 assert(['small','medium','large'].includes(size))
 const g=await openGame()
 const {page,profile,shot,pauseBriefly:delay,wait,click,key,check,out}=g
-const clock=()=>page.locator('.almanac').first().innerText()
+const clock=()=>page.locator('.dial').first().innerText()
 const to=async second=>{
   const end=Date.now()+55000
   while(Date.now()<end){

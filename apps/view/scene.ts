@@ -178,7 +178,7 @@ export class Coast{
       const [width,foot,left]=animals[b.kind]
       const p=k.get(b.kind),bird=b.kind==='fogCrow'||b.kind==='lampMoth'
       const flutter=bird?.37+swing(.29,.105):b.moving?.06+Math.abs(swing(.54,.073)):0
-      const pitch=b.wind?.055:swing(b.moving?.55:.18,.021)
+      const pitch=0
       const height=width*p.height/p.width
       this.shadow(point,width*.91,bird?.48:.84)
       v.cut(p,point.x,point.z,width*(1+pitch),point.z+.035,1,foot+flutter/height,b.facing.x>0?left:!left,height*(1-pitch))
@@ -195,6 +195,9 @@ export class Coast{
   details(f:Frame,c:Time,acts:PublicActor[],t:number){
     const v=this.v,r=v.pp,u=this.air,g=u.ink,reduce=this.options.reduced
     const {disc,line}=brush(g)
+    const dark=c.dark||this.island!.land.get(f.me.x,f.me.z)===Tile.Gallery
+    const visible=(p:Position)=>!(dark||this.island!.land.get(p.x,p.z)===Tile.Gallery)||f.lightZones.some(l=>dist2(l,p)<=l.radius*l.radius)
+    this.hits=this.hits.filter(visible)
     this.hover=this.targetAt(this.pointer.x,this.pointer.z)
     const pick=f.targets.find(q=>q.key===this.focused)||f.targets[0]
     if(this.clicked){
@@ -206,13 +209,13 @@ export class Coast{
       g.save();g.setLineDash([r*.11,r*.09])
       disc(x,y,r*.57,r*.209,'',2.4,'#f8d794');g.restore()
     }
-    if(f.ropeHits&&v.within(7,1))u.caption(v.X(7),v.Y(1)-r*1.64,f.ropeHits===2?'断桥':'绳结松脱','#ffd48c',.32)
-    if(v.within(0,-5)&&c.closed){
+    if(visible(rope)&&f.ropeHits&&v.within(7,1))u.caption(v.X(7),v.Y(1)-r*1.64,f.ropeHits===2?'断桥':'绳结松脱','#ffd48c',.32)
+    if(visible(at(0,-5))&&v.within(0,-5)&&c.closed){
       u.caption(v.X(0),v.Y(-5.5),'潮道封闭 · 走西岸','#ffd2a8',.35)
     }
     const marks=this.island!.region.marks
     if(this.options.names)for(const m of marks){
-      if(!f.known.includes(m.id)||!v.within(m.x,m.z,.1)||m.id==='home'||m.id==='well')continue
+      if(!visible(m)||!f.known.includes(m.id)||!v.within(m.x,m.z,.1)||m.id==='home'||m.id==='well')continue
       u.caption(v.X(m.x),v.Y(m.z)-r*1.78,m.name,'#f8dea8',.31)
     }
     for(const b of f.threats){
@@ -224,10 +227,42 @@ export class Coast{
         g.fillStyle='#452b23';g.fillRect(x-r*.62,y+r*.216,r*1.24,r*.087)
         g.fillStyle='#df7953';g.fillRect(x-r*.62,y+r*.216,r*1.24*b.hp/def.hp,r*.06)
       }
+      if(b.wind){
+        const k=b.kind,progress=clamp(1-(b.wind.at-t)/(C.enemies[k].windup*HZ),0,1)
+        const p=reduce?1:progress
+        g.save();g.translate(x,v.Y(b.z)-r*.22)
+        g.scale(b.facing.x<0?-1:1,1)
+        g.strokeStyle='#522e2b';g.fillStyle='#f4bd69';g.lineWidth=r*.04
+        for(let j=0;j<6;j++){
+          const t=j/6
+          let dx=t-.5,dy=-p*t,size=.061
+          switch(k){
+            case 'saltCrab':dx=.44+.19*Math.cos(t*5);dy=-.34-.74*p+.18*Math.sin(t*5);size=.103;break
+            case 'ropeOtter':dx=.36+t*.47;dy=-((t+p)%1)*.67;size=.077*(1-t*.52);break
+            case 'fogCrow':dx=(t-.42)*(1-p)*1.55;dy=-.66-t*.36;break
+            case 'bellBeast':dx=.54+t*.48;dy=-.47+Math.sin(p*6*Math.PI)*.13+t*.3;size=.081;break
+            case 'finEel':dy=-.3-Math.sin(t*Math.PI)*p*.47;size=t<p?.087:.028;break
+            case 'mossBoar':dx=-.27-t*.65;dy=.13-Math.sin(t*4+p*5)*.11;break
+            case 'rootVine':dx=Math.cos(t*6.28)*(1-p)*.86;dy=Math.sin(t*6.28)*(1-p)*.41;break
+            case 'lampMoth':dx=Math.cos(t*6.28+p*4)*(1-p*.75);dy=-.59+Math.sin(t*6.28+p*4)*(1-p*.75);break
+          }
+          g.beginPath();g.ellipse(dx*r,dy*r,r*size,r*size*(k==='fogCrow'?2:1),dx,0,Math.PI*2);g.fill();g.stroke()
+        }
+        g.restore()
+      }
       if(!reduce&&b.hit+4>t)disc(x,v.Y(b.z)-r*.56,r*.43,r*.33,'#fff3b89a')
     }
     for(const a of acts){
       const x=v.X(a.x),y=v.Y(a.z),main=a.id===f.me.id
+      const since=t-(a.contact??-100)
+      if(since>=0&&since<4&&visible(a)){
+        const angle=Math.atan2(a.facing.z*SCALE_Z,a.facing.x)
+        g.save();g.translate(x,y-r*.72);g.rotate(angle)
+        g.strokeStyle=a.impact?'#ffcf76':'#e4f5eb8c';g.lineWidth=r*.06
+        g.beginPath();g.arc(0,0,r*(a.gear.mainHand==='spear'?1.47:.92),-.69,.69);g.stroke()
+        if(a.impact)for(let j=0;j<6;j++)disc(r*(1+Math.cos(j)*.1*since),r*Math.sin(j)*.13*since,r*.045,r*.045,'#ffdd94')
+        g.restore()
+      }
       if(a.attack)u.aim(a.attack,a.hostile,t,reduce)
       const working=bigJob(a.pose)
       const show=main||this.options.names||this.chat||a.down||a.hostile||working||this.hover?.id===a.id
@@ -245,7 +280,7 @@ export class Coast{
       const h=this.hover
       u.caption(v.X(h.x),v.Y(h.z)-r*(h.height+.28),h.name,'#fff4cc',.346)
     }
-    if(this.pin&&f.me.mist<P.mapFade){
+    if(!dark&&this.pin&&f.me.mist<P.mapFade){
       if(this.pin.rough&&this.pin.id&&f.known.includes(this.pin.id)){
         const mark=marks.find(m=>m.id===this.pin!.id)
         if(mark)this.pin={...mark}
@@ -275,7 +310,7 @@ export class Coast{
     const c=calendar(f.t)
     const actors=f.actors.map(q=>{
       const prev=old?.actors.find(a=>a.id===q.id)
-      return prev&&dist2(q,prev)<4?{...q,...lerpP(prev,q,alpha)}:q
+      return prev&&dist2(q,prev)<4?{...q,...lerpP(prev,q,alpha),stride:(prev.stride||0)+((q.stride||0)-(prev.stride||0))*alpha}:q
     })
     const hero=actors.find(q=>q.id===f.me.id)||f.me
     this.v.start(hero)

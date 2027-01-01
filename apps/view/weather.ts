@@ -94,15 +94,15 @@ export class Weather {
     g.translate(x,y);g.scale(1,ratio)
     const gl=g.createRadialGradient(0,0,0,0,0,r)
     colors.forEach(([stop,code])=>gl.addColorStop(stop,code))
-    g.fillStyle=gl;g.fillRect(-r,-r,2*r,2*r);g.restore()
+    g.fillStyle=gl;g.beginPath();g.arc(0,0,r,0,2*Math.PI);g.fill();g.restore()
   }
   air(f:Frame,c:Time,actors:PublicActor[],now:number,reduce:boolean){
     const g=this.ink,v=this.v,w=this.w,h=this.h,r=this.pp,sec=now/HZ
     const local=c.local/HZ,twilight=clamp((local-c.season.day)/8,0,1)
     const night=clamp((local-c.night/HZ+7.5)/8,0,1)
-    const dawn=1-clamp(local/8,0,1)
+    const dawn=1-clamp(local/3,0,1)
     const cave=this.world!.land.get(f.me.x,f.me.z)===Tile.Gallery
-    const dim=cave?.8:Math.max(dawn*.69,night*.75)
+    const dim=cave||c.dark?1:Math.max(dawn*.55,night*.68)
     const grade=(color:string,amount:number)=>{
       if(amount<.002)return
       g.save();g.globalAlpha=amount;g.fillStyle=color;g.fillRect(0,0,w,h);g.restore()
@@ -112,35 +112,23 @@ export class Weather {
     if(c.sun)grade('#ffd49f',.1)
     grade('#d2622a',(1-night)*twilight*.127)
     grade('#f8cb81',dawn*.15)
-    const sources:Source[]=[]
-    if(f.fuel>0){
-      const heat=reduce?1:clamp((now-this.lampWake)/9,.015,1)
-      sources.push({...lamp,radius:P.warmZone,power:heat,focus:1.21})
-    }
-    for(const q of actors){
-      const reach=q.oil?5:q.torch?4:0
-      if(reach)sources.push({...q,radius:reach,focus:q.oil?.43:1.18,power:.85})
-    }
-    for(const d of f.drops)if(d.stack.id==='tinder'&&d.stack.light&&d.stack.fuel)sources.push({...d,radius:4,focus:.51,power:.77})
-    for(const b of f.stations)if(b.kind==='beacon'&&b.fixed)sources.push({...b,radius:6,power:.94,focus:1.39})
+    const sources:Source[]=f.lightZones.map(p=>({...p,power:1,focus:p.radius===5?.43:p.radius===6?1.39:1.18}))
     if(dim>0&&this.shadeCanvas){
       const a=this.shadeCanvas.getContext('2d')!
       a.save()
       a.setTransform(this.shadeCanvas.width/w,0,0,this.shadeCanvas.height/h,0,0)
       const wash=a.createLinearGradient(0,0,0,h)
       wash.addColorStop(0,'#0b2136');wash.addColorStop(.57,'#142b42');wash.addColorStop(1,'#0f1a2c')
-      a.fillStyle=wash;a.fillRect(0,0,w,h)
+      a.fillStyle=c.dark||cave?'#04080d':wash;a.fillRect(0,0,w,h)
       a.globalCompositeOperation='destination-out'
-      this.circle(a,v.X(v.x),v.Y(f.me.z),r*5.7,[[0,'#0006'],[.65,'#0002'],[1,'#0000']],SCALE_Z)
       for(const s of sources){
-        a.globalAlpha=s.power
-        this.circle(a,v.X(s.x),v.Y(s.z),r*s.radius*1.175,[[0,'#000e'],[.47,'#000c'],[.78,'#0007'],[.86,'#0004'],[1,'#0000']],SCALE_Z)
+        this.circle(a,v.X(s.x),v.Y(s.z),r*s.radius,[[0,'#000'],[.85,'#000'],[1,'#0009']],SCALE_Z)
       }
       a.restore()
       g.globalAlpha=dim;g.drawImage(this.shadeCanvas,0,0,w,h);g.globalAlpha=1
     }
-    if(f.me.mist>15)grade('#bacdc7',f.me.mist*.00125)
-    if(c.season.id==='win'||c.rain||dim>.33){
+    if(dim<1&&f.me.mist>15)grade('#bacdc7',f.me.mist*.00125)
+    if(dim<1&&(c.season.id==='win'||c.rain||dim>.33)){
       g.save()
       const high=dim>.33?.08:.04
       for(let i=0;i<3;i++){
@@ -177,11 +165,38 @@ export class Weather {
         }
       }
       g.restore()
-      if(dim>.32&&source.radius>5){
+      if(dim>.32){
         g.save();g.setLineDash([r*.12,r*.26])
         g.beginPath();g.ellipse(x,y,r*source.radius,r*source.radius*SCALE_Z,0,0,Math.PI*2)
         g.lineWidth=r*.018;g.strokeStyle='#fada8e88';g.stroke();g.restore()
       }
+    }
+    // Preserve the opaque layer across the gallery lip, including in daylight.
+    const land=this.world!.land
+    if(this.world!.region.marks.some(m=>m.kind==='salt'&&v.within(m.x,m.z,7))){
+      const dx=Math.ceil(w/r/2)+1,dz=Math.ceil(h/r/SCALE_Z/2)+3
+      g.save();g.fillStyle='#04080d'
+      for(let i=-dx;i<=dx;i++)for(let j=-dz;j<=dz;j++){
+        const x=Math.round(v.x)+i,z=Math.round(f.me.z)+j
+        const inside=land.get(x,z)===Tile.Gallery
+        if(inside!==cave&&(inside||c.dark))
+          g.fillRect(v.X(x-.5),v.Y(z-.5),r+.5,r*SCALE_Z+.5)
+      }
+      g.restore()
+    }
+    if(f.exposed){
+      const x=v.X(f.me.x),y=v.Y(f.me.z),due=f.me.nextDarkHit
+      const time=due===null?P.darkFirst:due-now
+      const fraction=clamp(time/P.darkWarning,0,1)
+      const width=r*(.55+1.65*(reduce?Math.ceil(fraction*3)/3:fraction))
+      g.save();g.translate(x,y);g.scale(1,SCALE_Z)
+      g.strokeStyle=time>P.darkWarning?'#bf9868':'#ff8760';g.lineWidth=3
+      for(const angle of [0,Math.PI]){
+        g.beginPath();g.arc(0,0,width,angle-.94,angle+.94);g.stroke()
+        g.beginPath();g.arc(0,0,width+r*.2,angle-.53,angle+.53);g.stroke()
+      }
+      g.beginPath();g.moveTo(-r*.23,-r*.23);g.lineTo(-r*.07,0);g.moveTo(r*.08,0);g.lineTo(r*.22,r*.23);g.stroke()
+      g.restore()
     }
     if(reduce)return
     g.save()

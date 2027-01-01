@@ -141,7 +141,7 @@ try{
   await launched.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].close())
   await closed
   const sim=JSON.parse(await readFile(path.join(profile,'samples.json'),'utf8'))
-  const data={language:language||'rules',near,version:'0.6.0',reference,fixture,renderer,canvas,requestedSeconds:duration,realSeconds:age,
+  const data={language:language||'rules',near,version:JSON.parse(await readFile('package.json','utf8')).version,reference,fixture,renderer,canvas,requestedSeconds:duration,realSeconds:age,
     frame:frames(lengths),takeover:roll(latency),missing:missed.length,controlled:trial,interruptions:interrupted,
     worst:sessions.slice().sort((a,b)=>a.frames.fps-b.frames.fps)[0].done,
     hardware:{deviceUsed:roll(stat.map(p=>p.gpuMiB).filter(Boolean)),gpuBusy:roll(stat.map(p=>p.gpuBusy).filter(v=>v!=null)),

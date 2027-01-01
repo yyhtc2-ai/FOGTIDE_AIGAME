@@ -21,7 +21,7 @@ const to=async (clock,day=1,timeout=80000)=>{
      await page.bringToFront();await click('back')
    }
    if(await page.locator('.death.panel,[data-act=retry]').count())throw Error('Unexpected death')
-   const state=await page.locator('.almanac').first().textContent({timeout:1500})
+   const state=await page.locator('.dial').first().textContent({timeout:1500})
    const m=state.match(/第 (\d+) 日.*?(\d{2}):(\d{2})/s)
    if(m&&(Number(m[1])>day||Number(m[1])===day&&Number(m[2])*60+Number(m[3])>=clock))return
    await pause(150)
@@ -91,6 +91,7 @@ try{
  assert.match(data,/投入 5 捆/)
  await mark('fuel preview')
  await shot('fuel-preview')
+ await click('feed:box')
  await click('ignite')
  await page.locator('.lamp .hint').filter({hasText:'燃烧中'}).first().waitFor()
  await mark('fuel receipt');await shot('fire-lit')

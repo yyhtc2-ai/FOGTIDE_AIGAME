@@ -1,10 +1,10 @@
 import {
-  C,P,HZ,DAY,origin,box,well,pier,east,north,at,clamp,dist,dist2,keys,pos,mmss,isKey,
+  C,P,HZ,DAY,lamp,origin,box,well,pier,east,north,at,clamp,dist,dist2,keys,pos,mmss,isKey,
   type Position,type Order,type Human,type Draft,type Item,type Box,type Deposit,type Proposal,type Job,type Recipe
 } from '../contracts'
 import {Session,human,planAt,standing,follow,stopJob,still} from '../core/world'
 import {swapGear,cap,weight,room,woodRoom,transfer,amount,consume,fork,insert,receive,takeAt,valid,food,nameOf,copyStack} from '../core/items'
-import {deliverWater,beginCraft,craftCheck,finishWork,gatherSeconds,startHarvest} from '../core/work'
+import {feed,deliverWater,beginCraft,craftCheck,finishWork,gatherSeconds,startHarvest} from '../core/work'
 import {retireOrder,beginAid,canReachPatient} from '../core/life'
 import {parse} from './parse'
 
@@ -20,7 +20,8 @@ const defaultDue=(s:Session,d:Draft)=>{
 }
 export function acceptScore(s:Session,h:Human,d:Draft,risk=0,conflict=false){
   const role=h.duty||h.role
-  const expert=(d.intent==='gather'&&d.item==='water'&&(h.pack.gear.mainHand?.id==='bucket'||amount(h.pack.bag,'bucket')>0))||
+  const expert=(d.purpose==='KEEP'&&(h.base==='he'||h.base==='cen'))||
+    (d.intent==='gather'&&d.item==='water'&&(h.pack.gear.mainHand?.id==='bucket'||amount(h.pack.bag,'bucket')>0))||
     (d.intent==='gather'&&d.item==='bundle'&&/伐木|炭工|采集|备柴/.test(role))||
     (d.intent==='gather'&&/药师|渔人|采石|拾荒|采集/.test(role))||
     (isMaker(d)&&/修械|厨师|制衣|伐木|炭/.test(role))||
@@ -213,6 +214,7 @@ function startCargo(s:Session,h:Human,d:Draft,confirmed=false){
   o.stops=e.stops
   reserveRemainder(s,h,o);planRoute(h,o,e.route,carrying?'送水到石臼锅':'去取'+nameOf(d.item!))
   const time=mmss((e.end-o.at+s.clock.local)/HZ)
+  if(d.purpose==='FOOD'){s.reply(h,'#'+o.id+' 我去采 '+o.wanted+' 份潮菜，约 '+time+' 送到营箱。');return}
   s.reply(h,'#'+o.id+' 收到，'+(e.low?'趁退潮':'走高路')+'。'+nameOf(d.item!)+' ×'+o.wanted+'，预计 '+time+' 送到。')
 }
 export function failOrder(s:Session,h:Human,reason:string){
@@ -390,6 +392,27 @@ function assign(s:Session,h:Human,d:Draft,yes=false){
   if(h.order&&d.intent!=='return'){s.reply(h,'先等我办完 #'+h.order+'，或告诉我撤单。');return}
   if(h.action?.kind==='rescue'){s.reply(h,'我正在救人。');return}
   if(h.hp<=P.retreat&&d.intent!=='return'){s.reply(h,'我受伤了，先得退到安全处。');return}
+  if(d.purpose==='KEEP'){
+    if(s.w.orders.some(o=>o.request.purpose==='KEEP')){s.reply(h,'已经有人负责守火了。');return}
+    if(acceptScore(s,h,d)<P.accept&&!yes){s.reply(h,'现在还不能答应守灯。');return}
+    const path=s.land.highPath(h,lamp)
+    if(!path){s.reply(h,'通往风箱灯的路断了。');return}
+    const due=s.clock.day*DAY,o=freshOrder(s,h,d,due,lamp,'lamp',due)
+    o.watchFrom=s.w.fuel||s.clock.dark?s.t:due-DAY+s.clock.night
+    planRoute(h,o,path,'去守风箱灯')
+    const promise=s.w.orders.find(q=>q.request.item==='bundle'&&q.request.intent==='gather')
+    s.reply(h,(promise?s.byId.get(promise.actor)!.name+'答应送柴，我等实收入箱。':'我去核对箱里的干柴。')+'我会守到天亮。')
+    return
+  }
+  if(d.purpose==='FOOD'&&!d.n)d.n=Math.ceil(P.mealGoal/food.tideleaf!)
+  if(d.purpose==='WOOD'&&!d.n){
+    const transit=s.w.orders.reduce((n,o)=>n+(o.request.intent==='gather'&&o.request.item==='bundle'?o.wanted-o.received:0),0)
+    const ticks=s.w.fuel||s.clock.dark?DAY-s.clock.local:s.clock.season.night*HZ
+    const shortage=Math.ceil((ticks-s.w.fuel)/(HZ*P.fuelSec))-amount(s.camp.bag,'bundle')-transit
+    d.n=shortage>0?Math.min(P.frameCap,shortage):P.extraWood
+    if(shortage>P.frameCap)s.reply(h,'这一趟最多六捆，还差 '+(shortage-P.frameCap)+' 捆。')
+    if(shortage<=0)s.reply(h,'按已有承诺今晚够了，我再备 '+d.n+' 捆。')
+  }
   if(d.intent==='gather'||d.intent==='move'){startCargo(s,h,d,yes);return}
   if(d.intent==='raid'){
     if(!s.w.humans.some(q=>q.side==='east'&&!q.dead&&!q.surrendered)){s.reply(h,'对方已经放下武器，不再动手。');return}
@@ -452,7 +475,15 @@ function confirm(s:Session,d:Draft){
   assign(s,h,offer.draft,true)
 }
 export function hear(s:Session,text:string){
-  return parse(text,s.w.humans.map(h=>h.name))
+  const names=s.w.humans.map(h=>h.name),d=parse(text,names)
+  if(!d.who&&d.ambiguous?.startsWith('先叫')){
+    const team=s.w.humans.filter(h=>h!==s.player&&h.side==='camp'&&s.hears(h))
+    if(team.length===1){
+      const single=parse(team[0].name+'，'+text,names)
+      if(single.purpose||single.intent==='gather')return {...single,raw:text}
+    }else if(team.length>1)d.ambiguous='请选一位负责人 · '+team.slice(0,2).map(h=>h.name).join(' 或 ')
+  }
+  return d
 }
 /** Called only by the fixed-step inbox. Calling from view code would defeat the bilateral gate. */
 export function say(s:Session,d:Draft){
@@ -569,6 +600,7 @@ function receiveCargo(s:Session,h:Human,o:Order){
 }
 function receipt(s:Session,h:Human,o:Order,key:string,item:Item,n:number,destination:string){
   o.deliveries++;o.received+=n;o.cargo-=n
+  if(o.request.purpose==='FOOD')o.deliveredFood=(o.deliveredFood||0)+(food[item]||0)*n
   s.w.receipts.push(key)
   if(s.w.receipts.length>128)s.w.receipts.shift()
   s.event('deliver',h.id,key+' '+item+' '+n,true)
@@ -626,6 +658,53 @@ export function driveOrder(s:Session,h:Human){
   const o=nowOrder(s,h)
   if(!o||!standing(h)||h.action||o.at===s.t)return
   const d=o.request,a=d.intent
+  if(d.purpose==='KEEP'){
+    if(s.t>=o.due)return
+    const unit=P.fuelSec*HZ,remaining=o.due-s.t
+    const stock=s.available('camp:bundle',h.id,amount(s.camp.bag,'bundle'))
+    const goal=Math.ceil((s.clock.season.night*HZ-s.w.fuel)/unit)
+    // A keeper with a real axe may fetch fuel only if the entire return trip fits.
+    if(o.fuelSource){
+      const n=s.nodes.get(o.fuelSource)
+      const back=n&&s.land.highPath(n,lamp)
+      const spare=back?o.watchFrom!-s.t-Math.ceil(s.land.pathLength(n!,back)*HZ/WALK)-HZ:0
+      if(n&&n.count&&h.pack.dry+stock<goal&&spare>=gatherSeconds(h,'brush')*HZ&&!s.w.fuel&&!s.clock.rain){
+        if(!s.near(h,n)&&h.mindState.path.length&&follow(s,h,h.mindState.path,WALK)==='walking')return
+        if(s.near(h,n)&&!startHarvest(s,h,n))return
+      }
+      o.fuelSource=undefined
+      h.mindState=still(s.t)
+    }
+    if(!s.near(h,lamp)){
+      if(!h.mindState.path.length)planAt(s,h,lamp,'watch','返回风箱灯')
+      if(h.mindState.path.length)follow(s,h,h.mindState.path,WALK)
+      return
+    }
+    o.phase='hold';h.mindState.label='照看灯火'
+    if(!s.w.fuel&&s.t<o.watchFrom!&&!s.clock.rain&&stock+h.pack.dry<goal&&s.t>=(o.wake??0)){
+      o.wake=s.t+HZ
+      const incoming=s.w.orders.filter(q=>q.request.intent==='gather'&&q.request.item==='bundle'&&q.eta<=o.watchFrom!)
+        .reduce((n,q)=>n+q.wanted-q.received,0)
+      const need=goal-stock-h.pack.dry-incoming
+      if(need>0){
+        const quote=estimate(s,h,{who:h.name,raw:'备灯柴',intent:'gather',item:'bundle',n:need,deadline:'dusk',route:'safe'})
+        if(quote.n&&quote.end+2*HZ<=o.watchFrom!&&swapGear(h,'hatchet')){
+          o.fuelSource=quote.key;h.mindState={mode:'seek',path:quote.route,next:0,score:50,label:'补齐守灯柴'}
+          s.reply(h,'我去备柴，入夜前带回灯边。');return
+        }
+        if(!o.blocked){o.blocked='还差 '+need+' 捆干柴';s.reply(h,o.blocked+'，请安排送柴。')}
+      }
+    }
+    const time=remaining<=Math.ceil(s.clock.season.night/P.fuelSec)*unit||s.t>=o.watchFrom!
+    const need=Math.ceil((remaining-s.w.fuel)/unit)
+    if(time&&need>0&&s.w.fuel<=unit){
+      if(stock||h.pack.dry){
+        const why=feed(s,h,stock?'box':'self',need)
+        if(!why)o.blocked=undefined
+      }else if(o.blocked!=='缺干柴'){o.blocked='缺干柴';s.reply(h,'灯边缺干柴，快送到营箱！')}
+    }
+    return
+  }
   if(a==='raid'&&!s.w.humans.some(p=>p.side==='east'&&!p.dead&&!p.surrendered)){failOrder(s,h,'对方已停止抵抗。');return}
   if(o.phase==='avoiding'){
     if(h.hp<=P.retreat||s.t<o.last+HZ*2){
@@ -702,7 +781,12 @@ export function maintain(s:Session){
     const h=s.byId.get(o.actor)
     if(!h||h.dead)continue
     if(s.t>=o.due){
-      if(o.request.intent==='guard'&&o.phase==='hold'||o.request.intent==='follow'&&o.request.goal==='keeper'){
+      if(o.request.purpose==='KEEP'){
+        const ok=o.brokenAt===undefined
+        o.received=ok?1:0
+        const report=ok?'守到天明，灯火未断。':'守灯中断于 '+mmss((o.brokenAt!%DAY)/HZ)
+        s.reply(h,report);retireOrder(s,h,report,ok?4:0)
+      }else if(o.request.intent==='guard'&&o.phase==='hold'||o.request.intent==='follow'&&o.request.goal==='keeper'){
         o.received=1;retireOrder(s,h,'完成值守',4)
       }else failOrder(s,h,'时限已到，实收 '+o.received+'。')
       continue

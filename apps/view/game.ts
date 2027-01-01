@@ -11,8 +11,9 @@ import {
 } from './layout'
 import {hud,emergency,talk,examples,manual,quickBait} from './messages'
 import {Chart,mapPanel,survey} from './chart'
-import {packPanel,otherPanel,actionFor,pickBox,pickCell,lampPanel,quote,makes,gift,stationPanel,dress,chosenRecipes} from './inventory'
+import {quickSlots,pocket,packPanel,otherPanel,actionFor,pickBox,pickCell,lampPanel,quote,makes,gift,stationPanel,dress,chosenRecipes} from './inventory'
 
+const fName=(text:string,f:Frame)=>f.visible.find(n=>text.includes(n))||keys(C.people).map(id=>C.people[id].name).find(n=>text.includes(n))
 type Special={k:'fullscreen'|'exit'}
 type Output=Packet|{event:'suspend'}
 type Channel={send:(p:Request|Special)=>void;listen:(cb:(p:Output)=>void)=>void}
@@ -119,7 +120,7 @@ class Game{
       btn(native?'exit':'reload',native?'保存并退出':'重新载入试玩','gold'),'regular'),true)
   }
   mode(suspended=false){
-    if(this.current)this.send({k:'mode',paused:this.ui.held||this.locked,chatting:this.ui.talk,blurred:suspended})
+    if(this.current)this.send({k:'mode',paused:this.ui.held||this.locked,chatting:this.ui.talk,blurred:suspended,browsing:['bag','map','make'].includes(this.ui.screen)})
   }
   resize(){
     const v=el('window'),w=innerWidth,h=innerHeight
@@ -176,6 +177,10 @@ class Game{
     this.current=f
     this.coast.accept(f);this.dirty=true
     this.music.transition(f,last)
+    if(this.ui.talk&&f.me.hit>last.me.hit){
+      const draft=el<HTMLInputElement>('say')?.value||''
+      this.closeTalk();this.ui.draft=draft
+    }
     if(f.diedAt!==null&&this.ui.screen!=='death'){
       this.closeTalk(false)
       this.panel('death')
@@ -230,7 +235,7 @@ class Game{
       if(emergencyText)patch(danger,emergencyText)
       if(!name){
         this.coast.focused=this.target
-        patch(heads,hud(ui,f,this.pref,this.choose()))
+        patch(heads,hud(ui,f,this.pref,this.choose())+(!ui.talk&&f.me.down===null?quickSlots(f,this.art):''))
         if(ui.talk){
           const before=el('messages')
           const bottom=!before||before.scrollTop+before.clientHeight>before.scrollHeight-16
@@ -290,7 +295,7 @@ class Game{
     else if(!name)ui.prior=''
     ui.screen=name
     if(name==='bag'&&prev!=='guest'||name==='box'){
-      ui.sel={area:'bag',index:0,slot:'mainHand'};ui.move=undefined;ui.qty=1
+      ui.sel={...ui.sel,area:'bag',index:0,slot:'mainHand'};ui.move=undefined;ui.qty=1
     }
     if(name==='box'){
       const f=this.current!
@@ -300,6 +305,7 @@ class Game{
     }
     if(name==='lamp'){
       const f=this.current!
+      ui.pickedSource=false
       ui.feed=!f.hopper?.free&&f.me.pack.dry>0?'self':'box'
       const c=calendar(f.t)
       ui.amount=Math.max(1,Math.ceil((Math.min(c.season.night*HZ,DAY-c.local)-f.fuel)/HZ/P.fuelSec))
@@ -330,7 +336,7 @@ class Game{
     this.target=list[(i+direction+list.length)%list.length].key
     this.redraw()
   }
-  interact(key?:string,uproot=false){
+  interact(key?:string,uproot=false,continuous=false){
     const f=this.current
     if(!f||!this.ready||f.me.down!==null)return
     const q=key?f.targets.find(a=>a.key===key):this.choose()
@@ -341,8 +347,9 @@ class Game{
       this.ui.site=q.key;this.panel('reset');return
     }
     this.stop()
+    if(continuous&&q.verb==='pluck')this.input({k:'hold',value:true})
     this.input({k:'use',verb:q.verb,key:q.key})
-    this.autoIntent=q.verb==='rescue'?q.key:undefined
+    this.autoIntent=q.verb==='rescue'||continuous&&q.verb==='pluck'?q.key:undefined
   }
   openTarget(key:string){
     if(this.ui.held||this.ui.talk)return
@@ -384,7 +391,13 @@ class Game{
     if(!input||this.composing)return
     const raw=input.value.trim()
     if(!raw){input.focus();return}
-    this.input({k:'chat',text:raw});this.write('')
+    const named=fName(raw,this.current!)
+    const who=named||this.ui.recipient
+    if(who&&!this.current!.visible.includes(who)&&!named&&!/^(全体|大家|求救|确认)/.test(raw)){this.toast('对方听不到，草稿已保留。',true);return}
+    const text=!named&&who&&!/^(全体|大家|求救|确认|所有人|大伙|救命)/.test(raw)?who+'，'+raw:raw
+    if(text.length>120){this.toast('加上称呼后超过 120 字。',true);return}
+    if(named)this.ui.recipient=named
+    this.input({k:'chat',text});if(!named||this.current!.visible.includes(named))this.write('')
     el('messages').scrollTop=el('messages').scrollHeight
     this.music.tap()
   }
@@ -487,9 +500,21 @@ class Game{
         }
         return
       case 'manual':this.panel('');this.input({k:'control',enabled:false});return
+      case 'pocket':{
+        if(!this.ready||!f||f.me.down!==null)return
+        const idx=Number(arg),stack=f.me.pack.bag[idx],p=pocket(f,idx)
+        if(!stack||p.label==='变质'){this.toast(p.title);return}
+        if(!p.verb){this.panel('bag');ui.sel={...ui.sel,area:'bag',index:idx};this.redraw();return}
+        this.input({k:'use',key:'keeper',verb:p.verb,idx,uid:stack.uid,selfRev:f.me.pack.rev})
+        return
+      }
       case 'chat':this.openTalk();return
       case 'mayday':this.openTalk('全体，快救我！');return
-      case 'who':ui.recipient=arg;this.redraw();this.write(arg+'，');return
+      case 'who':{
+        const prior=el<HTMLInputElement>('say').value.replace(/^(大家|全体|大伙|所有人)[，,]?/,'')
+        const from=fName(prior,f)
+        ui.recipient=arg;this.redraw();this.write(arg+'，'+(from?prior.replace(from,'').replace(/^[，,]/,''):prior));return
+      }
       case 'write':this.write(arg);return
       case 'speak':this.speak();return
       case 'more':ui.more=!ui.more;this.redraw();el('say')?.focus();return
@@ -497,11 +522,12 @@ class Game{
       case 'use':this.interact(arg);return
       case 'stop':this.stop();this.input({k:'cancel'});return
       case 'lamp':this.panel('lamp');return
-      case 'feed':ui.feed=arg==='box'?'box':'self';break
+      case 'feed':ui.pickedSource=true;ui.feed=arg==='box'?'box':'self';break
       case 'less':case 'morewood':
         ui.amount=clamp(quote(f,ui).n+(cmd==='less'?-1:1),1,8);break
       case 'ignite':{
         const {n}=quote(f,ui)
+        if(!ui.pickedSource){this.toast('请选择营箱或背架，再确认添柴。',true);return}
         if(!n||!f.hopper)return
         this.input({k:'use',key:'lamp',verb:'fuel',source:ui.feed,n,rev:f.hopper.rev,selfRev:f.me.pack.rev})
         return
@@ -560,7 +586,7 @@ class Game{
         break
       case 'makeBatch':
         if(isKey(C.recipes,arg)&&!this.pendingCraft){
-          this.pendingCraft=true
+          this.panel('');this.pendingCraft=true
           this.input({k:'craft',id:arg})
         }
         return
@@ -658,6 +684,7 @@ class Game{
     }
     if(e.repeat)return
     if(enter){consume();this.openTalk();return}
+    if(/^(Digit|Numpad)[0-9]$/.test(k)){consume();this.dispatch('pocket:'+((Number(k.slice(-1))+9)%10));return}
     if(k==='KeyR'){
       consume()
       const p=f.me.pack,idx=quickBait(f)
@@ -665,7 +692,7 @@ class Game{
       this.input({k:'use',verb:'bait',idx,key:'keeper',selfRev:p.rev,uid:p.bag[idx]!.uid})
       return
     }
-    if(k==='KeyE'){consume();this.interact(undefined,e.shiftKey);return}
+    if(k==='KeyE'){consume();this.interact(undefined,e.shiftKey,true);return}
     if(k==='KeyQ'){consume();this.switchTarget();return}
     if(k==='KeyX'){consume();this.dispatch('stop');return}
     if(k==='Space'){consume();this.input({k:'dash'});return}
@@ -693,7 +720,7 @@ class Game{
       if(actor&&!actor.down){this.openTalk(actor.name+'，',actor.name);return}
       const near=f.targets.find(q=>q.key===hit?.id)
       if(near){this.interact(near.key);return}
-      this.stop();this.input({k:'walkTo',x:point.x,z:point.z})
+      this.stop();this.input({k:'walkTo',x:point.x,z:point.z,resource:hit?.kind==='resource'?hit.id:undefined})
       this.coast.clicked={x:point.x,z:point.z,first:f.t}
       return
     }

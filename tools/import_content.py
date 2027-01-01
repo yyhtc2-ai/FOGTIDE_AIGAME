@@ -5,7 +5,7 @@ import argparse, hashlib, json, re, zipfile, sys, math
 from xml.etree import ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
-SHEETS = {"季节":4, "调参":16, "幸存者":13, "配方":24, "聊天意图":16, "地图档位":3, "怪物":9, "资源":24, "栏位":17, "纸娃娃":10, "生存参数":72, "物品规格":47}
+SHEETS = {"季节":4, "调参":16, "幸存者":13, "配方":24, "聊天意图":16, "地图档位":3, "怪物":9, "资源":24, "栏位":17, "纸娃娃":10, "生存参数":79, "物品规格":47}
 def check(ok, message):
     if not ok: raise ValueError(message)
 
@@ -70,9 +70,10 @@ def compile_content(book, fight):
         out['values' if table=='生存参数' else 'tuning']=params
     check(p['tickHz']==20==combat['worldHz'] and p['daySec']==480,"World clock mismatch")
     check(p['frameCap']==6 and p['lampMax']==160 and p['refStat']==80,'Review changes to physical capacities')
+    check(0 < p['darkWarning'] < min(p['darkFirst'],p['darkPeriod']) and p['lampMax']*p['tickHz']==3200,'Invalid night timings')
     out['seasons']=[]
     for i,(k,name,start,stop,light,dusk,night,risk,tip,*_) in enumerate(v['季节']):
-        check(start==1+7*i and stop==7+7*i and light+dusk+night==480 and light>0 and dusk>=p['warnLead'] and night>0, f'Bad date {k}')
+        check(start==1+7*i and stop==7+7*i and light+dusk+night==480 and all(x%30==0 for x in (light,dusk,night)) and light>0 and dusk>=p['warnLead'] and night>0, f'Bad date {k}')
         out['seasons'].append(dict(id=k,name=name,day=light,dusk=dusk,night=night,risk=risk,tip=tip))
     out['sizes']={}
     for k,name,size,unit,chunk,cells,across,blocks,named,extra,total,default in v['地图档位']:

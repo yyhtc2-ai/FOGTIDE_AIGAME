@@ -30,7 +30,7 @@ const until=async(seconds,day=1)=>{
   for(;;){
     assert(performance.now()-started<110000,'Clock stopped')
     assert(!(await page.locator('.pause.panel,.death.panel').first().isVisible()))
-    const time=await page.locator('.almanac').innerText()
+    const time=await page.locator('.dial').innerText()
     const r=time.match(/第 (\d+) 日.*?(\d\d):(\d\d)/s)
     assert(r,time)
     if(+r[1]===day&&Number(r[2])*60+Number(r[3])>=seconds)return
@@ -102,7 +102,7 @@ try{
   assert(events[1].tick>=380*20&&events[1].tick<390*20)
   assert(w.fuel>0&&w.fuel<200)
   await click('resume');await wait('.goal')
-  await page.locator('.almanac').filter({hasText:'第 2 日'}).waitFor()
+  await page.locator('.dial').filter({hasText:'第 2 日'}).waitFor()
   await note('continued')
   await key('Escape');await wait('.pause.panel')
   await click('menu');await g.title()

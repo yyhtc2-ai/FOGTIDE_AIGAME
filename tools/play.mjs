@@ -73,7 +73,7 @@ export async function openGame(profile,appDir){
  const text=()=>page.evaluate(()=>document.body.innerText.split('\n').filter(x=>x.trim().length).join(' / ').slice(-660))
  const check=async label=>{
    const audit=await page.evaluate(()=>{
-     const r=Array.from(document.querySelectorAll('.panel,.cell,.word,.name,.bust,.callout,.almanac,.righthead,.lefthead,.quick,.goal,.worn,button,#chat .messages,#chat .phrases,.verbs,.selection,.explain,.reading,.panel>footer,.entry'))
+     const r=Array.from(document.querySelectorAll('.panel,.cell,.word,.name,.bust,.callout,.dial,.righthead,.lefthead,.quick,.goal,.worn,button,#chat .messages,#chat .phrases,.verbs,.selection,.explain,.reading,.panel>footer,.entry'))
        .filter(e=>e.getBoundingClientRect().width>0)
      const errs=[]
      for(const el of r){
@@ -85,7 +85,7 @@ export async function openGame(profile,appDir){
      const box=document.querySelector('#board:not([hidden]) .panel')
      if(box&&box.scrollHeight>box.clientHeight+4)errs.push(['scrollPanel',box.scrollHeight-box.clientHeight])
      const boxOf=s=>document.querySelector(s)?.getBoundingClientRect()
-     for(const [a,b] of [['.almanac','.lefthead'],['.almanac','.righthead'],['.quick','.goal'],['.goal','.callout'],['.goal','.speaking']]){
+     for(const [a,b] of [['.observatory','.goal'],['#hud .pockets','.talkkey'],['#hud .pockets','.righthead'],['.dial','.righthead'],['.quick','.goal'],['.goal','.callout'],['.goal','.speaking']]){
        const x=boxOf(a),y=boxOf(b)
        if(x?.width&&y?.width&&x.left<y.right&&x.right>y.left&&x.top<y.bottom&&x.bottom>y.top)errs.push(['overlap',a,b])
      }

@@ -197,14 +197,29 @@ export function gift(ui:UI,k:Papers,f:Frame){
     btn('give:'+q.key,'送给'+q.title,'gold',!s),'spread')).join('')+latest(f),'regular')
 }
 
-const categories=['全部','手作','补给','穿戴','建造','可做']
+export function pocket(f:Frame,i:number){
+  const s=f.me.pack.bag[i]
+  if(!s)return {label:'',title:'空位'}
+  const verb:Verb|undefined=wearSlot(s.id)?'equip':s.id==='bandage'?'heal':canEat(s,f.t)?'eat':undefined
+  const label=verb==='equip'?s.id==='tinder'?'举火':'装备':verb==='heal'?'包扎':verb==='eat'?'吃':s.fresh&&!valid(s,f.t)?'变质':'查看'
+  const fresh=s.fresh?' · 保鲜 '+Math.max(0,Math.ceil((s.fresh[0]-f.t)/HZ))+' 秒':''
+  return {verb,label,title:name(s,f.t)+' ×'+s.n+' '+effort(s)+fresh+' · '+label}
+}
+export function quickSlots(f:Frame,k:Papers){
+  return '<nav class="pockets" aria-label="十格行囊">'+f.me.pack.bag.map((s,i)=>{
+    const p=pocket(f,i)
+    const inner='<small>'+(i+1)%10+'</small>'+(s?icon(k,s.id)+'<b>'+(s.n>1?s.n:'')+'</b><span>'+p.label+'</span>':'')
+    return btn('pocket:'+i,inner,'pocket'+(s?.id==='tinder'?' spark':''),!s||p.label==='变质',p.title)
+  }).join('')+'</nav>'
+}
+const categories=['全部','照明','食物','工具','建造','可做']
 export function chosenRecipes(ui:UI,f:Frame){
   return f.craft.filter(a=>{
     const id=a.id,r=C.recipes[id]
     switch(ui.category){
-      case 1:return r.station==='手作'
-      case 2:return !!food[id]||['bandage','tinder','lure','lens'].includes(id)
-      case 3:return !!wearSlot(id)
+      case 1:return ['tinder','lantern','lens'].includes(id)
+      case 2:return !!food[id]||['lure','pot'].includes(id)
+      case 3:return !food[id]&&!['pot','lure','rack','bench','chime','bed','bridge','tinder','lantern','lens'].includes(id)
       case 4:return ['pot','rack','bench','chime','bed','bridge'].includes(id)
       case 5:return !a.reason
       default:return true
@@ -265,9 +280,9 @@ export function lampPanel(ui:UI,k:Papers,f:Frame){
   const desc=f.fuel?'燃烧中 · 剩 '+Math.ceil(f.fuel/HZ)+' 秒':'主灯未点燃'
   const label=!n?'暂无可添干柴':f.fuel?'确认添柴 · '+n+' 捆':'添柴并点灯 · '+n+' 捆'
   return boxPanel(head('风箱灯',desc+'　·　'+brief(f))+
-    `<div class="sources">
-       ${btn('feed:box','营箱 '+(f.chestWood??'—')+' 捆',home?'on':'')}
-       ${btn('feed:self','背架 '+f.me.pack.dry+' 捆',!home?'on':'')}
+    `<p class="hint">在途 ${f.incoming} 捆 · 预计还缺 ${Math.max(0,Math.ceil(((f.fuel||c.dark?want:c.season.night*HZ)-f.fuel)/(HZ*P.fuelSec))-(f.chestWood||0)-f.incoming)} 捆 · ${ui.pickedSource?"已选来源":"请先选择来源"}</p><div class="sources">
+       ${btn('feed:box','营箱 '+(f.chestWood??'—')+' 捆',ui.pickedSource&&home?'on':'')}
+       ${btn('feed:self','背架 '+f.me.pack.dry+' 捆',ui.pickedSource&&!home?'on':'')}
     </div>
     <div class="firetop"><div><span class="hint">预计燃时</span><div><b>${Math.ceil(total/HZ)}</b> / 160 秒</div></div>
     <span>距天明 ${Math.ceil(want/HZ)} 秒</span></div>
@@ -279,7 +294,7 @@ export function lampPanel(ui:UI,k:Papers,f:Frame){
     <b class="${extra<0?'coral':'mint'}">${extra===0?'刚好':(extra<0?'缺 ':'余 ')+Math.ceil(Math.abs(extra)/HZ)+' 秒'}</b></div>
     <p>${note}</p></div>
     ${latest(f)}
-    ${btn('ignite',label,'gold whole',!n||!q)}
+    ${btn('ignite',label,'gold whole',!n||!q||!ui.pickedSource)}
     <small class="hint">${stock!==f.chestWood&&home&&q?'其余干柴已被预留。':'暖区 7 米；湿柴不能入灯。'}火把不供暖。</small>`,'lamp')
 }
 export function stationPanel(ui:UI,k:Papers,f:Frame){

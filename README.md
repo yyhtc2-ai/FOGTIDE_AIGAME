@@ -1,10 +1,18 @@
 # 雾潮守灯人 · FOGTIDE
 
-**Windows x64 单人离线生存试玩 · v0.6.0**
+**Windows x64 单人离线生存试玩 · 0.7.0 首夜与同伴**
+
+[最新策划案](SPEC.md) · [视听与交互设计 PDF](DesignPlan/FOGTIDE_首夜视听与技术设计.pdf) · [设计网页版](DesignPlan/FOGTIDE_首夜视听与技术设计.html) · [原交互评审稿](DesignPlan/FOGTIDE_首夜与同伴评审.html)
+
+![引火束照亮脚下的营地](docs/images/night07.jpg)
+
+右键点阿岑，说「去砍柴」，再请禾青「维持灯不要灭」。看右上潮钟，等五捆柴入箱。你也可以让同伴去找吃的。入夜后留在光里，离开光圈 **5 秒受击、11 秒倒地、17 秒死亡**（满血且未受其他伤害）。初始按 **4** 举火，只有 45 秒燃时。白天进洞也要备光。
+
+旧版 0.6 的旅程会另建分支。照常先备份整个存档目录。以下还保留了手动加柴的玩法。
 
 阿岑在北林砍柴，潮水很快会截断浅滩。你可以跟上去，把六捆改成四捆，给他留足回程时间；也可以留守灯旁，等他真正把柴送回来。等人走出画面，再喊就来不及了。
 
-[下载 Windows 试玩包](https://github.com/yyhtc2-ai/FOGTIDE_AIGAME/releases/download/v0.6.0/FOGTIDE-v0.6.0-win-x64.zip)　·　[发布页和校验值](https://github.com/yyhtc2-ai/FOGTIDE_AIGAME/releases/tag/v0.6.0)　·　[本地总目录](打开这里.html)　·　[实现与验收手记](docs/fieldbook.html)　·　[图解手册 PDF](docs/guide.pdf)　·　[文字说明](docs/windows.txt)　·　[实测记录](docs/QA.md)　·　[实现索引](docs/Implementation.md)　·　[技术详细设计](DesignPlan/FOGTIDE_技术详细设计.md)
+[GitHub 版本与下载](https://github.com/yyhtc2-ai/FOGTIDE_AIGAME/releases)　·　[本地总目录](打开这里.html)　·　[实现与验收手记](docs/fieldbook.html)　·　[图解手册 PDF](docs/guide.pdf)　·　[文字说明](docs/windows.txt)　·　[实测记录](docs/QA.md)　·　[实现索引](docs/Implementation.md)　·　[技术详细设计](DesignPlan/FOGTIDE_技术详细设计.md)
 
 ![首夜的盐脊营地，Windows 客户端实机画面](docs/images/shore.jpg)
 
@@ -25,7 +33,7 @@
 | 移动与接管 | WASD / 方向键、右键寻路、Shift 跑。T 托管老汀，再移动即可接管 |
 | 查看或工作 | Q 切目标，E 交互，X 停手。F1 看手册，M 查潮路和旧海图 |
 | 战斗或救人 | 左键出手，空格闪步，R 投饵。倒地后 45 秒内，带苔布近身连续按住 E 三秒 |
-| 整理物品 | Tab 行囊，B 制作。每人固定十格和七个装备位。别人能收礼，但你不能翻他们的包 |
+| 整理物品 | 数字 1–0 用物，Tab 行囊，B 制作。每人固定十格和七个装备位。别人能收礼，但你不能翻他们的包 |
 | 离开游戏 | Esc 逐层返回或暂停，保存后退出。正常退出期间世界不推进。备份整个 `%APPDATA%\FOGTIDE\Voyages` |
 
 小 / 中 / 大地图分别为 256、384、512 米见方，初始 12、18、24 名 NPC，不含老汀。伴随者、旅人和东堤居民使用相同的人类规则。游戏自带自主行动、托管和 16 类本机指令。[可选语意辅助](docs/language.txt)只给有限的问答或可编辑的建议，并不是开放式对话。权重和推理程序不随发行包分发。
@@ -57,11 +65,11 @@ npm.cmd run test:windows -- --run=acceptance-01 --offline
 - `npm.cmd run test:chronicle` 跑固定种子下的一次托管，默认上限为 56 夜，死亡就停止。设置 `$env:FOG_TIDY='1'` 会在清晨投掉坏食物，并在需要时重新开启托管。这里走的是加速逻辑，不是让窗口挂 56 夜。
 - 已装依赖后可运行 `npm.cmd run preview` 或在本机工作室打开项目。`npm.cmd run test:maps` 对三档各测一万张地图，耗时较长。其他用例、限制和复现方法在[实测记录](docs/QA.md)。
 - 阅读手记只需本机浏览器。维护者如需重建离线手记，先用 `npm.cmd install --prefix build/reader --no-save --ignore-scripts marked@17.0.5` 独立装排版工具，不改游戏锁文件。`node tools/fieldbook.mjs --check` 比对现有页面；仅在更新 Markdown 或观测数据并另存原件后使用 `--update` 重新排版。
-- 正式发行要求[已实测的同一份程序及配套记录](docs/QA.md)。先将报告和源码一并提交，从干净工作区运行 `python tools/release.py`。本地只想玩时直接使用 `npm.cmd run package` 的目录，无需做发行压缩。发布物在 `dist/v0.6.0`。从发布页取得两个 ZIP、清单和散列后，可用 `python tools/release.py --verify 下载目录` 对文件逐项回读。开发目录、用户存档、模型、调试钩子均不属于游戏发行包。
+- 正式发行要求[已实测的同一份程序及配套记录](docs/QA.md)。先将报告和源码一并提交，从干净工作区运行 `python tools/release.py`。本地只想玩时直接使用 `npm.cmd run package` 的目录，无需做发行压缩。发布物在 `dist/v0.7.0`。从发布页取得两个 ZIP、清单和散列后，可用 `python tools/release.py --verify 下载目录` 对文件逐项回读。开发目录、用户存档、模型、调试钩子均不属于游戏发行包。
 
 ## 从方案到客户端
 
-[技术详细设计 0.6 · 30 页 PDF](DesignPlan/FOGTIDE_技术详细设计.pdf) · [本地交互阅读版](DesignPlan/FOGTIDE_技术详细设计.html) · [完整方案下载](https://github.com/yyhtc2-ai/FOGTIDE_AIGAME/releases/download/v0.6.0/FOGTIDE-v0.6.0-Design.zip)
+[技术详细设计 0.6 · 30 页 PDF](DesignPlan/FOGTIDE_技术详细设计.pdf) · [本地交互阅读版](DesignPlan/FOGTIDE_技术详细设计.html) · [0.6 历史方案下载](https://github.com/yyhtc2-ai/FOGTIDE_AIGAME/releases/download/v0.6.0/FOGTIDE-v0.6.0-Design.zip)
 
 解压 **Design.zip** 后，双击根目录里的 [打开这里.html](打开这里.html)。可按顺序查看同屏改令、离屏未送达和营箱实收的三张实机图，再从目录进入各版设计。打开[实现与验收手记](docs/fieldbook.html)，在[逐日读数](docs/fieldbook.html#diary)中选一天，核对实机开局到第 29 日的饱食、幸存人数、守夜结果和内存。
 

@@ -3,6 +3,7 @@ import {Land} from './terrain'
 import {invariant,validCells} from './items'
 import {Session} from './world'
 
+const legacy='44e55b75da7d8a7218a49619820c1e6a20895148dd5e4f9e6f81f73121320909'
 export type FileName='a'|'b'|'dawn-a'|'dawn-b'
 export type SaveIO={
   branches():string[]
@@ -24,6 +25,8 @@ export function validateSave(w:World,branch:string){
   for(const h of w.humans){
     if(!h||ids.has(h.id)||!isKey(C.people,h.base)||!invariant(h)||![h.hp,h.x,h.z,h.food,h.stamina,h.mist,h.cold].every(Number.isFinite)||
       h.hp<0||h.hp>100||!['camp','east','traveller'].includes(h.side))throw Error('角色或背包数据损坏。')
+    if([h.darkSince,h.nextDarkHit,h.warnedFor].some(t=>t!==null&&(!Number.isSafeInteger(t)||t<0))||
+        (h.darkSince===null)!==(h.nextDarkHit===null)||h.warnedFor!==null&&h.warnedFor!==h.nextDarkHit)throw Error('无光计时损坏。')
     ids.add(h.id)
   }
   if(ids.has('yan-family')!==w.outpost.hired||w.outpost.hired&&(!w.outpost.guestSafe||!w.outpost.promised))
@@ -62,7 +65,7 @@ export class Saves {
   read(id:string,dawn=false){
     if(!branchOK(id))throw Error('未找到旅程。')
     const names:FileName[]=dawn?['dawn-a','dawn-b']:['a','b']
-    const valid:{w:World;rev:number;slot:FileName}[]=[]
+    const valid:{w:World;rev:number;slot:FileName;migrate:boolean}[]=[]
     const failures:string[]=[]
     let unsupported=false
     for(const slot of names){
@@ -71,13 +74,18 @@ export class Saves {
         if(raw===null)continue
         if(raw.length>20000000)throw Error('档案超出安全大小。')
         const p=JSON.parse(raw) as Page
-        if(Number.isInteger(p.schema)&&p.schema!==FORMAT)unsupported=true
-        if(p.schema!==FORMAT||!Number.isSafeInteger(p.rev)||p.rev<=0||p.branch!==id||this.io.hash(p.rev+':'+p.json)!==p.checksum)throw Error('存档校验不符。')
+        if(Number.isInteger(p.schema)&&p.schema!==1&&p.schema!==FORMAT)unsupported=true
+        if(p.schema!==1&&p.schema!==FORMAT||!Number.isSafeInteger(p.rev)||p.rev<=0||p.branch!==id||this.io.hash(p.rev+':'+p.json)!==p.checksum)throw Error('存档校验不符。')
         const w:World=JSON.parse(p.json)
+        const migrate=p.schema===1&&w.schema===1&&w.config===legacy
+        if(migrate){
+          w.schema=FORMAT;w.config=C.fingerprint
+          for(const h of w.humans){h.darkSince=h.nextDarkHit=h.warnedFor=null;h.mistTicks=0}
+        }else if(p.schema!==w.schema)unsupported=true
         if(w?.schema!==FORMAT||w.config!==C.fingerprint||w.region?.ver!==MAP_VERSION)unsupported=true
         if(w.t!==p.tick)throw Error('存档步不一致。')
         validateSave(w,id);Land.restore(w.region)
-        valid.push({w,rev:p.rev,slot})
+        valid.push({w,rev:p.rev,slot,migrate})
       }catch(e){failures.push(str(e))}
     }
     if(unsupported)throw Error('旅程使用了不同版本，请用匹配的版本打开。原件未改动。')
@@ -88,7 +96,7 @@ export class Saves {
     const chosen=valid.sort((a,b)=>b.rev-a.rev)[0]
     const key=this.key(id,dawn)
     this.generations.set(key,chosen.rev);this.newest.set(key,chosen.slot)
-    return {world:chosen.w,recovered:failures.length>0,rev:chosen.rev}
+    return {migrate:chosen.migrate,world:chosen.w,recovered:failures.length>0,rev:chosen.rev}
   }
   save(s:Session,dawn=false){
     const w=s.w,id=w.branch,key=this.key(id,dawn)
