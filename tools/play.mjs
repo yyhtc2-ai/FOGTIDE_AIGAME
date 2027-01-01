@@ -46,7 +46,18 @@ export async function openGame(profile,appDir){
  const title=async()=>{await wait('#harbour button[data-act=new]')}
  async function resize(width,height){
    if(web)await page.setViewportSize({width,height})
-   else await launched.evaluate(({BrowserWindow},[w,h])=>{const win=BrowserWindow.getAllWindows()[0];win.setContentSize(w,h);win.center()},[width,height])
+   else await launched.evaluate(({BrowserWindow,screen},[w,h])=>{
+     const win=BrowserWindow.getAllWindows()[0]
+     const display=screen.getDisplayMatching(win.getBounds())
+     // The window border and taskbar consume part of a native 1080p display.
+     if(display.size.width===w&&display.size.height===h){
+       win.setFullScreen(true)
+       return
+     }
+     if(win.isFullScreen())win.setFullScreen(false)
+     win.setContentSize(w,h)
+     win.center()
+   },[width,height])
    await page.waitForFunction(([w,h])=>Math.abs(innerWidth-w)<=6&&Math.abs(innerHeight-h)<=6,[width,height])
    if(!web){
      const [a,b]=await page.evaluate(()=>[innerWidth,innerHeight])

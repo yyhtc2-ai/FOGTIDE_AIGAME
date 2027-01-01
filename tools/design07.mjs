@@ -16,7 +16,7 @@ const html='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>雾�
 *{box-sizing:border-box}body{margin:0;color:#122f35;background:#142e33;font:14px/1.72 "Microsoft YaHei",sans-serif}
 article{margin:1rem auto;background:#fffbf1;width:210mm;min-height:297mm;padding:14mm 15mm;break-after:page}
 article:last-child{break-after:auto}header{letter-spacing:2px;color:#985224;font-weight:700;border-bottom:2px solid #ad8651;padding-bottom:9px;margin-bottom:18px}
-header b{float:right}h1,h2{font-family:SimSun,serif;line-height:1.28}h1{font-size:27px}h2{font-size:22px;margin:19px 0 8px}
+header b{float:right}h1,h2{font-family:SimSun,serif;line-height:1.28}h1{font-size:24px}h2{font-size:22px;margin:19px 0 8px}
 p{margin:9px 0}figure{margin:15px 0}img{display:block;width:100%;height:auto}figcaption{padding-top:5px;color:#675739;font-size:12px}
 table{width:100%;border-collapse:collapse;line-height:1.48;font-size:13px}
 th,td{padding:7px 9px;vertical-align:top;text-align:left}th{background:#173c3f;color:#fff2d9}td{border-bottom:1px solid #cfb895}
@@ -28,8 +28,8 @@ article:nth-child(4){font-size:13px;line-height:1.54}article:nth-child(4) td{pad
 @media screen and (max-width:790px){article{width:100%;padding:5vw;min-height:0}table{display:block;overflow:auto}}
 `+'</style><body>'+
 page(1,marked.parse(design[0])+shot('shore.jpg','05:00　回青季 · 右上十六格潮钟，下沿对应实际背包。')+ch(1))+
-page(2,ch(3)+shot('motion07.png','由上至下为行走、砍柴、挥锤、背负、倒地。每行按动作帧数排列。'))+
-page(3,ch(2)+shot('night07.jpg','入夜后只在同层光源覆盖处显示地形。灯圈外仍能看清行囊和倒数。')+ch(4))+
+page(2,ch(2)+shot('motion07.png','由上至下为行走、砍柴、挥锤、背负、倒地。每行按动作帧数排列。'))+
+page(3,ch(3)+shot('night07.jpg','入夜后只在同层光源覆盖处显示地形。灯圈外仍能看清行囊和倒数。')+ch(4))+
 page(4,ch(5)+ch(6)+marked.parse(technical.replace(/^# /,'## ')))+'</body></html>'
 const base='DesignPlan/FOGTIDE_首夜视听与技术设计'
 await writeFile(base+'.html',html)
@@ -44,5 +44,9 @@ try{
  })
  console.log(sizes)
  assert(sizes.every(([over,room,images])=>over===0&&room>23&&images))
+ await p.evaluate(()=>{
+   const base='https://github.com/yyhtc2-ai/FOGTIDE_AIGAME/blob/main/DesignPlan/'
+   for(const a of document.links)a.href=new URL(a.getAttribute('href'),base).href
+ })
  await p.pdf({path:base+'.pdf',preferCSSPageSize:true,printBackground:true,tagged:true,outline:true})
 }finally{await browser.close()}
