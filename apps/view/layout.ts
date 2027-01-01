@@ -57,6 +57,9 @@ function patchNode(a:Node,b:Node){
     }
     for(let i=a.attributes.length-1;i>=0;i--){
       const k=a.attributes[i].name
+      // A countdown changing elsewhere in a panel must not reset a live
+      // canvas to 300 × 150 or throw away its raster cache.
+      if(a instanceof HTMLCanvasElement&&(k==='width'||k==='height'||k==='data-cache')&&!b.hasAttribute(k))continue
       if(!b.hasAttribute(k))a.removeAttribute(k)
     }
     for(let i=0;i<b.attributes.length;i++){

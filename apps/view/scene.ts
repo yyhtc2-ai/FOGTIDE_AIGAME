@@ -1,25 +1,26 @@
-import {C,P,HZ,DAY,LIFT,SCALE_Z,clamp,calendar,at,dist,dist2,box,lamp,rope,east,mmss,type Position,type Frame,type Region,type PublicActor,type Time,type Item,type Species,type StationType} from '../../packages/contracts'
+import {C,P,HZ,DAY,LIFT,SCALE_Z,clamp,calendar,at,dist,dist2,box,lamp,rope,east,mmss,type Position,type Frame,type Region,type PublicActor,type Time,type Item,type Species,type StationType,type Mark} from '../../packages/contracts'
 import {Tile,localRandom} from '../../packages/core/terrain'
 import {Stage} from './stage'
 import {Papers,brush,fabric,type Paper} from './papers'
 import {Weather,lerpP} from './weather'
-import {Rig} from './rig'
+import {threatPose} from './wildlife'
+import {Rig,wicks} from './rig'
 import {Island} from './island'
 
 type Hover=Position&{name:string;id:string;sub:string;radius:number;height:number;kind:'station'|'actor'|'resource'|'threat'|'mark'}
 export type Look={reduced:boolean;soft:boolean;names:boolean}
 const stands:Record<StationType,[string,number,string]>={
   bench:['bench',1.92,'铆钉台'],pot:['pot',1.48,'石臼锅'],tent:['tent',2.86,'避雨篷'],rack:['rack',1.73,'晒架'],
-  beacon:['beacon',2.12,'副灯'],chime:['chime',1.13,'风信铃'],bed:['bed',1.4,'草铺'],bridge:['bridge',1,'栈桥段'],
+  beacon:['beacon',2.12,'副灯'],chime:['bellStand',1.25,'风信铃'],bed:['bed',1.77,'草铺'],bridge:['bridge',1,'栈桥段'],
   pillar:['pillar',1.42,'礁柱'],shelter:['tent',2.85,'避雨篷']
 }
 const widths:Partial<Record<Item,number>>={
   brush:1.77,tideleaf:.69,moss:1.08,hemp:.88,rush:1.16,water:2.19,berry:.94,twig:.76,clam:.63,
-  resin:.60,hardwood:1,lensShard:.72,copper:.73
+  resin:1.08,hardwood:1,lensShard:.72,copper:.73
 }
 const animals:Record<Species,[number,number,boolean]>={
-  saltCrab:[1.3,.86,false],ropeOtter:[1.69,.88,true],rootVine:[1.87,.91,true],fogCrow:[1.51,.98,false],
-  mossBoar:[2.14,.98,false],bellBeast:[2.87,.96,true],lampMoth:[1.19,.91,false],finEel:[1.55,.91,false]
+  saltCrab:[1.54,.91,false],ropeOtter:[1.69,.88,true],rootVine:[1.87,.91,true],fogCrow:[1.51,.98,false],
+  mossBoar:[2.14,.98,false],bellBeast:[3.28,.91,true],lampMoth:[1.19,.91,false],finEel:[1.55,.91,false]
 }
 const bigJob=(k:string)=>k==='work'||k==='harvest'||k==='craft'||k==='repair'||k==='salvage'||k==='unload'||k==='rescue'
 export class Coast{
@@ -69,6 +70,20 @@ export class Coast{
   close(){this.f=this.prev=undefined;this.v.reset();this.air.world=this.island=undefined}
   accept(f:Frame){
     if(this.island){
+      // The same screen coordinates may cover different levels; keep this a
+      // view-only selection so simulation, saves and command routing stay intact.
+      const land=this.island.land
+      const inside=land.get(f.me.x,f.me.z)===Tile.Gallery
+      const same=(p:Position)=>(land.get(p.x,p.z)===Tile.Gallery)===inside
+      if(this.f&&!same(this.f.me)){
+        this.f=this.prev=undefined
+        this.clicked=undefined
+      }
+      if(inside||this.island.region.marks.some(m=>m.kind==='salt'&&Math.abs(m.x-f.me.x)<this.v.width/2+12&&Math.abs(m.z-f.me.z)<24)){
+        f={...f,actors:f.actors.filter(same),resources:f.resources.filter(same),
+          stations:f.stations.filter(same),drops:f.drops.filter(same),bait:f.bait.filter(same),
+          threats:f.threats.filter(same),fauna:f.fauna.filter(same),targets:f.targets.filter(same)}
+      }
       this.island.land.broken=f.ropeHits>=2;this.island.land.extra.clear()
       for(const s of f.stations)if(s.kind==='bridge')this.island.land.extra.add(this.island.land.index(s.x,s.z))
     }
@@ -85,35 +100,93 @@ export class Coast{
       .sort((a,b)=>b.z-a.z)[0]
   }
   shadow(q:Position,w:number,alpha=.8){
-    this.v.cut(this.kit.get('shade'),q.x,q.z,w*1.17,q.z-.07,alpha,.51)
+    this.v.cut(this.kit.get('shade'),q.x,q.z,w*1.17,-7010,alpha,.51)
+  }
+  private landmark(f:Frame,m:Mark,season:string){
+    const land=this.island!.land,v=this.v
+    if(!v.within(m.x,m.z,10))return
+    // These are background silhouettes. No hit box, collision or path cost is added.
+    const frame=(name:string,dx:number,dz:number,w:number,h:number,mirror=false,tone=1)=>{
+      // Pick a fixed site by terrain only. A harvested plant or a new building
+      // may fade a silhouette, but cannot move a mast to a different spot.
+      const offset=dx<0?-1:1
+      for(const [a,b] of [[0,0],[offset*.65,-.8],[-offset*.56,-.84],[0,-1.38],[offset*.94,.43],[-offset*1.08,.36],[offset*1.54,-1],[offset*2.1,-1.88],[offset*1.83,1.3],[offset*2.41,1.43]]){
+        const x=m.x+dx+a,z=m.z+dz+b
+        const ground=land.get(x,z)
+        if(ground===Tile.Trail||ground===Tile.Crossing||ground===Tile.Ford||ground===Tile.Sea||ground===Tile.Gallery||
+          ground===Tile.Tree||ground===Tile.Rock)continue
+        if(!v.within(x,z,h+w*.5))return
+        const blocked=f.stations.some(q=>Math.abs(q.x-x)<w*.4+.63&&Math.abs(q.z-z)<1.27)
+        const prized=f.resources.some(q=>(q.count||q.planted!==undefined)&&Math.abs(q.x-x)<w*.36+.26&&q.z<z+.22&&q.z>z-h*.78)
+        const fade=f.actors.some(q=>Math.abs(q.x-x)<w*.46+.22&&q.z<z+.08&&q.z>z-h*1.27)
+        const opacity=fade?.21:blocked?.32:prized?.62:tone
+        this.shadow({x,z},w*.78,.5)
+        v.cut(this.kit.season(name,season),x,z,w,blocked||prized?z-h-1:z-.04,opacity,.94,mirror,h)
+        return
+      }
+    }
+    switch(m.id){
+      case 'north':
+        frame('pine',-4.15,-3.55,2.58,3.7,false,.83)
+        frame('cedar',2.3,-4.45,2.24,3.44,true,.84)
+        frame('windPine',-5.8,-1.9,3.28,2.76)
+        break
+      case 'east':frame('mast',-.72,-1.87,2.36,3.19);break
+      case 'west':
+        frame('twist',-3.4,.4,4.28,3.85)
+        frame('windPine',3.76,-1.46,3.6,3.21)
+        frame('sedge',-1.6,.85,1.23,.61)
+        break
+      case 'pines':
+        frame('cedar',-3.2,-3.07,2.65,4.15,false,.84)
+        frame('pine',-.35,-4.26,2.6,3.93,true,.81)
+        frame('cedar',2.42,-3.69,2.15,3.76)
+        frame('pine',3.8,1.6,2,3.46)
+        break
+      case 'stone':
+        frame('redShale',-3.64,.11,2.95,1.35)
+        frame('redShale',2.78,-1.85,3.36,1.97,true)
+        break
+      case 'far':frame('streamer',2.72,-2.96,3.6,3.79);break
+      case 'herb':frame('bush',-2.38,1.12,1.48,.93);break
+      case 'beach':frame('sedge',-3.47,.27,1.14,.67);break
+    }
   }
   objects(f:Frame,c:Time,t:number){
     const k=this.kit,v=this.v,reduce=this.options.reduced
     const sway=(n:number,r:number)=>reduce?0:Math.sin(t/12+n)*r
     const prop=(q:Position,key:string,kind:string,name:string,width:number,fade=false,foot=.94,tip='')=>{
       if(!v.within(q.x,q.z,4))return
-      const p=k.get(kind)
+      const p=k.season(kind,c.season.id)
       const h=width*p.height/p.width
       const overlap=fade&&f.actors.some(a=>Math.abs(q.x-a.x)<width*.4&&q.z>a.z+.01&&q.z-a.z<h*1.17)
       this.shadow(q,width*.96)
       v.cut(p,q.x,q.z,width,q.z,overlap?.38:1,foot)
       this.thing(key,q,name,width,h,'station',tip)
     }
-    prop(lamp,'lamp',f.fuel?'flame':'lamp','风箱灯',2.05,true,.94,f.fuel?'余火 '+Math.ceil(f.fuel/HZ)+' 秒':'每捆干柴燃烧 20 秒')
-    prop(box,'camp','crate','营地木箱',1.47,false,.89,f.chestWood!==null?'干柴 '+f.chestWood+' 捆':'靠近后查看')
-    prop(east,'east','crate','东堤箱',1.46)
-    if(f.ropeHits&&v.within(rope.x,rope.z))this.thing('rope',rope,'西桥桩',1,1.4,'station','草绳 ×1 补桥')
-    for(const m of this.island!.region.marks){
-      if(m.kind==='salt')prop(m,m.id,'cave',m.name,3.75,true)
-      if(m.kind==='gate'&&v.within(-5.5,-3)){
-        prop(at(-5.45,-3.34),'sign','post','北门 · 高路',1.03,true,.93,'沿西岸向北')
+    const inside=this.island!.land.get(f.me.x,f.me.z)===Tile.Gallery
+    if(!inside){
+      prop(lamp,'lamp',f.fuel?'flame':'lamp','风箱灯',2.05,true,.94,f.fuel?'余火 '+Math.ceil(f.fuel/HZ)+' 秒':'每捆干柴燃烧 20 秒')
+      prop(box,'camp','crate','营地木箱',1.47,false,.89,f.chestWood!==null?'干柴 '+f.chestWood+' 捆':'靠近后查看')
+      prop(east,'east','eastCrate','东堤箱',1.46)
+      if(f.ropeHits&&v.within(rope.x,rope.z))this.thing('rope',rope,'西桥桩',1,1.4,'station','草绳 ×1 补桥')
+      for(const m of this.island!.region.marks){
+        this.landmark(f,m,c.season.id)
+        if(m.kind==='salt')prop(m,m.id,m.id==='cave1'?'saltCave':m.id==='cave2'?'tideCave':'bellCave',m.name,3.75,true)
+        if(m.kind==='gate'&&v.within(-5.5,-3)){
+          prop(at(-4.76,-4.33),'sign','post','北门 · 高路',1.32,true,.93,'沿西岸向北')
+        }
       }
     }
     for(const s of f.stations){
       const [key,width,name]=stands[s.kind]
-      if(s.kind==='bridge'){v.floor(k.get('bridge'),s.x,s.z,1.04,-8123);continue}
+      if(s.kind==='bridge'){
+        const land=this.island!.land,i=land.index(s.x,s.z)
+        const mask=[i-land.n,i+1,i+land.n,i-1].reduce((a,q,j)=>land.extra.has(q)?a|(1<<j):a,0)
+        v.floor(k.get('deck'+mask),s.x,s.z,1.012,-8123);continue
+      }
       const hot=f.fuel>0&&dist2(lamp,s)<=P.warmZone**2
-      const cover=s.kind==='tent'&&s.key!=='lean-to'?'eastTent':key
+      const cover=s.kind==='tent'&&s.key!=='lean-to'?(s.key==='east-tent'?'eastTent':s.key==='field-tent'?'tent':'trailTent'):key
       const look=s.kind==='rack'?!s.dry?.length?'rackEmpty':s.dry.length===1?'rackOne':key:
         s.kind==='beacon'&&s.fixed?'beaconFixed':s.kind==='pot'&&!hot?'potCold':cover
       const sub=s.kind==='beacon'?s.fixed?'已修复 · 夜间照明':'需要潮棱镜':
@@ -122,27 +195,32 @@ export class Coast{
       prop(s,s.key,look,name,width,true,.93,sub)
     }
     for(const n of f.resources){
+      if(!v.within(n.x,n.z,2.52))continue
       if(!n.count){
         if(n.planted===false){
           this.shadow(n,.57)
-          v.cut(k.get('twig'),n.x,n.z,.33,n.z,.55,.81)
+          v.floor(k.get('hollow'),n.x,n.z,.71,-6950,.49)
           this.thing(n.key,n,'空树穴',.57,.48,'resource','用枝条补栽')
+        }else if(n.planted&&n.item==='brush'){
+          this.shadow(n,.68)
+          v.cut(k.get('sapling'),n.x,n.z,.78,n.z-.009,1,.85)
+          this.thing(n.key,n,'补栽的树根',.68,.74,'resource','生长中')
         }
         continue
       }
-      if(!v.within(n.x,n.z,2.52))continue
       const size=widths[n.item]??.78
       const patch=n.item==='tideleaf'
       const flora=localRandom(n.x,n.z,1421)
       const pile=n.item==='brush'&&n.key!=='brush-home'&&n.key!=='brush-north'
-      const p=pile?k.get(flora<.34?'stump':flora<.73?'fallenBranch':'brush'):patch&&flora<.47?k.get('kelp'):k.item(n.item)
+      const p=n.item==='water'?k.get('well'):n.item==='resin'?k.get('sapWood'):
+        pile?k.get(flora<.34?'stump':flora<.73?'fallenBranch':'brush'):patch&&flora<.47?k.get('kelp'):k.item(n.item)
       const shift=patch?(flora-.5)*.5:0
       const lift=patch?(localRandom(n.x,n.z,127)-.5)*.44:0
       const wobble=sway(n.x*.73+n.z,.02)
       const w=size*(patch?.67+flora*.5:pile?.60+.28*flora:1)*(n.item==='water'?1:1+localRandom(n.x,n.z,253)*.15)
       const h=w*p.height/p.width
       this.shadow(n,w*.95)
-      if(n.item==='moss'||n.item==='berry'||n.item==='tideleaf'||n.item==='rush'){
+      if(n.item==='berry'||n.item==='tideleaf'||n.item==='rush'){
         const dim=n.item==='tideleaf'
         const w2=dim?w*.76:w*.97
         const a=n.item==='rush'?k.get('rush'):p
@@ -154,17 +232,26 @@ export class Coast{
     }
     for(const d of f.drops){
       this.shadow(d,.61,.6)
-      v.cut(k.item(d.stack.id),d.x,d.z,.54,d.z+.01,1,1.04+sway(d.x,.09))
+      const lit=d.stack.light&&(d.stack.id==='tinder'||d.stack.id==='lantern')
+      v.cut(lit?k.get(d.stack.id+'Lit'):k.item(d.stack.id),d.x,d.z,.54,d.z+.01,1,1.04+sway(d.x,.09))
       this.thing(d.key,d,C.items[d.stack.id].name,.65,.81,'resource','落在地上 ×'+d.stack.n)
     }
     for(const d of f.bait)v.cut(k.get('lure'),d.x,d.z,.48)
   }
   people(f:Frame,actors:PublicActor[],t:number){
     const k=this.kit,v=this.v
+    this.air.wicks.length=0
     for(const a of actors){
       const p=this.rig.get(a,t,this.options.reduced)
+      const light=wicks.get(p),point=a.oil?light?.lamp:light?.torch
+      const owner=point&&f.actors.find(q=>q.id===a.id)
+      if(point&&owner){
+        const size=v.pp*1.87/192
+        this.air.wicks.push({x:owner.x,z:owner.z,radius:a.oil?5:4,
+          screenX:v.X(a.x)+(point.x-96)*size,screenY:v.Y(a.z)+(point.y-166)*size})
+      }
       this.shadow(a,1.16,.77)
-      if(a.id===f.me.id)v.cut(k.get('ring'),a.x,a.z,1.52,a.z-.044,1,.45)
+      if(a.id===f.me.id)v.cut(k.get('ring'),a.x,a.z,1.52,-7000,1,.45)
       v.cut(p,a.x,a.z,1.87,a.z+.045,1,166/192)
       if(a.id!==f.me.id)this.thing(a.id,a,a.name,1,1.64,'actor',a.down?'倒地待援':a.role)
     }
@@ -176,12 +263,11 @@ export class Coast{
       const old=this.prev?.threats.find(q=>q.key===b.key)
       const point=old?lerpP(old,b,a):b
       const [width,foot,left]=animals[b.kind]
-      const p=k.get(b.kind),bird=b.kind==='fogCrow'||b.kind==='lampMoth'
+      const p=k.get(threatPose(b,t,this.options.reduced)),bird=b.kind==='fogCrow'||b.kind==='lampMoth'
       const flutter=bird?.37+swing(.29,.105):b.moving?.06+Math.abs(swing(.54,.073)):0
-      const pitch=0
       const height=width*p.height/p.width
       this.shadow(point,width*.91,bird?.48:.84)
-      v.cut(p,point.x,point.z,width*(1+pitch),point.z+.035,1,foot+flutter/height,b.facing.x>0?left:!left,height*(1-pitch))
+      v.cut(p,point.x,point.z,width,point.z+.035,1,foot+flutter/height,(b.wind?.d.x??b.facing.x)>=0?left:!left,height)
       this.thing(b.key,point,C.enemies[b.kind].name,width,height+flutter,'threat',C.enemies[b.kind].counter)
     }
     for(const b of f.fauna){
@@ -195,8 +281,9 @@ export class Coast{
   details(f:Frame,c:Time,acts:PublicActor[],t:number){
     const v=this.v,r=v.pp,u=this.air,g=u.ink,reduce=this.options.reduced
     const {disc,line}=brush(g)
-    const dark=c.dark||this.island!.land.get(f.me.x,f.me.z)===Tile.Gallery
-    const visible=(p:Position)=>!(dark||this.island!.land.get(p.x,p.z)===Tile.Gallery)||f.lightZones.some(l=>dist2(l,p)<=l.radius*l.radius)
+    const inCave=(p:Position)=>this.island!.land.get(p.x,p.z)===Tile.Gallery
+    const inside=inCave(f.me),dark=c.dark||inside
+    const visible=(p:Position)=>inCave(p)===inside&&(!dark||f.lightZones.some(l=>dist2(l,p)<=l.radius*l.radius))
     this.hits=this.hits.filter(visible)
     this.hover=this.targetAt(this.pointer.x,this.pointer.z)
     const pick=f.targets.find(q=>q.key===this.focused)||f.targets[0]
@@ -204,41 +291,96 @@ export class Coast{
       const m=this.clicked,n=t-m.first
       if(n<11&&n>=0)disc(v.X(m.x),v.Y(m.z),r*(.2+n*.036),r*(.13+n*.024),'',2,'#ffe49f')
     }
-    if(pick&&f.me.down===null&&!f.me.action){
+    if(pick&&visible(pick)&&f.me.down===null&&!f.me.action){
       const x=v.X(pick.x),y=v.Y(pick.z)
       g.save();g.setLineDash([r*.11,r*.09])
-      disc(x,y,r*.57,r*.209,'',2.4,'#f8d794');g.restore()
+      g.strokeStyle='#f8d794';g.lineWidth=2.4
+      for(const a of [0,Math.PI]){
+        g.beginPath();g.ellipse(x,y,r*.57,r*.209,0,a-1.38,a+1.38);g.stroke()
+      }
+      g.restore()
     }
-    if(visible(rope)&&f.ropeHits&&v.within(7,1))u.caption(v.X(7),v.Y(1)-r*1.64,f.ropeHits===2?'断桥':'绳结松脱','#ffd48c',.32)
-    if(visible(at(0,-5))&&v.within(0,-5)&&c.closed){
-      u.caption(v.X(0),v.Y(-5.5),'潮道封闭 · 走西岸','#ffd2a8',.35)
+    // Reserve priority in screen pixels. The label and anything attached to it
+    // (navigation arrow, progress, health bar) use the same resolved anchor.
+    const slots:{x:number;y:number;w:number;h:number}[]=[]
+    const place=(xx:number,yy:number,text:string,scale:number,tail=0,important=false)=>{
+      const font=Math.max(14,r*scale)
+      g.save();g.font='bold '+Math.round(font)+'px "Microsoft YaHei", sans-serif'
+      const width=Math.max(tail?1.28*r:0,g.measureText(text).width)+10
+      g.restore()
+      const h=font+6+tail
+      const x=clamp(xx,width/2+3,v.w-width/2-3)
+      const y=clamp(yy,font/2+5,v.h-font/2-5-tail)
+      for(const offset of [0,-1,-2,-3,1,2,-4,3]){
+        const top=y+h*offset,b={x,y:top+tail/2,w:width,h}
+        if(top<font/2+3||top>v.h-font/2-3-tail)continue
+        if(slots.some(a=>Math.abs(a.x-x)<(a.w+width)/2&&Math.abs(a.y-b.y)<(a.h+h)/2))continue
+        slots.push(b);return {x,y:top}
+      }
+      return important?{x,y}:undefined
     }
-    const marks=this.island!.region.marks
-    if(this.options.names)for(const m of marks){
-      if(!visible(m)||!f.known.includes(m.id)||!v.within(m.x,m.z,.1)||m.id==='home'||m.id==='well')continue
-      u.caption(v.X(m.x),v.Y(m.z)-r*1.78,m.name,'#f8dea8',.31)
+    const markList=this.island!.region.marks
+    const messages=new Map<string,{x:number;y:number;text:string;scale:number}>()
+    const names=[...acts].sort((a,b)=>Number(b.id===f.me.id)-Number(a.id===f.me.id)||Number(!!b.down)-Number(!!a.down))
+    for(const a of names){
+      const main=a.id===f.me.id,working=bigJob(a.pose)
+      if(!main&&!a.down)continue
+      const text=a.down?'待援  '+a.name+' · '+Math.ceil((a.rescueLeft||0)/HZ)+' 秒':a.name
+      const scale=a.down?.41:.345
+      const label=place(v.X(a.x),v.Y(a.z)-r*(a.down?1.48:working?2.05:1.88),text,scale,working?r*.19:0,true)!
+      messages.set(a.id,{...label,text,scale})
     }
+    slots.push({x:v.X(f.me.x),y:v.Y(f.me.z)-r*.75,w:1.61*r,h:r*1.72})
+    if(!dark&&this.pin&&f.me.mist<P.mapFade){
+      if(this.pin.rough&&this.pin.id&&f.known.includes(this.pin.id)){
+        const mark=markList.find(m=>m.id===this.pin!.id)
+        if(mark)this.pin={...mark}
+      }
+      const p=this.pin,x=v.X(p.x),y=v.Y(p.z),d=dist(f.me,p)
+      if(d<1.35)this.pin=undefined
+      else{
+        const title=p.name+(p.rough?' 附近 ':' ')+Math.round(d)+' m'
+        const badge=place(clamp(x,r*2,v.w-r*2),clamp(y,r*3,v.h-r*3.3)-r*.47,title,.314,r*.65,true)!
+        const px=badge.x,py=badge.y+r*.47
+        const off=Math.abs(x-px)>r||Math.abs(y-py)>r
+        g.save();g.translate(px,py);g.rotate(off?Math.atan2(y-py,x-px):Math.PI/2)
+        const head=`M${-r*.13} ${-r*.16}L${r*.18} 0L${-r*.13} ${r*.16}`
+        line(head,'#503522',r*.133);line(head,'#ffce75',r*.063);g.restore()
+        u.caption(px,badge.y,title,'#ffdf91',.314)
+      }
+    }
+    if(visible(rope)&&f.ropeHits&&v.within(7,1)){
+      const title=f.ropeHits===2?'断桥':'绳结松脱'
+      const hint=place(v.X(7),v.Y(1)-r*1.64,title,.32,0,true)!
+      u.caption(hint.x,hint.y,title,'#ffd48c',.32)
+    }
+
     for(const b of f.threats){
       const x=v.X(b.x),y=v.Y(b.z)-r*(animals[b.kind][0]*.85+.43)
-      if(b.wind)u.aim(b.wind,true,t,reduce)
+      if(b.wind)u.aim(b.wind,true,t,reduce,b.kind)
       const def=C.enemies[b.kind],hurt=t-b.hit<52
       if(hurt||b.wind||this.options.names||this.hover?.id===b.key){
-        u.caption(x,y,def.name+'  '+b.hp,'#ffd5b3',.34)
-        g.fillStyle='#452b23';g.fillRect(x-r*.62,y+r*.216,r*1.24,r*.087)
-        g.fillStyle='#df7953';g.fillRect(x-r*.62,y+r*.216,r*1.24*b.hp/def.hp,r*.06)
+        const seconds=b.wind?(b.wind.tied?'  咬绳 ':'  ')+(Math.ceil(Math.max(0,b.wind.at-t)*10/HZ)/10).toFixed(1)+' 秒':''
+        const title=def.name+'  '+b.hp+seconds
+        const tag=place(x,y,title,.34,r*.18,!!b.wind)
+        if(tag){
+          u.caption(tag.x,tag.y,title,'#ffd5b3',.34)
+          g.fillStyle='#452b23';g.fillRect(tag.x-r*.62,tag.y+r*.25,r*1.24,r*.087)
+          g.fillStyle='#df7953';g.fillRect(tag.x-r*.62,tag.y+r*.25,r*1.24*b.hp/def.hp,r*.06)
+        }
       }
       if(b.wind){
         const k=b.kind,progress=clamp(1-(b.wind.at-t)/(C.enemies[k].windup*HZ),0,1)
         const p=reduce?1:progress
         g.save();g.translate(x,v.Y(b.z)-r*.22)
-        g.scale(b.facing.x<0?-1:1,1)
+        g.scale(b.wind.d.x<0?-1:1,1)
         g.strokeStyle='#522e2b';g.fillStyle='#f4bd69';g.lineWidth=r*.04
         for(let j=0;j<6;j++){
           const t=j/6
           let dx=t-.5,dy=-p*t,size=.061
           switch(k){
-            case 'saltCrab':dx=.44+.19*Math.cos(t*5);dy=-.34-.74*p+.18*Math.sin(t*5);size=.103;break
-            case 'ropeOtter':dx=.36+t*.47;dy=-((t+p)%1)*.67;size=.077*(1-t*.52);break
+            case 'saltCrab':dx=.52+.15*Math.sin((t+p)*2);dy=-.44-.24*p-.295*t;size=.054-t*.03;break
+            case 'ropeOtter':dx=.52+t*.54*Math.abs(b.wind.d.x);dy=-.014+t*b.wind.d.z*.42-((p+t)%1)*.11;size=.064*(1-t*.68);break
             case 'fogCrow':dx=(t-.42)*(1-p)*1.55;dy=-.66-t*.36;break
             case 'bellBeast':dx=.54+t*.48;dy=-.47+Math.sin(p*6*Math.PI)*.13+t*.3;size=.081;break
             case 'finEel':dy=-.3-Math.sin(t*Math.PI)*p*.47;size=t<p?.087:.028;break
@@ -260,42 +402,38 @@ export class Coast{
         g.save();g.translate(x,y-r*.72);g.rotate(angle)
         g.strokeStyle=a.impact?'#ffcf76':'#e4f5eb8c';g.lineWidth=r*.06
         g.beginPath();g.arc(0,0,r*(a.gear.mainHand==='spear'?1.47:.92),-.69,.69);g.stroke()
-        if(a.impact)for(let j=0;j<6;j++)disc(r*(1+Math.cos(j)*.1*since),r*Math.sin(j)*.13*since,r*.045,r*.045,'#ffdd94')
+        if(a.impact&&since<1.35&&!reduce){
+          g.save();g.translate(r*(a.gear.mainHand==='spear'?1.47:.92),0);g.scale(r,r)
+          brush(g).path('M-.24 0L-.07-.06L0-.21L.06-.07L.24-.03L.07.05L.03.21L-.06.08Z','#ffd375',.062,'#512f26')
+          g.restore()
+        }
+        if(a.impact&&!reduce)for(let j=0;j<6;j++)disc(r*(1+Math.cos(j)*.1*since),r*Math.sin(j)*.13*since,r*.045,r*.045,'#ffdd94')
         g.restore()
       }
       if(a.attack)u.aim(a.attack,a.hostile,t,reduce)
       const working=bigJob(a.pose)
       const show=main||this.options.names||this.chat||a.down||a.hostile||working||this.hover?.id===a.id
-      const text=a.down?a.name+' · '+Math.ceil((a.rescueLeft||0)/HZ)+' 秒':a.surrendered?a.name+' · 停战':a.name
+      const message=messages.get(a.id)
+      const text=message?.text??(a.surrendered?a.name+' · 停战':a.name)
       const ink=a.down||a.hostile?'#ffba8c':main?'#fffbe9':'#e2ffde'
-      if(show)u.caption(x,y-r*(a.down?1.43:1.88),text,ink,a.down?.41:.345,main)
-      if(working){
-        const Y=y-r*1.61
-        g.fillStyle='#21302c';g.fillRect(x-r*.6,Y,r*1.2,r*.107)
-        g.fillStyle='#ffe197';g.fillRect(x-r*.575,Y+r*.024,r*1.15*a.progress,r*.06)
+      const tag=message||(show?place(x,y-r*(working?2.05:1.88),text,.345,working?r*.19:0,working):undefined)
+      if(tag)u.caption(tag.x,tag.y,text,ink,message?.scale??.345,main)
+      if(working&&tag){
+        const Y=tag.y+Math.max(12,r*.29)
+        g.fillStyle='#21302c';g.fillRect(tag.x-r*.62,Y,r*1.24,r*.14)
+        g.fillStyle='#ffe197';g.fillRect(tag.x-r*.575,Y+r*.042,r*1.15*a.progress,r*.06)
       }
       if(!reduce&&a.hit+4>t&&a.hit>=0)disc(x,y-r*.89,r*.44,r*.51,'#ff992957')
     }
     if(this.hover&&this.hover.kind!=='actor'&&this.hover.kind!=='threat'&&!this.chat){
       const h=this.hover
-      u.caption(v.X(h.x),v.Y(h.z)-r*(h.height+.28),h.name,'#fff4cc',.346)
+      const tag=place(v.X(h.x),v.Y(h.z)-r*(h.height+.32),h.name,.346,0,true)!
+      u.caption(tag.x,tag.y,h.name,'#fff4cc',.346)
     }
-    if(!dark&&this.pin&&f.me.mist<P.mapFade){
-      if(this.pin.rough&&this.pin.id&&f.known.includes(this.pin.id)){
-        const mark=marks.find(m=>m.id===this.pin!.id)
-        if(mark)this.pin={...mark}
-      }
-      const p=this.pin,x=v.X(p.x),y=v.Y(p.z)
-      const px=clamp(x,r*2,v.w-r*2),py=clamp(y,r*3,v.h-r*3.3)
-      const d=dist(f.me,p)
-      const off=Math.abs(x-px)>r||Math.abs(y-py)>r
-      if(d<1.35)this.pin=undefined
-      else{
-        g.save();g.translate(px,py);g.rotate(off?Math.atan2(y-py,x-px):Math.PI/2)
-        const head=`M${-r*.13} ${-r*.16}L${r*.18} 0L${-r*.13} ${r*.16}`
-        line(head,'#503522',r*.133);line(head,'#ffce75',r*.063);g.restore()
-        u.caption(px,py-r*.47,p.name+(p.rough?' 附近 ':' ')+Math.round(d)+'m','#ffdf91',.314)
-      }
+    if(this.options.names)for(const m of markList){
+      if(!visible(m)||!f.known.includes(m.id)||!v.within(m.x,m.z,.1)||m.id==='home'||m.id==='well'||m.name===this.pin?.name||m.name===this.hover?.name)continue
+      const tag=place(v.X(m.x),v.Y(m.z)-r*(m.kind==='salt'?3.42:1.89),m.name,.31)
+      if(tag)u.caption(tag.x,tag.y,m.name,'#f8dea8',.31)
     }
     u.popsAndHurt(t,f.me.hit,reduce)
   }
@@ -315,13 +453,13 @@ export class Coast{
     const hero=actors.find(q=>q.id===f.me.id)||f.me
     this.v.start(hero)
     this.hits.length=0
-    world.draw(this.v,f,c,dt,this.options.reduced)
-    this.objects(f,c,now)
+    const pose={...f,actors}
+    world.draw(this.v,pose,c,dt,this.options.reduced)
+    this.objects(pose,c,now)
     this.beasts(f,now,alpha)
     this.people(f,actors,now)
     this.v.render()
     this.air.ink.clearRect(0,0,this.v.w,this.v.h)
-    this.air.foam(c,this.options.reduced?0:now/HZ)
     this.air.air(f,c,actors,now,this.options.reduced)
     this.details(f,c,actors,now)
   }

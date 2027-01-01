@@ -10,13 +10,22 @@
       <path stroke-width="2.4" d="M34 18l5 6"/>
     </g>
   </symbol>
-  <symbol id="it-torch" viewBox="0 0 64 64">
+  <symbol id="it-torch-lit" viewBox="0 0 64 64">
     <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
       <path fill="#b97b42" d="M12 55l12-30 14 5-19 28Z"/>
       <path fill="#cd502b" d="M24 33Q12 23 29 11l-1 10Q38 15 37 6q11 5 10 16l7-4q2 16-20 20Z"/>
       <path fill="#ffd25e" stroke="none" d="M29 34q-2-7 6-13v6l8-7q3 10-8 16Z"/>
       <path fill="#f1b44e" d="M23 29l15 8-5 7-14-7Z"/>
       <path stroke-width="2.5" d="M29 33l-4 7"/>
+    </g>
+  </symbol>
+  <symbol id="it-torch" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#bd793c" d="M10 53L29 22L41 28L18 58Z"/>
+      <path fill="#825131" d="M21 29L31 9L36 11L40 6L46 10L48 15L54 18L39 39Z"/>
+      <path fill="none" stroke-width="2" d="M33 24L40 12M39 28L48 17"/>
+      <path fill="#e1ab5a" d="M21 21L46 31L41 39L18 29Z"/>
+      <path fill="#ce8243" d="M29 32L32 24L38 26L33 35Z"/>
     </g>
   </symbol>
   <symbol id="it-hammer" viewBox="0 0 64 64">
@@ -73,20 +82,32 @@
   </symbol>
   <symbol id="it-rack" viewBox="0 0 64 64">
     <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="none" stroke-width="7" d="M22 13Q1-5 7 35M43 14Q60-4 57 34"/>
+      <path fill="none" stroke="#e3b778" stroke-width="2.8" d="M22 13Q1-5 7 35M43 14Q60-4 57 34"/>
       <path fill="#b87c42" d="M14 8l9-1 3 48-9 2Zm26 0l8-1 3 47-8 2Z"/>
-      <path fill="#dda25b" d="M8 15l46-3 1 9-46 3Zm2 29l46-3 1 9-46 3Z"/>
+      <path fill="#dda25b" d="M8 15l46-3 1 9-46 3Zm5 29l39-3 1 8-39 3Z"/>
       <path fill="#865232" d="M12 30l42-3 1 8-42 3Z"/>
       <path stroke-width="6" d="M16 14l31 33M44 13L21 50"/>
       <path stroke="#efc788" d="M16 14l31 33M44 13L21 50"/>
       <path fill="#b94c30" d="M27 31l5-6 6 5-5 6Z"/>
     </g>
   </symbol>
-  <symbol id="it-lamp" viewBox="0 0 64 64">
+  <symbol id="it-lamp-lit" viewBox="0 0 64 64">
     <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="32" cy="15" r="9" fill="none" stroke-width="5"/>
       <path fill="#ed9e34" d="M21 21h22l7 14-6 16H20l-6-16Z"/>
       <path fill="#ffdd76" d="M27 22h10l5 13-5 16H27l-5-16Z"/>
       <path fill="#fff8cf" stroke="none" d="M32 27l5 8-5 10-5-10Z"/>
+      <path fill="#9f6035" d="M17 24l4-8h22l4 8ZM16 57l3-8h26l3 8Z"/>
+      <path stroke="#f3bd59" stroke-width="2.4" d="M24 20h12M23 53h14"/>
+    </g>
+  </symbol>
+  <symbol id="it-lamp" viewBox="0 0 64 64">
+    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="32" cy="15" r="9" fill="none" stroke-width="5"/>
+      <path fill="#747f79" d="M21 21h22l7 14-6 16H20l-6-16Z"/>
+      <path fill="#abbcb5" d="M27 22h10l5 13-5 16H27l-5-16Z"/>
+      <path fill="#473127" stroke="none" d="M29 49V43L32 39L36 43V49Z"/>
       <path fill="#9f6035" d="M17 24l4-8h22l4 8ZM16 57l3-8h26l3 8Z"/>
       <path stroke="#f3bd59" stroke-width="2.4" d="M24 20h12M23 53h14"/>
     </g>
@@ -102,11 +123,11 @@
     </g>
   </symbol>
   <symbol id="it-leaf" viewBox="0 0 64 64">
-    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-      <path fill="#6e986b" d="M29 54Q4 40 9 17q8 0 14 12l4 7Z"/>
-      <path fill="#527f68" d="M26 56q10-30 31-33-6 7-4 16-2 9-18 12l-3 6Z"/>
-      <path fill="#a6b457" d="M26 55q3-10-2-23Q17 14 42 7l-2 10q5 7-2 17-6 9-7 21Z"/>
-      <path fill="none" stroke-width="2.6" d="M29 54q0-21 5-32M34 48l11-10M24 47l-8-16"/>
+    <g stroke="#39261f" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#3c7f7a" d="M27 55Q27 38 8 37Q0 30 13 26Q4 12 17 18Q29 26 31 43Z"/>
+      <path fill="#528c76" d="M29 55Q34 35 43 22Q57 9 51 28Q65 23 56 37Q40 39 37 55Z"/>
+      <path fill="#64a399" d="M27 56Q30 40 24 25C16 1 43 2 41 18Q35 38 33 56Z"/>
+      <path fill="none" stroke="#b8d7ae" stroke-width="2.1" d="M32 37L32 16M38 43L47 33M23 39L17 32"/>
     </g>
   </symbol>
   <symbol id="it-shell" viewBox="0 0 64 64">
@@ -122,8 +143,8 @@
   <symbol id="it-grass" viewBox="0 0 64 64">
     <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
       <path fill="#89974e" d="M18 56q6-22-8-37 15 4 19 18L38 7l-3 35q8-15 21-16-11 10-21 30Z"/>
-      <path fill="none" d="M24 47l-2-28m10 27 15-29"/>
-      <path fill="#efb843" d="M18 10q6-6 8 1l1 9q-4 6-8 0Zm27 0q5-4 8 2l-5 10q-4 5-8-1Z"/>
+      <path fill="none" d="M24 47l-2-28m10 27Q36 26 46 18"/>
+      <path fill="#efb843" d="M18 10q6-6 8 1l1 9q-4 6-8 0ZM40 17Q49 3 58 9Q59 16 51 18L45 23Z"/>
       <path fill="#be492f" d="M18 40l20 3-2 8-18-3Z"/>
     </g>
   </symbol>
@@ -146,12 +167,12 @@
     </g>
   </symbol>
   <symbol id="it-soup" viewBox="0 0 64 64">
-    <g stroke="#39261f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#39261f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
       <path fill="none" stroke="#d58236" stroke-width="3.6" d="M23 20q-6-3-2-9M35 19q-5-4 0-7l1-5M45 20l2-6"/>
       <path fill="#9b5033" d="M20 47l1 9h22l1-9Z"/>
       <path fill="#39716b" d="M7 32h50q-3 20-25 20T7 32Z"/>
       <path fill="#f4dbaf" d="M8 35q24 10 48 0l-3 7q-22 8-42 0Z" stroke="none"/>
-      <path fill="#eaa141" d="M7 31c0-11 50-11 50 0S7 42 7 31Z"/>
+      <path fill="#eaa141" stroke-width="2.1" d="M7 31c0-11 50-11 50 0S7 42 7 31Z"/>
       <path fill="#769655" stroke-width="2.4" d="M31 34q-9-1-12-9 10 0 12 9Z"/>
       <path fill="#f5e1ab" stroke-width="2.4" d="M34 32q6-13 13-1Z"/>
     </g>

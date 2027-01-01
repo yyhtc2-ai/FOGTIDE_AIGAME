@@ -1,6 +1,6 @@
 import {build} from 'esbuild'
 import path from 'node:path'
-import {mkdir} from 'node:fs/promises'
+import {mkdir,writeFile} from 'node:fs/promises'
 import {chromium} from 'playwright'
 
 const output=path.resolve(process.argv[2]||'build/proof')
@@ -64,4 +64,5 @@ try{
   for(const [i,file] of ['costumes.png','motion.png','states.png'].entries())
     await page.locator('canvas').nth(i).screenshot({path:path.join(output,file)})
   if(result.empty||result.edge||result.n!==23*4*(4+8+8+6+6+8+5)||result.comparisons.some(q=>!q))throw Error('Incomplete, clipped or indistinguishable paper characters')
+  await writeFile(path.join(output,'rig.json'),JSON.stringify(result,null,2)+'\n')
 }finally{await browser.close()}

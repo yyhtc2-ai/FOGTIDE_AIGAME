@@ -191,7 +191,7 @@ export function beginHazards(s:Session){
       s.note(threat?'风信铃急响，附近有危险！':'风信铃轻响，主灯余火不到 10 秒。','alert')
     }
   }
-  if(local===warning){s.note('白泡连成带，浅滩 30 秒后封闭。','alert');s.event('tide','', 'warning')}
+  if(local===warning){s.note('潮水漫上浅滩，30 秒后封闭。请走西岸高路。','alert');s.event('tide','', 'warning')}
   if(local===flood){
     for(const h of w.humans)if(!h.dead&&!s.land.ok(h.x,h.z,true))floodRetreat(s,h)
     s.note('潮水封住浅滩。走西侧高路。','alert');s.event('tide','','high')

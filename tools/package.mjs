@@ -43,7 +43,7 @@ assert.equal(runtime.version,pkg.version)
 const baked=(await readdir(dir)).sort()
 assert.deepEqual(baked,['main.cjs','package.json','preload.cjs','simulation.cjs','view'],'Unexpected file in the app root')
 assert.deepEqual((await readdir(path.join(dir,'view'))).sort(),['art','between-tides.ogg','game.js','index.html','style.css','world.js'])
-const art='cast grove harvest headland icon shore states stations terrain wild'.split(' ').map(n=>n+'.png')
+const art='cast foreshore goods grove harvest headland headlands icon ocean shore states stations terrain wild'.split(' ').map(n=>n+'.png')
 assert.deepEqual((await readdir(path.join(dir,'view/art'))).sort(),art,'Unexpected artwork in build; use a clean workspace')
 const paths=await packager({
   dir,out,name,platform:'win32',arch:'x64',electronVersion,electronZipDir:await zipDir(),

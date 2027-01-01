@@ -1,6 +1,6 @@
-import {type Position,type Frame,VIEW_HEIGHT,SCALE_Z,clamp,type Region,calendar,type Time,type Mark} from '../../packages/contracts'
+import {type Position,type Frame,VIEW_HEIGHT,SCALE_Z,clamp,type Region,type Time,type Mark} from '../../packages/contracts'
 import {Land,Tile,localRandom,hash32} from '../../packages/core/terrain'
-import {fabric,brush,type Ink,type Papers,type Paper} from './papers'
+import {fabric,brush,type Papers,type Paper} from './papers'
 import type {Stage} from './stage'
 
 // Eight-square mini patches subdivide each 32 m simulation block. The motion and flora streams
@@ -16,7 +16,7 @@ const mirror=(val:number)=>{
   return p<512?p:1023-p
 }
 type Bush=Position & {name:string;width:number;height:number;flip:boolean;foot:number;canFade:boolean;id:number}
-type Chunk={x:number;z:number;last:number;flat:Paper;flood?:Paper;ford:Position[];waves:(Position&{phase:number;width:number})[];flora:Bush[]}
+type Chunk={x:number;z:number;last:number;season?:string;flat?:Paper;flood?:Paper;inside?:Paper;tidal:boolean;rising?:Paper;flora:Bush[]}
 function mix(a:Float32Array,i:number,x:number,z:number){
   return ((1-x)*a[i]+x*a[i+1])*(1-z)+((1-x)*a[i+H]+x*a[i+H+1])*z
 }
@@ -25,88 +25,180 @@ function palette(p:Papers){
   const g=fabric(M*2,M*2).getContext('2d',{willReadFrequently:true})!
   for(let i=0;i<4;i++){
     const x=i%2,z=i>>1
+    if(i===2){g.drawImage(p.ocean,0,M,M,M);continue}
     g.drawImage(p.mineral,x*s+9,z*s+10,s-19,s-20,x*M,z*M,M,M)
   }
-  return g.getImageData(0,0,2*M,2*M).data
-}
-const field=[0,1,2,3].map(i=>new Float32Array(H*H))
-function sheet(pal:Uint8ClampedArray,land:Land,X:number,Z:number,wet:boolean){
-  const [sea,green,rock,ford]=field
-  for(let v=0,i=0;v<H;v++)for(let u=0;u<H;u++,i++){
-    const x=X+u-2,z=Z+v-2
-    const k=land.get(x,z)
-    sea[i]=water(k)?1:k===Tile.Ford?(wet?.94:.25):0
-    green[i]=baseGreen[k]
-    rock[i]=baseRock[k]
-    ford[i]=k===Tile.Ford?1:0
+  const data=g.getImageData(0,0,2*M,2*M).data
+  for(let y=0;y<M;y++)for(let x=0;x<M;x++){
+    const l=(M+x+y*2*M)*4
+    if(data[l]>182)for(let c=0;c<3;c++)data[l+c]=data[l+c]*.78+[34,28,16][c]
   }
+  return data
+}
+type Tide='low'|'rising'|'high'
+const voidTile=fabric(4,4,g=>{g.fillStyle='#04080d';g.fillRect(0,0,4,4)})
+// Reuse the halo buffers. Every sample uses world coordinates, including grain,
+// so neither an 8 m seam nor a transition at a chunk boundary is visible.
+const field=Array.from({length:15},()=>new Float32Array(H*H))
+function sheet(pal:Uint8ClampedArray,land:Land,X:number,Z:number,tide:Tide,inside=false,season="spr",marks:Mark[]=[]){
+  const [sea,green,rock,ford,gallery,path,pine,heath,meadow,beach,shadow,sun,bay,ridge,shore]=field
+  const within=(id:string)=>marks.find(m=>m.id===id&&Math.abs(m.x-X-4)<15&&Math.abs(m.z-Z-4)<15)
+  const salt=within('saltbay'),stone=within('stone'),strand=within('beach')
+  const summer=season==='sum',autumn=season==='aut',winter=season==='win'
+  let caves=false,hasTide=false
+  for(let v=0,i=0;v<H;v++)for(let u=0;u<H;u++,i++){
+    const k=land.get(X+u-2,Z+v-2)
+    sea[i]=water(k)?1:0
+    green[i]=baseGreen[k];rock[i]=baseRock[k]
+    ford[i]=k===Tile.Ford?1:0
+    gallery[i]=k===Tile.Gallery?1:0
+    path[i]=k===Tile.Trail?1:0
+    pine[i]=k===Tile.PineFloor||k===Tile.Tree?1:0
+    heath[i]=k===Tile.Moor?1:0
+    meadow[i]=k===Tile.Meadow?1:0
+    beach[i]=k===Tile.Beach?1:0
+    shadow[i]=k===Tile.Rock?1:0
+    sun[i]=k===Tile.Sun?1:0
+    const x=X+u-2,z=Z+v-2
+    bay[i]=salt?weight((7-Math.hypot(x-salt.x-3,z-salt.z))*.5):0
+    ridge[i]=stone?weight((8-Math.hypot(x-stone.x,z-stone.z))*.5):0
+    shore[i]=strand?weight((5-Math.hypot(x-strand.x,z-strand.z))*.7):0
+    if(gallery[i])caves=true
+    if(ford[i])hasTide=true
+  }
+  if(inside&&!caves)return voidTile
   const g=fabric(N,N).getContext('2d')!
   const patch=g.createImageData(N,N),px=patch.data
-  let i=0
-  const damp=wet?1:.24
   const grass=M*4,waterY=M*(M*2)*4
+  const high=tide==='high',rising=tide==='rising'
+  let i=0
   for(let v=0;v<N;v++){
     const z=(v+.5)/DENSITY-.5+Z
-    const wind=Math.sin(z*5.12)*.093+Math.sin(z*1.8)*.095
-    const rz=mirror(z*30.31+211)*1024,sz=mirror(z*23.48+307)*1024
+    const wind=Math.sin(z*5.12)*.073+Math.sin(z*1.8)*.083
+    const sz=mirror(z*23.48+307)*1024
+    const swirl=Math.sin(z*.83)*6
     for(let u=0;u<N;u++,i+=4){
       const x=(u+.5)/DENSITY-.5+X
-      const j=((mirror(z*30.31+211+Math.sin(x*.45)*14+x*4.9))*1024+mirror(x*39.3+z*8.91+137))*4
-      const grain=pal[j+grass]*.00295-.4
+      const j=(mirror(z*30.31+211+Math.sin(x*.45)*14+x*4.9)*1024+mirror(x*39.3+z*8.91+137))*4
+      const grain=pal[j+grass]*.00265-.35
       const ox=(x-X)+2+wind+grain
-      const oy=(z-Z)+2+(Math.sin(x*2.61+z*.6)*.11+Math.sin(x*8.91)*.05+grain*.8)
+      const oy=(z-Z)+2+(Math.sin(x*2.61+z*.6)*.09+Math.sin(x*8.91)*.04+grain*.74)
       const qx=ox|0,qz=oy|0,index=qx+qz*H
       const fx=weight(ox-qx),fz=weight(oy-qz)
-      const rim=mix(sea,index,fx,fz)
-      const tidal=mix(ford,index,fx,fz)
-      const deep=weight((rim-.42)*8.5)
-      const step=weight((tidal-.34)*3)
-      const b=(sz+mirror(x*31.6))*4+waterY
-      const waves=weight((.2-Math.abs(.61-rim)+grain*.54)*6.8)*(.52+grain)*1.32
-      const surf=weight((.057-Math.abs(rim-.61)+grain*.12)*23)*.44+waves
-      const sandEdge=weight((rim-.03)*2.9)*(1-deep)
-      const beach=1-deep
+      const cavern=caves?mix(gallery,index,fx,fz):0
+      const lip=weight((cavern-.05)*1.14)
+      px[i+3]=255
+      if(inside){
+        for(let c=0;c<3;c++){
+          const wall=c===0?4:c===1?8:13
+          px[i+c]=wall+lip*(pal[j+c+grass+waterY]*.89-wall)
+        }
+        continue
+      }
+      const shoal=hasTide?mix(ford,index,fx,fz):0
+      const rim=mix(sea,index,fx,fz)+(high?shoal:0)
+      const deep=weight((rim-.38)*4.2)
+      // Only the dedicated unmarked ocean wash contributes to the water.
+      if(deep>0){
+        const b=(sz+mirror(x*31.6+swirl))*4+waterY
+        const a=(mirror(z*14.37-x*6.6)*1024+mirror(x*20.38+z*7.2))*4+waterY
+        const tideLight=weight((.98-rim)*2.25)
+        const l=weight((pal[j] - 160)*.014)
+        for(let c=0;c<3;c++){
+          const blue=pal[b+c]*(.71-.33*l)+pal[a+c]*(.22+.33*l)
+          px[i+c]=blue+(c===0?7:c===1?4:-1)+tideLight*(c===0?41:c===1?55:31)
+        }
+        if(deep===1)continue
+      }
       const slate=mix(rock,index,fx,fz)
       const greenTone=mix(green,index,fx,fz)
-      const moss=weight((greenTone+grain*.8-.07)*1.06)
-      const mossAmt=clamp(moss*(1-slate*.72),0,1)
+      const mossAmt=weight((greenTone+grain*.62-.05)*1.12)*(1-slate*.77)
       const clay=1-mossAmt-slate
-      const heat=(1-.28*sandEdge-.105*greenTone-.14*slate)
-      const tint=step*(1-damp)
-      // Slate crevices and bright, narrow foamlace never change collision.
-      for(let c=0;c<3;c++){
-        const pigment=(pal[j+c]*clay+pal[j+grass+c]*mossAmt+pal[j+grass+waterY+c]*slate)*heat
-        const bed=pigment-tint*(c===0?22:c===1?7:1)+sandEdge*(c===2?2:0)
-        const water=pal[b+c]*.88+(c===0?9:c===1?5:-2)
-        const normal=bed*beach+water*deep
-        px[i+c]=normal+(c===0?220-normal:c===1?235-normal:218-normal)*surf
+      const trees=mix(pine,index,fx,fz)
+      const mire=mix(heath,index,fx,fz)
+      const grassland=mix(meadow,index,fx,fz)
+      const fruiting=weight((grain+.18)*3.9)
+      const landHeat=mix(sun,index,fx,fz)
+      const road=mix(path,index,fx,fz)
+      const rut=weight((.25-Math.abs(road-.65)+grain*.39)*4.7)*(.34+.66*fruiting)
+      const cliff=mix(shadow,index,fx,fz)
+      const scree=slate*(1-cliff)
+      const dry=mix(beach,index,fx,fz)
+      const damp=weight((rim+.09*dry-.012)*3.8)
+      const dark=1-.12*greenTone-.065*slate-.13*trees-.18*cliff-.14*rut-.26*damp
+      const loam=weight((mire*1.12+grain*2-.54)*1.7)
+      // Intertidal sediment is a continuous sand body. Narrow channels collect
+      // water first, then wet sand darkens, then deep water covers the whole bed.
+      const shoalAmt=high?0:weight((shoal-.04)*1.54)
+      let striae=0,pool=0
+      if(shoalAmt>0){
+        const bend=z*1.62+Math.sin(x*1.58+z*1.23)*.45+Math.sin(x*2.4-z*2.1)*.19+Math.sin(z*3+1.6*x)*.095
+        const sill=Math.sin(bend*4.7+grain*2.5+x*1.7)
+        const fine=Math.sin(bend*10.4+grain*3)
+        striae=sill*12+fine*4+grain*37+fruiting*4
+        pool=weight((.33-shoal+.4*rim-sill*.21-grain+Math.sin(x*4.1+z*2.15)*.097+(rising?.69:.12))*2.1)
       }
-      px[i+3]=255
+      const low=weight((.2-Math.abs(rim-.22)+grain*.36)*4.7)*dry
+      const arc=strand?mix(shore,index,fx,fz)*weight((.82-Math.abs(z-7.85+.083*(x-4.3)**2-grain*1.7))*1.35):0
+      const inlet=salt?mix(bay,index,fx,fz)*weight((.42-Math.abs(.5-shoal)+grain)*2.45):0
+      const vein=stone?mix(ridge,index,fx,fz)*weight((.52-Math.abs(z-stone.z-.27*(x-stone.x)-Math.sin(x*1.19)*.16)+grain)*1.93):0
+      const wetMark=autumn?weight((grain+.065)*6)*(road*.09+rut*.25):0
+      const snow=winter?weight((cliff-.12)*1.55)*weight((.95-cliff)*2)*fruiting:0
+      const baked=summer?weight(1-greenTone-slate)*(1-damp):0
+      for(let c=0;c<3;c++){
+        const stone=pal[j+c+grass+waterY]
+        const leaf=pal[j+grass+c]
+        const soil=pal[j+c]
+        const pigment=(soil*clay+leaf*mossAmt+stone*slate)*dark
+        const cooler=trees*(c===0?-14:c===1?2:13)+loam*(c===0?-10:c===1?12:14)
+        const sunny=grassland*(c===0?-6:c===1?18+fruiting*10:4)+landHeat*(c===0?10:c===1?2:-6)
+        const surface=pigment+cooler+sunny+road*(c===0?4:9)-scree*(stone-116)*.48+low*(c===0?-10:c===1?3:11)
+        const sand=(c===0?192:c===1?153:104)+(soil-(c===0?222:c===1?178:128))*.53+striae
+        const mud=sand+(rising?(c===0?-69:c===1?-28:9):0)
+        const bed=mud+pool*((c===0?72:c===1?124:125)+striae*.42-mud)
+        const relief=surface+(bed-surface)*shoalAmt
+        const bank=(arc*.9+inlet)*(c===0?-44:c===1?-19:0)
+        const streak=vein*(c===0?46:c===1?-8:-25)
+        const ground=relief*(1-wetMark)+bank+streak+baked*(c===0?13:c===1?5:-6)+snow*(c===0?57:79)
+        const rockLip=stone*.5+(c===0?9:c===1?12:15)
+        const landTone=ground+(rockLip-ground)*lip
+        px[i+c]=landTone+(px[i+c]-landTone)*deep
+      }
     }
   }
   g.putImageData(patch,0,0)
-  // Scattered beach pebbles, contact strokes, and tide-swept short grass.
-  for(let n=0;n<24;n++){
-    const x=localRandom(X+n,Z,1025)*BLOCK-.5,z=localRandom(X+n,Z,8500)*BLOCK-.5
+  if(inside)return g.canvas
+  // Ground brushwork stays under the furniture. No repeating tokens on a path or the sea.
+  for(let n=0;n<32;n++){
+    const x=localRandom(X*32+n,Z,1025)*(BLOCK-1),z=localRandom(X*32+n,Z,8500)*(BLOCK-1)
     const k=land.get(x+X,z+Z)
-    if(water(k)||k===Tile.Ford)continue
+    if(water(k)||k===Tile.Ford||k===Tile.Gallery)continue
     const b=localRandom(X+n,Z,711)
     g.save();g.translate((x+.5)*DENSITY,(z+.5)*DENSITY)
-    g.scale(.38+b*.78,.4+b*.6)
+    g.scale(.4+b*.66,.4+b*.62);g.rotate((localRandom(n+Z,X,911)-.5)*1.14)
     const {line,disc}=brush(g)
-    if(n%2===0||k===Tile.Trail||k===Tile.Soil){
-      disc(0,0,6,1.8,'#632f195c');disc(-6,-1,3,2,'#ac663d6f');disc(-5,-2,2.5,.75,'#fff0cf80')
-      line('M5-2L11-1','#864c2b6a',1.2)
-    }else{
-      line('M2 2L-4-6M3 1L6-9M4 1Q10-6 14-5','#50381883',2.5)
-      line('M1 0L-6-8M5 0L8-10M7-1Q13-7 17-6','#ffe2a1a6',2)
+    if(k===Tile.PineFloor||k===Tile.Tree){
+      disc(0,0,14,4,'#283b3727')
+      line('M-8-5L2 0M-12-2L3 1M-9 3L1 2M2-2L6-4','#553c3083',1.4)
+      line('M-7-4L0 0M-4 2L3 2','#e299516b',1.15)
+    }else if(k===Tile.Sun&&n%3===0){
+      line('M-12 2L-4-1L1 1L9-2M1 1L3 5L7 7M-4-1L-5-4','#8b533658',1.25)
+    }else if(k===Tile.Rock||k===Tile.Shale||n%2===0||k===Tile.Trail||k===Tile.Soil){
+      if(k===Tile.Shale&&n%4!==1){g.restore();continue}
+      const stone=k===Tile.Rock||k===Tile.Shale
+      disc(0,0,6,1.8,stone?'#342f374b':'#632f1947');disc(-6,-1,3,2,stone?'#3a363c62':'#ac663d50')
+      disc(-5,-2,2.5,.75,'#fff0cf59')
+    }else if(k!==Tile.Beach){
+      line('M2 2L-4-6M3 1L6-9M4 1Q10-6 14-5','#5038186b',2.1)
+      line('M1 0L-6-8M5 0L8-10M7-1Q13-7 17-6','#ffdfa157',1.75)
     }
     g.restore()
   }
   return g.canvas
 }
 
-function makeRope(broken:boolean){
+
+function makeRope(broken:boolean,frontOnly=false){
   return fabric(860,210,g=>{
     const {path,line,disc,group}=brush(g)
     const pole=(x:number,y:number,flag=false)=>{
@@ -123,7 +215,7 @@ function makeRope(broken:boolean){
       const y=front?200:119
       group(0,y,0,()=>{
         for(let k=0;k<2;k++){
-          const d=broken?k===0?'M51-68Q187-9 278 16':'M805-68Q722-19 618 7':'M51-68Q422-1 805-68'
+          const d=broken?k===0?'M51-68Q187-15 268 -4':'M805-68Q722-22 621 -6':'M51-68Q422-1 805-68'
           line(d,k?'#c59159':'#43291d',k?6:12)
         }
         for(let i=0;i<=18;i++){
@@ -136,6 +228,7 @@ function makeRope(broken:boolean){
       })
       pole(51,y,front);pole(805,y)
     }
+    if(frontOnly){railing(true);return}
     railing(false)
     for(let i=0;i<27;i++){
       if(broken&&i>6&&i<20)continue
@@ -147,7 +240,6 @@ function makeRope(broken:boolean){
         disc(2,-27,2.5,2.5,'#3d2d23');disc(1,28,2.5,2.5,'#3d2d23')
       })
     }
-    railing(true)
   })
 }
 
@@ -157,6 +249,7 @@ export class Island{
   pal:Uint8ClampedArray
   cache=new Map<number,Chunk>()
   bridge=[makeRope(false),makeRope(true)]
+  railing=[makeRope(false,true),makeRope(true,true)]
   active:Chunk[]=[]
   fading=new Map<number,number>()
   serial=0
@@ -169,8 +262,13 @@ export class Island{
     const key=X+Z*10000
     const cache=this.cache.get(key)
     if(cache){cache.last=this.serial;return cache}
-    const flat=sheet(this.pal,this.land,X,Z,false)
-    const chunk:Chunk={x:X+BLOCK/2-.5,z:Z+BLOCK/2-.5,flat,waves:[],flora:[],ford:[],last:this.serial}
+    // Sampling blends into neighbouring cells. A ford outside the patch can
+    // change its edge pixels even on an adjoining patch with no tidal cells.
+    let tidal=false
+    for(let z=Z-2;z<=Z+BLOCK+1&&!tidal;z++)for(let x=X-2;x<=X+BLOCK+1;x++){
+      if(this.land.get(x,z)===Tile.Ford){tidal=true;break}
+    }
+    const chunk:Chunk={x:X+BLOCK/2-.5,z:Z+BLOCK/2-.5,tidal,flora:[],last:this.serial}
     this.cache.set(key,chunk)
     for(let x=X;x<X+BLOCK;x++)for(let z=Z;z<Z+BLOCK;z++){
       const k=this.land.get(x,z)
@@ -182,41 +280,57 @@ export class Island{
       if(k===Tile.Rock){
         const cliff=this.land.get(x+1,z)===Tile.Sea||this.land.get(x,z-1)===Tile.Sea||R(8)<.26
         if(cliff)add(R(10)<.50?'ledge':'cliff',2.15+R(6)*1.35,true,.74,.9)
-        else if(R(4)<.39)add('spire',1.4+R(6)*1.17,true,.87,.93)
+        else if(R(4)<.39)add('spire',1.4+R(6)*1.17,true,.72,.93)
         else add('rock',1.65+R(6)*1.38,true,.84,.91)
       }
       if(k===Tile.Tree){
-        const kind=(x===-7&&z===6)?'cedar':R(1)<.16?'twist':R(1)<.36?'umbrella':R(1)<.7?'pine':'cedar'
+        const kind=(x===-7&&z===6)?'cedar':(x===-3&&z===-13)||(x===4&&z===-12)?'pine':
+          R(1)<.15?'twist':R(1)<.36?((x+z)&1?'windPine':'umbrella'):R(1)<.7?'pine':'cedar'
         const w=kind==='twist'?3.9+R(3)*1.6:kind==='cedar'?1.85+R(3)*.87:2.3+R(3)*1.7
         add(kind,w,true,1,.945,kind==='twist'?(R(2)<.41?-.182:.182)*4:0)
       }
-      if(water(k)||k===Tile.Ford){
-        if(k===Tile.Ford)chunk.ford.push({x,z})
-        if(R(6)<.28)chunk.waves.push({x:x+R(1)*.7-.35,z,phase:R(2)*Math.PI*2,width:R(3)*.92+.23})
-        continue
-      }
+      if(water(k)||k===Tile.Ford||k===Tile.Gallery||k===Tile.Rock||k===Tile.Tree)continue
       const cover=k===Tile.PineFloor?.28:k===Tile.Meadow?.24:k===Tile.Moor?.19:k===Tile.Sun?.12:
-        k===Tile.Soil?.024:k===Tile.Trail?.018:k===Tile.Beach?.038:k===Tile.Gallery?.03:.085
+        k===Tile.Soil?.024:k===Tile.Trail?.018:k===Tile.Beach?.038:.085
       if(R(5)<cover&&!(x*x+z*z<7.2)){
+        if((x-5.6)**2+(z-6.1)**2<13||(x+5.5)**2+(z+4)**2<2)continue
         const big=cover>.1
-        const name=k===Tile.Shale||k===Tile.Gallery?R(0)<.56?'rock':'turf':
-          R(0)<.14?'bloom':R(0)<.28?'bush':R(0)<.51?'turf':R(0)<.69?'amber':R(0)<.78?'drift':'rush'
-        add(name,(big?.74:.35)+R(4)*(big?1.14:.48),false,big?.76:.62,.94,(R(3)-.5)*.66,(R(4)-.5)*.7)
+        const name=k===Tile.Shale?R(0)<.56?'sedge':'turf':
+          R(0)<.09?'bloom':R(0)<.24?'bush':R(0)<.54?'turf':R(0)<.63?'amber':R(0)<.70?'drift':'sedge'
+        add(name,(big?.67:.38)+R(4)*(big?.91:.42),false,big?.75:.62,.94,(R(3)-.5)*.66,(R(4)-.5)*.7)
       }
     }
     return chunk
   }
+  private material(a:Chunk,season:string,key:'flat'|'rising'|'flood'){
+    if(a.season!==season){
+      a.season=season
+      a.flat=a.flood=a.rising=undefined
+    }
+    const tide=key==='flat'?'low':key==='flood'?'high':'rising'
+    return a[key]??=sheet(this.pal,this.land,a.x-3.5,a.z-3.5,tide,false,season,this.region.marks)
+  }
   draw(stage:Stage,f:Frame,c:Time,elapsed:number,reduce:boolean){
+    const season=c.season.id
     const x=stage.x,z=stage.z,w=stage.width/2+.05,h=VIEW_HEIGHT/SCALE_Z/2+.06
     this.active.length=0
     this.serial++
     const startX=Math.floor((x-w+.5)/BLOCK)*BLOCK,endX=x+w+.5
     const startZ=Math.floor((z-h+.5)/BLOCK)*BLOCK,endZ=z+h+.5
-    for(let Z=startZ;Z<=endZ;Z+=BLOCK)for(let X=startX;X<=endX;X+=BLOCK){
+    const inside=this.land.get(f.me.x,f.me.z)===Tile.Gallery
+    // The foot can be outside a visible tile while the crown is still on screen.
+    // Build just the object list in the fringe, no terrain textures there.
+    for(let Z=startZ-BLOCK;Z<=endZ+BLOCK;Z+=BLOCK)for(let X=startX-BLOCK;X<=endX+BLOCK;X+=BLOCK){
+      const core=X>=startX&&X<=endX&&Z>=startZ&&Z<=endZ
+      if(!core&&(inside||X+BLOCK<x-w-4||X>x+w+4||Z+BLOCK<z-h-2||Z>z+h+9))continue
       const a=this.chunk(X,Z)
-      this.active.push(a)
-      if(a.ford.length&&c.closed&&!a.flood)a.flood=sheet(this.pal,this.land,X,Z,true)
-      stage.floor(c.closed&&a.flood?a.flood:a.flat,a.x,a.z,BLOCK+.004)
+      if(core){
+        this.active.push(a)
+        const p=inside?(a.inside??=sheet(this.pal,this.land,X,Z,'low',true))
+          :this.material(a,season,c.closed&&a.tidal?'flood':c.foam&&a.tidal?'rising':'flat')
+        stage.floor(p,a.x,a.z,BLOCK)
+      }
+      if(inside)continue
       // Only broad foreground crowns fade, not the cliff on the other side of a river.
       for(const p of a.flora){
         if(!stage.within(p.x,p.z,Math.max(p.width/2,p.height)))continue
@@ -227,24 +341,37 @@ export class Island{
           opacity=reduce?target:prev+clamp(target-prev,-elapsed/190,elapsed/190)
           if(opacity===1)this.fading.delete(p.id)
           else this.fading.set(p.id,opacity)
-          stage.cut(this.papers.get('shade'),p.x,p.z,p.width*.81,p.z-.08,.53,.56)
+          stage.cut(this.papers.get('shade'),p.x,p.z,p.width*.81,-7020,.53,.56)
         }
-        stage.cut(this.papers.get(p.name),p.x,p.z,p.width,p.z-.015,opacity,p.foot,p.flip,p.height)
+        // Don't put a decorative clump in front of a gatherable, or a crown over the light.
+        if(!p.canFade&&f.resources.some(q=>q.count&&Math.abs(q.x-p.x)<p.width*.47+.41&&p.z-q.z>-.24&&p.z-q.z<p.height+.23))continue
+        if(p.canFade&&f.stations.some(q=>q.kind==='beacon'&&Math.abs(q.x-p.x)<p.width*.49+.88&&Math.abs(q.z-p.z)<p.height*.82))opacity*=.29
+        const name=season==='aut'&&p.name==='bush'&&(p.id%3)?'amber':p.name
+        stage.cut(this.papers.season(name,season),p.x,p.z,p.width,p.z-.015,opacity,p.foot,p.flip,p.height)
       }
     }
     if(this.cache.size>54)for(const [key,a] of this.cache)if(a.last<this.serial-2)this.cache.delete(key)
-    if(stage.within(10.5,1,5)){
-      stage.cut(this.bridge[f.ropeHits>=2?1:0],10.5,1,7.78,-8000,1,.74)
+    if(!inside&&stage.within(10.5,1,5)){
+      const state=f.ropeHits>=2?1:0
+      stage.cut(this.bridge[state],10.5,1,7.78,-8000,1,.74)
+      stage.cut(this.railing[state],10.5,1,7.78,1.55,1,.74)
     }
     // Prewarm one patch at a time instead of stalling on a whole row when crossing a boundary.
-    if(this.serial%3===0){
+    if(!inside&&this.serial%3===0){
       const expanded=[...this.active].sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))
       for(const a of expanded){
-        if(c.foam&&a.ford.length&&!a.flood){a.flood=sheet(this.pal,this.land,a.x-3.5,a.z-3.5,true);return}
+        if(a.tidal){
+          if(!c.closed&&!c.foam&&!a.rising){this.material(a,season,'rising');return}
+          if(c.foam&&!a.flood){this.material(a,season,'flood');return}
+          if(c.closed&&!a.flat){this.material(a,season,'flat');return}
+        }
         for(const [u,v] of [[-8,0],[8,0],[0,-8],[0,8]]){
           const x0=a.x-3.5+u,z0=a.z-3.5+v
-          if(Math.abs(x0+3.5-x)>w+6||Math.abs(z0+3.5-z)>h+6||this.cache.has(x0+z0*10000))continue
-          this.chunk(x0,z0);return
+          if(Math.abs(x0+3.5-x)>w+6||Math.abs(z0+3.5-z)>h+6)continue
+          const next=this.chunk(x0,z0)
+          const key=c.closed&&next.tidal?'flood':c.foam&&next.tidal?'rising':'flat'
+          if(next.season===season&&next[key])continue
+          this.material(next,season,key);return
         }
       }
     }

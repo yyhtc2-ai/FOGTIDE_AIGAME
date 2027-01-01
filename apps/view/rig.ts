@@ -50,7 +50,7 @@ export class Rig{
   clear(){this.frames.clear();this.recent.clear()}
   get(a:PublicActor,t:number,reduce=false){
     const {side,f,pose}=phase(a,t,reduce)
-    const code=[a.id==='yan-family'?a.id:a.base,side,pose,f,...slots.map(s=>a.gear[s]||'-'),a.full,a.torch,a.oil,Math.ceil(a.carries/2),a.wet].join('/')
+    const code=[a.id==='yan-family'?a.id:a.base,side,pose,f,a.pose==='rescue',...slots.map(s=>a.gear[s]||'-'),a.full,a.torch,a.oil,Math.ceil(a.carries/2),a.wet].join('/')
     let card=this.frames.get(code)
     if(!card){
       card=paint(a,side,pose,f)
@@ -69,8 +69,18 @@ export class Rig{
   }
 }
 
+// Attachment coordinates stay with the cached frame, including mirroring,
+// pose, and gear-specific scale. They never change the foot-centred light zone.
+export const wicks=new WeakMap<Paper,{torch?:DOMPoint;lamp?:DOMPoint}>()
 function tool(g:Ink,item:Item,lit:boolean,water:boolean,f:number){
   const {path,line,disc,group}=brush(g)
+  if(lit&&(item==='tinder'||item==='lantern')){
+    const point=g.getTransform().transformPoint(new DOMPoint(0,item==='tinder'?-53:20))
+    const current=wicks.get(g.canvas)??{}
+    if(item==='tinder')current.torch=point
+    else current.lamp=point
+    wicks.set(g.canvas,current)
+  }
   const shaft=(a:number,b:number)=>{
     line('M0 '+a+'V'+b,ink,9);line('M0 '+a+'V'+b,'#a86a38',4.5)
     line('M-3 '+(a+13)+'h7M-3 '+(a+16)+'h7','#edb46b',1.8)
@@ -122,13 +132,15 @@ export function paint(a:PublicActor,side:Side,pose:Pose,f:number){
   const bulky=a.base==='shi'||a.base==='shao'||a.base==='pu'
   const back=side==='N',sideways=side==='W'||side==='E',flip=side==='W'
   const front=side==='S',armRight=front?-1:1,gear=a.gear,load=a.carries
-  const swing=pose==='strike'?timing[f]:pose==='work'?[-.5,-1,.25,1.32,1.08,.42][f]:0
+  const helping=a.pose==='rescue'&&pose==='work'
+  const run=pose==='run',attack=pose==='strike'
+  const swing=helping?0:pose==='strike'?timing[f]:pose==='work'?[-.5,-1,.25,1.32,1.08,.42][f]:0
   const stride=pose==='walk'||pose==='run'||pose==='carry',cycle=stride?edges[f]:0
   const breath=pose==='idle'?[0,1.1,2.5,1.2][f]:stride?-Math.abs(Math.sin(f*Math.PI/4))*4:0
   const down=pose==='down'?f/4:0
-  const duck=down*28+Math.max(0,swing)*7+(pose==='carry'?4:0)
-  const lean=(sideways?.049:0)+(swing*.12+(load?.14:0)+down*.74)*(sideways?1:.56)
-  const wave=(stride?6:3)*Math.sin(f*1.55)+down*12
+  const duck=down*31+(helping?9+f*1.36:0)+Math.max(0,swing)*7+(pose==='carry'?4:0)
+  const lean=(sideways?run?.17:helping?.23:.049:0)+(swing*(attack?.158:.12)+(load?.14:0)+down*.74)*(sideways?1:.56)
+  const wave=(run?9:stride?6:3)*Math.sin(f*1.55)+down*12-(run?4:0)
   return fabric(192,192,g=>{
     const {path,line,disc,group}=brush(g)
     g.translate(96,166)
@@ -138,13 +150,14 @@ export function paint(a:PublicActor,side:Side,pose:Pose,f:number){
     function leg(d:number){
       const move=cycle*d
       const footX=(sideways?11:15)*d+(sideways?move*(pose==='run'?22:15):move*2)-down*(sideways?36:d*12)
-      const footY=158-(stride?Math.max(0,(f>0&&f<4?-1:1)*d)*Math.max(0,1-Math.abs(move))*(pose==='run'?16:10):0)
+      const footY=158-(stride?Math.max(0,(f>0&&f<4?-1:1)*d)*Math.max(0,1-Math.abs(move))*(run?23:10):0)
       const x=d*9, y=117+down*21, knee=(x+footX)*.5+(sideways?3+down*22:0)
       path(`M${x-13} ${y-9}L${knee-13} ${y+16}L${footX-8} ${footY-1}L${footX+8} ${footY-1}L${knee+14} ${y+14}L${x+13} ${y-11}Z`,d<0?'#50382e':'#735342')
       group(footX,footY,0,()=>{
         if(gear.feet){
-          path('M-10-20L10-18L8-5Q21-2 17 6H-11L-9-3Z','#693b26',3.4)
-          line('M-9-16L9-14','#eab06d',4)
+          path('M-11-24L11-23L8-5Q21-2 17 6H-11L-9-3Z','#673b2c',3.4)
+          path('M-13-25L13-24L12-16L-12-17Z','#98603a',2.6)
+          line('M-10-21L10-20','#eab06d',3.2)
         }else{
           path('M-7-10H7L8-3Q16-3 15 6H-10L-8-3Z',d>0?'#986741':'#795038',2.7)
           line('M-7-6H7','#e0b580',2.8)
@@ -153,12 +166,12 @@ export function paint(a:PublicActor,side:Side,pose:Pose,f:number){
     }
     leg(-1);leg(1)
     g.translate(-down*9,119+breath+duck);g.rotate(lean);g.translate(0,-119)
-    const bodyWide=bulky?1.16:1
+    const bodyWide=bulky?1.16:a.base==='lu'?.83:1
     function rack(){
       if(!gear.back)return
       const X=sideways?-31:back?0:-16
       group(X,84,sideways?-.12:0,()=>{
-        if(medic&&!load){
+        if(medic&&!load&&a.id!=='yan-family'){
           path('M-15-15L14-14L12 24Q-6 30-14 22Z','#b67842')
           path('M-5-17Q-13-34-4-39Q-2-26 0-23Q7-41 21-41Q17-27 1-16Z','#77844d',2.2)
         }else{
@@ -171,6 +184,10 @@ export function paint(a:PublicActor,side:Side,pose:Pose,f:number){
           disc(-22,-1,8,8,'#e3b36b',2.4)
           line('M-5-9L0 7','#efcf7b',3.6)
         })
+        if(a.wet&&load){
+          line('M-15-18L-8 15','#314c54',6);line('M-15-18L-8 15','#71a6a4',2)
+          path('M-19 17Q-11 27-18 29Q-25 30-19 17ZM-3 24Q6 36-2 38Q-9 37-3 24Z','#77c9c3',2)
+        }
       })
     }
     const face=()=>{
@@ -185,7 +202,9 @@ export function paint(a:PublicActor,side:Side,pose:Pose,f:number){
           hairKind===3?'M-17 14Q-29 7-22-8L-28-4Q-21-23-1-23Q14-23 22-9L11-12L19 0L9-4L3-13Q1-7-9-1L-10 15L-16 8Z':
           hairKind===4?'M-25 22L-21-11Q-14-26 4-26Q22-22 24 7L12-7L-9-4L-9 24Z':
           'M-18 11L-20-14Q-20-23-10-24L11-23L17-12L4-14L-9-10L-10 10Z'
-        if(hairKind===2)group(-15,-11,.16,()=>{
+        if(a.base==='du'){
+          disc(-18,-7,9,8,hair,2.8);line('M-15-13L-16-3',scarf,4)
+        }else if(hairKind===2)group(-15,-11,.16,()=>{
           path('M0 2Q-24-20-31-6L-39-3Q-26 4-12 3L-19 8L-2 7Z',hair,2.5)
           line('M-5-6L-8 5',scarf,4)
         })
@@ -194,7 +213,7 @@ export function paint(a:PublicActor,side:Side,pose:Pose,f:number){
         if(back){
           disc(0,0,19,17,hair)
           line('M-18-2Q-19 14-9 17M18-3Q19 12 10 16',ink,2.5)
-          if(hairKind===2)path('M9-8Q16 4 6 20L-6 24L-4 0Z',hair,2.5)
+          if(hairKind===2&&a.base!=='du')path('M9-8Q16 4 6 20L-6 24L-4 0Z',hair,2.5)
         }else{
           if(sideways)path('M-6-1Q-14-5-11 5Q-8 9-4 6',skin,2)
           const eye=(d:number)=>{
@@ -220,31 +239,50 @@ export function paint(a:PublicActor,side:Side,pose:Pose,f:number){
     }
 
     function arm(main:boolean){
+      if(!main&&gear.mainHand==='hammer'&&!helping)return
       const d=(main?1:-1)*armRight
-      const item=main?gear.mainHand:gear.offHand
-      const heavy=gear.mainHand==='hammer'
+      const item=helping?undefined:main?gear.mainHand:gear.offHand
+      const heavy=!helping&&gear.mainHand==='hammer'
       const handX=(sideways?main?5:-3:d*18)*bodyWide
-      const gripX=heavy?sideways?27+Math.max(0,swing)*2:main?12:-6:
+      const gripX=helping?(sideways?28+f*3+(main?4:-3):d*(17+f*1.32)):
+        heavy?sideways?(main?28:14)+Math.max(0,swing)*2:armRight*(main?25:10):
         sideways?(main?(item==='hammer'?24:26):item?-32:15)+(main?swing*10:0)+cycle*d*6:(main&&swing?.7:1)*d*33
-      const gripY=(heavy?main?88:85:item==='bucket'?94:item?87:104)+
+      const gripY=helping?103+(main?8:0)+f*2.2:(heavy?main?95:104:item==='bucket'?94:item?87:104)+(sideways&&item==='tinder'&&run?9:0)+
          (main&&item!=='bucket'?swing*12:0)+down*(item==='bucket'?-37:item?-12:14)
-      const elbow=sideways?(main?-3:16):d*29
+      const elbow=sideways?(helping?13:main?-3:16):d*29
       const curve=`M${handX} 72Q${elbow} ${gripY-3} ${gripX} ${gripY}`
       line(curve,ink,20);line(curve,main?tunic:shade,14.5)
       group(gripX,gripY,0,()=>{
+        if(a.base==='shao'){
+          path('M-8-14L7-11L6 0L-10-2Z','#4c4740',2.6);line('M-7-10L5-8','#bf8b52',3)
+        }
         if(item){
           const tilt=item==='bucket'?-.12:item==='tinder'?.27:item==='spear'?.58:heavy?.88:.54
-          const phi=item==='bucket'?-lean:(item==='tinder'&&sideways?-.32:tilt)+(swing&&main?swing*.78:cycle*.08)-lean*.7
+          const phi=heavy?Math.max(.56,.92+swing*.60)-lean*.7:item==='bucket'?-lean:(item==='tinder'&&sideways?-.32:tilt)+(swing&&main?swing*.78:cycle*.08)-lean*.7
           const m=sideways?1:d
           const size=item==='spear'?.87:item==='hammer'?.94-.16*down:1
-          group(0,0,phi*m,()=>tool(g,item,a.torch,a.full,f),m*size,size)
+          if(heavy){
+            const x=-Math.sin(phi*m)*14*size,y=Math.cos(phi*m)*14*size
+            const reach='M'+(-handX-gripX)+' '+(76-gripY)+'Q'+(-11-gripX)+' '+(106-gripY)+' '+x+' '+y
+            line(reach,ink,18);line(reach,shade,12)
+          }
+          group(0,0,phi*m,()=>{
+            tool(g,item,a.torch,a.full,f)
+            if(heavy)disc(0,14,7.7,7.5,skin,2.65)
+          },m*size,size)
         }
-        disc(0,1,7.2,7.7,skin,2.7)
+        if((down>.66||helping)&&!item){
+          path('M-7 1L-6 9L-3 15L1 12L5 15L8 8L11 6L8-2L2-6Z',skin,2.4)
+          line('M0 7L1 12M4 6L5 11',ink,1.3)
+        }else disc(0,1,7.2,7.7,skin,2.7)
         line('M-3-1L1 0',ink,1.25)
       })
     }
     const tails=()=>{
-      if(!red&&a.base!=='chi')return
+      if(a.base==='chi'){
+        path('M-11 63Q-29 61-39 69L-30 71L-33 79L-9 70Z','#ae492d',2.4);return
+      }
+      if(!red)return
       group(-11,68,-.02,()=>{
         path(`M8-7Q-23 3-40 ${-8+wave}Q-62 ${-23+wave}-80 ${-3+wave}Q-64 ${-8+wave}-47 ${6+wave}Q-22 16 8 1Z`,scarf,2.5)
         path(`M0 0Q-19 16-43 17Q-65 19-76 ${36+wave}L-53 ${32+wave}L-59 ${38+wave}Q-18 30 0 8Z`,'#b23d27',2.4)
@@ -253,7 +291,9 @@ export function paint(a:PublicActor,side:Side,pose:Pose,f:number){
     function coat(){
       if(!(gear.body||medic||a.base==='lu'||a.base==='wen'))return
       const mantle=gear.body?gold:scarf
-      if(front){
+      if(a.base==='lu'&&!gear.body){
+        path('M-4 60Q-27 55-31 77L-43 118L-28 107L-29 119L-11 87L2 73L22 89L19 67Z',mantle,3.2)
+      }else if(front){
         path(`M0 61Q-23 50-31 74L${-44+wave} 125L-28 116L-28 138L-17 123Q-17 102 0 78Q27 113 28 128L29 114L43 124L30 73Q22 56 0 61Z`,mantle,3.5)
       }else if(back){
         path(`M-20 62L20 62Q34 68 45 135L28 125L29 140L8 135L0 142L-30 136L${-40+wave} 144Q-35 82-20 62Z`,mantle,3.4)
@@ -262,9 +302,59 @@ export function paint(a:PublicActor,side:Side,pose:Pose,f:number){
         path('M-20 97Q-5 71 7 70Z',gear.body?'#af551e':'#343f42',0)
       }
       if(medic&&!gear.body){
-        path('M-27 109Q-17 81-7 78Q-9 92-20 98Q-8 94-5 96Q-17 104-23 103L-30 117Z',white,0)
+        if(a.id==='yan-family')path('M-23 101Q-18 82-8 80Q-11 92-23 101Z',white,0)
+        else path('M-27 109Q-17 81-7 78Q-9 92-20 98Q-8 94-5 96Q-17 104-23 103L-30 117Z',white,0)
       }
     }
+    function trade(){
+      if(gear.body||back&&gear.back)return
+      if(a.id==='yan-family'){
+        path('M6 76L24 111L18 114L1 80Z','#bb8854',2)
+        path('M9 105L29 103L35 117Q29 132 9 124L5 114Z','#a77045',2.7)
+        line('M9 108L28 106','#f0cc86',3)
+        return
+      }
+      switch(a.base){
+        case 'lu':
+          line('M-13 65L20 100',ink,8);line('M-13 65L20 100','#d9ad70',3.8)
+          path('M8 84L15 82L19 91L12 93Z','#987450',1.7);break
+        case 'yan':
+          path('M14 92L33 89L38 112L14 116Z','#915133',3)
+          path('M13 91L33 89L36 98L26 104L14 101Z','#c3884f',2.4)
+          path('M22 96H28V107H22Z','#eab960',1.7);break
+        case 'shao':
+          path('M0 64L15 56Q37 55 38 78L18 84L9 76Z','#4e5658',3.5)
+          line('M11 63Q29 55 35 74','#dba458',3)
+          disc(23,73,2.6,2.6,'#ffe5aa',1.6);break
+        case 'shi':
+          path('M-8 59L-25 57Q-38 67-38 88L-28 85L-14 99L-7 81L1 72Z','#c9c5ae',3)
+          line('M-18 67L-28 78M-20 73L-15 88','#84887b',2.8);break
+        case 'bai':
+          path('M13 94L28 94L30 127L34 136L24 133L16 139Z','#51a4a0',2.6)
+          line('M21 109L23 130','#aae0c6',2.5)
+          disc(21,101,10,9,'#88beba',2.3);disc(21,101,5,4,'#295553',1.8);break
+        case 'jiao':
+          line('M-19 63Q-4 72 18 87M-23 69Q-2 88 15 91',ink,6)
+          line('M-19 63Q-4 72 18 87M-23 69Q-2 88 15 91M-16 68L-10 76L-5 74L0 84L6 80L11 89','#e7ce94',3)
+          disc(17,88,5.4,9,'#c5733b',2.3);line('M14 85L20 85','#ffe4a0',2);break
+        case 'du':
+          path('M-15 73L16 74L24 127L-23 131Z','#353333',3)
+          line('M-15 76L-18 125M-12 99L14 98','#888176',2.7);break
+        case 'pu':
+          path('M-21 92Q2 98 23 92L32 126Q0 142-31 129Z','#e8d3a8',3)
+          path('M18 93Q38 78 35 98L26 100L37 113L24 108Z','#f9e2b3',2.3)
+          line('M-19 101Q-1 105 17 101M-12 110L-14 125','#b5835c',2.7);break
+        case 'chi':
+          for(let i=0;i<2;i++){
+            disc(11+i*5,82,16,23,'',7,ink);disc(11+i*5,82,16,23,'',3.8,'#d1a060')
+          }
+          line('M-5 75L3 77M24 89L32 92','#f0d690',3);break
+        case 'wen':
+          path('M-31 86L-14 91L-18 119L-39 112Z','#bf7644',2.5)
+          line('M-31 91L-27 93M-32 99L-28 101M-34 106L-30 108','#f0d79d',2.4);break
+      }
+    }
+
     tails()
     if(!back)rack()
     if(!front&&!back)arm(false)
@@ -280,12 +370,17 @@ export function paint(a:PublicActor,side:Side,pose:Pose,f:number){
     face()
     if(back||sideways&&!gear.mainHand)arm(true)
     coat()
+    if(gear.body&&!back){
+      path('M-9 68L9 66L15 78L3 76L-10 82Z','#a64429',2.3)
+      disc(1,71,5,5,'#835731',2);disc(0,70,2,2,'#c39a50')
+    }
+    trade()
     if(back)rack()
     // Belt lamp hooks over the coat. Mount it behind the hip opposite the
     // bucket; in rear view it hangs below the rack, not underneath the cape.
     if(gear.waist){
-      const belt=back?-21:sideways?gear.mainHand==='bucket'?-11:12:14
-      group(belt,back?111:103,.06-lean*.5,()=>tool(g,'lantern',a.oil,false,f),.88,.88)
+      const belt=back?-29:sideways?gear.mainHand==='bucket'?-14:17:19
+      group(belt,back?114:106,.06-lean*.5,()=>tool(g,'lantern',a.oil,false,f),.88,.88)
     }
     if(!back&&(!sideways||gear.mainHand))arm(true)
   })

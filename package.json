@@ -1,6 +1,6 @@
 {
   "name": "fogtide",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "雾潮守灯人 · Keepers of the Light — offline paper coast survival",
   "productName": "FOGTIDE",
   "author": "FOGTIDE",
@@ -27,6 +27,7 @@
     "test:language": "node tools/run-tests.mjs --language",
     "test:voyage": "node tools/run-tests.mjs --voyage",
     "test:chronicle": "node tools/run-tests.mjs --chronicle",
+    "test:map-art": "node tools/map-art.mjs",
     "test:regions": "node tools/region-check.mjs --cpu",
     "test:unit": "npm run check && npm test && npm run test:storage && npm run test:speech && npm run test:language && npm run test:firstlight",
     "test:firstlight": "node tools/run-tests.mjs --firstlight"

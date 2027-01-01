@@ -13,7 +13,7 @@ export function quickBait(f:Frame){
 export const bar=(label:string,v:number,cls:string)=>
   `<span class="meter ${cls}"><span>${label}</span><i><b style="width:${clamp(v)}%"></b></i><strong>${Math.ceil(v)}</strong></span>`
 const shell=(content:string,cls:string)=>`<div class="shell ${cls}">${content}</div>`
-const riskScreen=(c:Time)=>c.closed?'×　潮道封闭':c.foam?'白泡 · '+Math.ceil((c.flood-c.local)/HZ)+' 秒后封路':'≈　潮道可通'
+const riskScreen=(c:Time)=>c.closed?'潮道封闭 · 走西岸':c.foam?'涨潮 · '+Math.ceil((c.flood-c.local)/HZ)+' 秒后封路':'潮道可通'
 export const jobName:Record<string,string>={craft:'制作',harvest:'采集',unload:'入箱',repair:'修补',salvage:'拆除',rescue:'施救',strike:'出击',carry:'搬运'}
 const lit=(f:Frame)=>f.fuel?'余火 '+Math.ceil(f.fuel/HZ)+' 秒':'风箱灯未点'
 function tideClock(c:Time,f:Frame){
@@ -155,7 +155,7 @@ export function manual(ui:UI,f?:Frame){
       hintCard('拆除自建设施','靠近按 E，选择拆除，再确认。各种原料分别返还一半、向下取整。先取走存货；有人住的草铺不能拆，桥面需等退潮。')+
       hintCard('一份储备，三种去处','营箱供近处制作；风箱灯能直接接收营箱或背架的干柴。刀斧的耐久随实际工作扣减，留一点材料补做。主角不能打开同伴私包，近旁可赠物。')
   }else if(page===4){
-    body=hintCard('每个季节 7 日，每日 8 分钟','离入夜 60 秒，潮道起白泡；再过 30 秒封路。绕走西侧高路，或修栈道。地图可标记方向，不能远程发令。')+
+    body=hintCard('每个季节 7 日，每日 8 分钟','入夜前 60 秒浅滩变暗、积水增多，30 秒后封路。绕走西侧高路，或修栈道。地图可标记方向，不能远程发令。')+
       C.seasons.map(s=>hintCard(s.name+'　'+mmss(s.day+s.dusk)+' 入夜 · 需 '+Math.ceil(s.night/P.fuelSec)+' 捆',s.risk+'。'+s.tip+'。')).join('')
   }else if(page===5){
     body=hintCard('起手看到轮廓，命中才计伤害','剪绳獭咬桥时，朝它按 R 快速投饵，先用变质物，再用响壳饵。离开扇形、直道或圆圈。闪步消耗 18 耐力，横移躲避。倒地有 45 秒，施救须在剩余大于三秒时开始。自己倒地可按 Enter 向同屏求救。')+

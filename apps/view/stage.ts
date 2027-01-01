@@ -101,7 +101,12 @@ export class Stage{
         const x=this.X(a.x),y=this.Y(a.z)-a.foot*h
         g.globalAlpha=a.alpha
         if(a.mirror){g.save();g.translate(x,y);g.scale(-1,1);g.drawImage(a.p,-w*.5,0,w,h);g.restore()}
-        else g.drawImage(a.p,x-w*.5,y,w+(a.ground?1:0),h+(a.ground?1:0))
+        else if(a.ground){
+          // Adjacent patches must share one physical pixel edge at fractional DPI.
+          const align=(n:number)=>Math.round(n*this.resolution)/this.resolution
+          const left=align(x-w*.5),top=align(y)
+          g.drawImage(a.p,left,top,align(x+w*.5)-left,align(y+h)-top)
+        }else g.drawImage(a.p,x-w*.5,y,w,h)
       }
       g.globalAlpha=1
       return

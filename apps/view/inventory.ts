@@ -4,8 +4,8 @@ import {type Papers,symbols} from './papers'
 import {Rig} from './rig'
 import {btn,kbd,row,hr,head,back,tag,boxPanel,brief,safe,stamp,UI,el} from './layout'
 
-export const icon=(k:Papers,id:Item,cls='glyph')=>{
-  const ref=symbols[id]
+export const icon=(k:Papers,id:Item,cls='glyph',lit=false)=>{
+  const ref=lit&&(id==='lantern'||id==='tinder')?symbols[id]+'-lit':symbols[id]
   return ref?`<svg aria-hidden="true" class="${cls}" viewBox="0 0 64 64"><use href="#it-${ref}"/></svg>`:
     `<img alt="" class="${cls}" draggable="false" src="${k.icons.get(id)||''}">`
 }
@@ -28,7 +28,7 @@ const bagCard=(ui:UI,k:Papers,f:Frame,items:Cell[],area:'bag'|'box',compact=fals
     const id=bagName(i)
     const life=s?health(s,f.t):null
     const inner=`<span class="cell-no">${id}</span>${s?.n&&s.n>1?'<b class="quantity">'+s.n+'</b>':''}
-      ${s?icon(k,s.id):''}<span class="cell-label">${text}</span>
+      ${s?icon(k,s.id,'glyph',!!s.light):''}<span class="cell-label">${text}</span>
       ${life===null?'':'<span class="wear" style="width:'+Math.round(life*100)+'%"></span>'}`
     return btn(area+':'+i,inner,'cell'+(s?'':' vacant')+(on?' chosen':'')+(area==='bag'&&ui.move===i?' swap':''),false,id+'　'+text+(s?'　'+effort(s):''))
   }).join('')
@@ -58,7 +58,7 @@ function equipment(ui:UI,k:Papers,f:Frame){
   const order:Slot[]=['head','body','feet','mainHand','offHand','back','waist']
   return `<section><div class="subhead"><b>装备　/　七个固定槽位</b></div><div class="gear">${order.map(slot=>{
     const s=gear[slot],locked=slot==='offHand'&&gear.mainHand?.id==='hammer'
-    return btn('gear:'+slot,(s?icon(k,s.id):'<i class="empty-slot">'+(locked?'×':'—')+'</i>')+
+    return btn('gear:'+slot,(s?icon(k,s.id,'glyph',!!s.light):'<i class="empty-slot">'+(locked?'×':'—')+'</i>')+
     `<span><small>${C.slots[slot]}</small><b>${s?label(s):locked?'锁定':'空'}</b></span>`,
     'worn'+(ui.sel.area==='gear'&&ui.sel.slot===slot?' on':'')+(locked?' locked':''),false,
     s?effort(s):locked?'碎岩锤占用双手':'空槽')
@@ -208,7 +208,7 @@ export function pocket(f:Frame,i:number){
 export function quickSlots(f:Frame,k:Papers){
   return '<nav class="pockets" aria-label="十格行囊">'+f.me.pack.bag.map((s,i)=>{
     const p=pocket(f,i)
-    const inner='<small>'+(i+1)%10+'</small>'+(s?icon(k,s.id)+'<b>'+(s.n>1?s.n:'')+'</b><span>'+p.label+'</span>':'')
+    const inner='<small>'+(i+1)%10+'</small>'+(s?icon(k,s.id,'glyph',!!s.light)+'<b>'+(s.n>1?s.n:'')+'</b><span>'+p.label+'</span>':'')
     return btn('pocket:'+i,inner,'pocket'+(s?.id==='tinder'?' spark':''),!s||p.label==='变质',p.title)
   }).join('')+'</nav>'
 }

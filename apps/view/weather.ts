@@ -1,4 +1,4 @@
-import {P,C,HZ,DAY,clamp,dist,at,lamp,SCALE_Z,type Position,type Frame,type Time,type Aim,type PublicActor} from '../../packages/contracts'
+import {P,C,HZ,DAY,clamp,dist,at,lamp,SCALE_Z,type Position,type Frame,type Time,type Aim,type PublicActor,type Species} from '../../packages/contracts'
 import {Tile,localRandom} from '../../packages/core/terrain'
 import type {Island} from './island'
 import {fabric,brush,type Paper,type Ink} from './papers'
@@ -8,16 +8,19 @@ export const lerpP=(a:Position,b:Position,t:number)=>at(lerp(a.x,b.x,t),lerp(a.z
 const motion=(t:number)=>Math.sin(t)*.5+.5
 const font=(n:number)=>'bold '+Math.round(n)+'px "Microsoft YaHei", sans-serif'
 const palettes:Record<string,string>={spr:'#ffe2a3',sum:'#ffb94d',aut:'#61777e',win:'#bccbdd'}
-type Source=Position&{radius:number;power:number;focus:number}
+type Source=Position&{radius:number;power:number;halo:number;focus:number}
+type Wick=Position&{radius:number;screenX:number;screenY:number}
 type Pop=Position&{at:number;value:string;color:string}
 export class Weather {
   canvas:Paper
   ink:Ink
   world?:Island
   pops:Pop[]=[]
+  wicks:Wick[]=[]
   lampWake=-1000
   angle=0
   shadeCanvas?:Paper
+  private lightMask?:Paper
   get w(){return this.v.w}
   get h(){return this.v.h}
   get pp(){return this.v.pp}
@@ -46,49 +49,6 @@ export class Weather {
     }
     this.pops=this.pops.filter(a=>a.at>=f.t-18).slice(-12)
   }
-  foam(c:Time,t:number){
-    const g=this.ink,v=this.v
-    const {line,disc}=brush(g)
-    g.save()
-    g.lineWidth=Math.max(1,this.pp*.04)
-    for(const p of this.world!.active){
-      for(const s of p.waves){
-        const x=v.X(s.x)+Math.sin(t*.76+s.phase)*this.pp*.3,y=v.Y(s.z)
-        const k=s.width*this.pp
-        g.beginPath();g.moveTo(x,y)
-        g.bezierCurveTo(x+k*.2,y+k*.04,x+k*.6,y-.08*k,x+k,y-.04*k)
-        g.strokeStyle=`rgba(214,250,229,${.06+.31*motion(t*1.5+s.phase)})`;g.stroke()
-      }
-      for(const q of p.ford){
-        const i=this.world!.land.index(q.x,q.z)
-        if(this.world!.land.extra.has(i))continue
-        const x=v.X(q.x),y=v.Y(q.z)
-        g.save();g.translate(x,y)
-        g.scale(this.pp/60,this.pp/60)
-        if(c.closed){
-          if(Math.abs(q.x)<.25||i%3===0){
-            const xmark='M-10-9L10 9M-11 9L11-9'
-            line(xmark,'#2e1f1cbe',7);line(xmark,'#ffc792',3.3)
-          }
-        }else if(c.foam){
-          const a=Math.sin(t*2+q.z+q.x)
-          line('M-25-5Q-9-15 4-7T26-11','#fffad9',3)
-          disc(14,6,3,3,'#fffddb');disc(17,12,2,2,'#fffddb')
-          disc(-10+a*5,10,4,3,'',2,'#fffddb')
-        }else{
-          const lean=localRandom(q.x,q.z,357),b=localRandom(q.x,q.z,-69)
-          g.translate((b-.5)*17,(lean-.5)*11)
-          g.rotate(lean*.93-.4);g.scale(.8+lean*.5,.78+b*.5)
-          disc(-4,-2,15,7,'#504c47a6')
-          disc(-3,-4,13,6,'#bdad8b')
-          disc(9.3,5,7*b,3.5*b,'#c1ae83')
-          line('M-14-4Q-5-13 6-8','#f4e7be',2)
-        }
-        g.restore()
-      }
-    }
-    g.restore()
-  }
   circle(g:Ink,x:number,y:number,r:number,colors:[number,string][],ratio=1){
     g.save()
     g.translate(x,y);g.scale(1,ratio)
@@ -107,12 +67,32 @@ export class Weather {
       if(amount<.002)return
       g.save();g.globalAlpha=amount;g.fillStyle=color;g.fillRect(0,0,w,h);g.restore()
     }
-    grade(palettes[c.season.id],(1-night)*({spr:.023,sum:.108,win:.205,aut:.092}[c.season.id]??0))
-    if(c.rain)grade('#224156',.23)
-    if(c.sun)grade('#ffd49f',.1)
-    grade('#d2622a',(1-night)*twilight*.127)
-    grade('#f8cb81',dawn*.15)
-    const sources:Source[]=f.lightZones.map(p=>({...p,power:1,focus:p.radius===5?.43:p.radius===6?1.39:1.18}))
+    if(!cave){
+      grade(palettes[c.season.id],(1-night)*({spr:.023,sum:.046,win:.137,aut:.075}[c.season.id]??0))
+      if(c.rain)grade('#224156',.23)
+      if(c.sun)grade('#ffd49f',.031)
+      grade('#d2622a',(1-night)*twilight*.127)
+      if(dawn>0){
+        const dawnLight=g.createLinearGradient(0,0,0,h)
+        dawnLight.addColorStop(0,'#d6f5ed');dawnLight.addColorStop(1,'#8bc8cf00')
+        g.save();g.globalAlpha=dawn*.23;g.fillStyle=dawnLight;g.fillRect(0,0,w,h);g.restore()
+      }
+    }
+    const sources:Source[]=f.lightZones.map(p=>({...p,power:1,halo:1,focus:p.radius===5?.43:p.radius===6?1.39:1.18}))
+    // Limit accumulated screen blending around a group. Leave the visibility
+    // mask and gameplay light radii intact. A flame has a much smaller footprint
+    // than its warm tint, so keep distinct flame centres readable.
+    for(const source of sources){
+      let wide=1,core=1
+      for(const other of sources){
+        if(other===source)continue
+        const d=dist(source,other)/other.radius
+        wide+=Math.max(0,1-d*d)
+        core+=Math.max(0,1-d/.36)
+      }
+      source.halo=1/wide
+      source.power=1/core
+    }
     if(dim>0&&this.shadeCanvas){
       const a=this.shadeCanvas.getContext('2d')!
       a.save()
@@ -144,13 +124,50 @@ export class Weather {
     vignet.addColorStop(.63,'#221d2c24')
     vignet.addColorStop(1,'#10253297')
     g.fillStyle=vignet;g.fillRect(0,0,w,h)
+    // One alpha sample per cell. Bilinear sampling feathers the ambient tint
+    // at a gallery edge without covering any part of a character or doorway.
+    const clipLight=this.shadeCanvas&&sources.length&&(cave||this.world!.region.marks.some(m=>m.kind==='salt'&&v.within(m.x,m.z,7)))
+    const glow=clipLight?this.shadeCanvas!.getContext('2d')!:g
+    glow.save()
+    if(glow!==g){
+      glow.setTransform(glow.canvas.width/w,0,0,glow.canvas.height/h,0,0)
+      glow.clearRect(0,0,w,h)
+    }
+    glow.globalCompositeOperation='screen'
     for(const source of sources){
-      const x=v.X(source.x),y=v.Y(source.z),h=r*source.focus
+      const x=v.X(source.x),y=v.Y(source.z),radius=r*source.radius
+      glow.globalAlpha=source.halo
+      this.circle(glow,x,y,radius,[[0,'#eb851a88'],[.43,'#ffb0394a'],[1,'#e98b1a00']],SCALE_Z)
+      if(dim>.32){
+        glow.setLineDash([r*.12,r*.26])
+        glow.beginPath();glow.ellipse(x,y,radius,radius*SCALE_Z,0,0,Math.PI*2)
+        glow.lineWidth=r*.018;glow.strokeStyle='#fada8e88';glow.stroke()
+      }
+    }
+    if(glow!==g){
+      const cols=Math.ceil(w/r)+4,rows=Math.ceil(h/r/SCALE_Z)+4
+      const left=Math.floor(v.x-w/r/2)-1,top=Math.floor(v.z-h/r/SCALE_Z/2)-1
+      if(this.lightMask?.width!==cols||this.lightMask.height!==rows)this.lightMask=fabric(cols,rows)
+      const mask=this.lightMask.getContext('2d')!
+      mask.clearRect(0,0,cols,rows)
+      const land=this.world!.land
+      for(let z=0;z<rows;z++)for(let x=0;x<cols;x++){
+        if((land.get(left+x,top+z)===Tile.Gallery)===cave)mask.fillRect(x,z,1,1)
+      }
+      glow.globalAlpha=1
+      glow.globalCompositeOperation='destination-in'
+      glow.drawImage(this.lightMask,v.X(left-.5),v.Y(top-.5),cols*r,rows*r*SCALE_Z)
+      g.save();g.globalCompositeOperation='screen'
+      g.drawImage(glow.canvas,0,0,w,h);g.restore()
+    }
+    glow.restore()
+    for(const source of sources){
+      const wick=source.radius<=5?this.wicks.find(p=>p.x===source.x&&p.z===source.z&&p.radius===source.radius):undefined
+      const x=wick?.screenX??v.X(source.x),y=wick?.screenY??v.Y(source.z),h=wick?0:r*source.focus
       const flicker=reduce?1:.98+Math.sin(sec*13.8+x*.006)*.024+Math.sin(sec*4.5)*.034
       g.save()
       g.globalCompositeOperation='screen'
       g.globalAlpha=source.power
-      this.circle(g,x,y,r*source.radius,[[0,'#eb851a88'],[.43,'#ffb0394a'],[1,'#e98b1a00']],SCALE_Z)
       this.circle(g,x,y-h,source.radius*r*.26*flicker,[[0,'#ffeb94cc'],[.2,'#ffb3328d'],[1,'#f6721100']])
       if(source.radius>=6){
         this.circle(g,x,y-h,.49*r*flicker,[[0,'#fff8b3'],[.27,'#ffb32ead'],[1,'#efac3100']])
@@ -165,24 +182,6 @@ export class Weather {
         }
       }
       g.restore()
-      if(dim>.32){
-        g.save();g.setLineDash([r*.12,r*.26])
-        g.beginPath();g.ellipse(x,y,r*source.radius,r*source.radius*SCALE_Z,0,0,Math.PI*2)
-        g.lineWidth=r*.018;g.strokeStyle='#fada8e88';g.stroke();g.restore()
-      }
-    }
-    // Preserve the opaque layer across the gallery lip, including in daylight.
-    const land=this.world!.land
-    if(this.world!.region.marks.some(m=>m.kind==='salt'&&v.within(m.x,m.z,7))){
-      const dx=Math.ceil(w/r/2)+1,dz=Math.ceil(h/r/SCALE_Z/2)+3
-      g.save();g.fillStyle='#04080d'
-      for(let i=-dx;i<=dx;i++)for(let j=-dz;j<=dz;j++){
-        const x=Math.round(v.x)+i,z=Math.round(f.me.z)+j
-        const inside=land.get(x,z)===Tile.Gallery
-        if(inside!==cave&&(inside||c.dark))
-          g.fillRect(v.X(x-.5),v.Y(z-.5),r+.5,r*SCALE_Z+.5)
-      }
-      g.restore()
     }
     if(f.exposed){
       const x=v.X(f.me.x),y=v.Y(f.me.z),due=f.me.nextDarkHit
@@ -195,20 +194,38 @@ export class Weather {
         g.beginPath();g.arc(0,0,width,angle-.94,angle+.94);g.stroke()
         g.beginPath();g.arc(0,0,width+r*.2,angle-.53,angle+.53);g.stroke()
       }
-      g.beginPath();g.moveTo(-r*.23,-r*.23);g.lineTo(-r*.07,0);g.moveTo(r*.08,0);g.lineTo(r*.22,r*.23);g.stroke()
+      g.lineWidth=Math.max(4,r*.091);g.lineCap='round'
+      g.beginPath();g.moveTo(-r*.31,-r*.29);g.lineTo(-r*.137,-r*.04);g.moveTo(r*.13,r*.05);g.lineTo(r*.31,r*.31);g.stroke()
       g.restore()
     }
-    if(reduce)return
+    if(reduce||cave)return
     g.save()
-    for(let i=0;i<(c.rain?128:34);i++){
+    if(c.rain){
+      // Fleeting impacts are tied to rainfall, never to the sea or tidal path.
+      for(let i=0;i<17;i++){
+        const age=sec*1.58+i*.624,turn=Math.floor(age),p=age-turn
+        if(p>.82)continue
+        const x=localRandom(i,turn,610)*w,y=localRandom(i,turn,232)*h
+        const q=v.world(x,y),tile=this.world!.land.get(q.x,q.z)
+        if(tile!==Tile.Moor&&tile!==Tile.PineFloor&&tile!==Tile.Shale&&tile!==Tile.Meadow)continue
+        g.strokeStyle='#bcd6d8';g.lineWidth=1.13;g.globalAlpha=(.82-p)*.52
+        g.beginPath();g.ellipse(x,y,r*(.03+p*.19),r*(.014+p*.075),0,0,Math.PI*2);g.stroke()
+      }
+      g.globalAlpha=1
+    }
+    for(let i=0;i<(c.rain?72:c.sun?18:34);i++){
       const drift=localRandom(i,12,234)
       const rain=c.rain,ice=c.season.id==='win'
       const x=((localRandom(i,35,12)+sec*(rain?.11:ice?.023:.027)*(drift+.21))%1)*(w+32)-16
       const y=((localRandom(i,71,29)+sec*(rain?.85:ice?.069:.018)*(drift+.72))%1)*(h+28)-14
       if(rain){
-        g.beginPath();g.moveTo(x,y);g.lineTo(x+r*.086,y+r*.36)
+        g.beginPath();g.moveTo(x,y);g.lineTo(x+r*.066,y+r*(.17+.24*drift))
         g.lineWidth=1.35;g.strokeStyle='#dae9e546';g.stroke()
       }else{
+        if(!ice){
+          const q=v.world(x,y),k=this.world!.land.get(q.x,q.z)
+          if(k===Tile.Sea||k===Tile.Crossing||k===Tile.Ford||c.sun&&k!==Tile.Soil&&k!==Tile.Sun&&k!==Tile.Trail)continue
+        }
         g.globalAlpha=motion(sec*2.5+i)*.55
         g.fillStyle=ice?'#fff4df':dim>.33?'#fce38e':'#fff2b9'
         g.beginPath();g.ellipse(x,y+Math.sin(i+sec*2)*3,r*.036,r*.021,-.7+i*.3,0,Math.PI*2);g.fill()
@@ -217,7 +234,7 @@ export class Weather {
     g.restore()
   }
   /** The exact telegraph comes from the simulation, not a second set of attack stats. */
-  aim(a:Aim,enemy:boolean,t:number,reduce:boolean){
+  aim(a:Aim,enemy:boolean,t:number,reduce:boolean,kind?:Species){
     const g=this.ink,v=this.v,r=this.pp
     const angle=Math.atan2(a.d.z,a.d.x)
     const end=a.at-t
@@ -251,14 +268,40 @@ export class Weather {
       g.lineWidth=.045;g.strokeStyle=hue
       g.beginPath();g.arc(0,0,a.range*clamp(end/a.duration),0,Math.PI*2);g.stroke()
     }
-    if(a.shape!=='圆形'){
+    // All accents remain inside the authoritative telegraph clip.
+    if(kind==='rootVine'){
+      const {path,group}=brush(g)
+      const u=a.range
+      for(let i=0;i<3;i++)group(0,0,i*Math.PI*2/3,()=>{
+        path('M'+u+' -.17Q'+(u*.62)+' -.13 '+(u*.42)+' .11L'+(u*.72)+' .075L'+u+' .18Z','#965036',.038,'#ffc47b')
+      })
+    }
+    if(kind==='lampMoth'){
+      const {line,disc}=brush(g)
+      disc(0,0,.23,.23,'#461e2ab5',.04,'#e8ad74')
+      line('M-.1-.14L-.05-.04M.05.04L.1.14','#fff2b1',.072)
+    }
+    if(kind==='finEel'){
+      const phase=reduce?1:clamp(1-end/(a.duration||HZ))
+      for(let i=0;i<2;i++){
+        const x=a.range*(.26+.27*i+.22*phase),dy=a.width*(.46-.10*i)
+        g.beginPath();g.moveTo(x-.2,-dy);g.quadraticCurveTo(x+.18,0,x-.2,dy)
+        g.lineWidth=.047;g.strokeStyle='#ffda84';g.stroke()
+      }
+    }
+    if(kind==='fogCrow'){
+      const x=a.range-.05,half=a.width*.47
+      g.beginPath();g.moveTo(x-.32,-half);g.lineTo(x,0);g.lineTo(x-.32,half)
+      g.lineWidth=.115;g.strokeStyle='#422333';g.stroke()
+      g.lineWidth=.044;g.strokeStyle='#ffde91';g.stroke()
+    }else if(a.shape!=='圆形'){
       const x=a.range*(reduce?.77:.64+motion(t*.7)*.16)
       g.beginPath();g.moveTo(x-.23,-.2);g.lineTo(x,0);g.lineTo(x-.23,.2)
       g.lineWidth=.096;g.strokeStyle='#482515';g.stroke()
       g.lineWidth=.06;g.strokeStyle=hue;g.stroke()
     }
     g.restore()
-    if(enemy)this.caption(v.X(a.p.x),v.Y(a.p.z)+r*.38,(a.tied?'咬绳 ':'! ')+(Math.ceil(Math.max(0,end)/2)/10).toFixed(1)+' 秒',hue,.34)
+    if(enemy&&!kind)this.caption(v.X(a.p.x),v.Y(a.p.z)+r*.38,(a.tied?'咬绳 ':'! ')+(Math.ceil(Math.max(0,end)/2)/10).toFixed(1)+' 秒',hue,.34)
   }
   caption(x:number,y:number,txt:string,color='#fff8dd',scale=.33,heavy=false){
     const g=this.ink

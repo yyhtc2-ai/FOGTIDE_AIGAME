@@ -83,7 +83,7 @@ export class LocalLanguage implements Engine{
           const json=await r.json() as {data?:{id:string}[]}
           if(json.data?.[0]?.id===label(this.language)){
             // Warm the schema before showing “ready”. Startup is never on the critical path.
-            await this.classify('白泡潮什么时候会封住浅滩？',AbortSignal.timeout(12000))
+            await this.classify('涨潮什么时候会封住浅滩？',AbortSignal.timeout(12000))
             if(this.killed||!this.current)return false
             this.state='ready'
             return true

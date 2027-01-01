@@ -1,3 +1,18 @@
+# 0.8 · 潮滩与手图　开发修订
+
+[策划基线](../SPEC.md)　·　[美术与技术设计](../DesignPlan/潮滩与手图-美术与技术设计.md)　·　[出图记录](../DesignPlan/美术出图记录.md)　·　[逐项复核](qa/地图美术优化回归报告.html)
+
+本节优先于下方旧版地图说明。0.8 沿用 0.7 的时间、通行、战斗、存档和物品契约。封路时间、弱动效选项和手图的探索权限都从同一世界状态读取。保留历史字段 foam 表示涨潮预警时间段，禁止据此加载泡沫或符号素材。
+
+| 责任 | 实现位置 | 回归约束 |
+|---|---|---|
+| 地表与潮相 | apps/view/island.ts、stage.ts | 8 米块按每米 36 像素合成。海水只用 ocean 色洗。低滩、积水、淹没共用世界采样坐标，邻块也随潮相失效。禁止水面游丝、涨潮泡沫、封路叉、独立踏石与同类常驻图案。非整数缩放时普通绘制对齐物理像素边界。 |
+| 前后层与遮挡 | apps/view/scene.ts、island.ts、weather.ts | 地形、栈桥、投影、脚点排序、前绳和人物提示分层。16 种桥板接边。相机跨块保留可见树冠。洞壁和遮罩隔离跨层对象，地标不因采集而漂移。 |
+| 图集与动作 | apps/view/papers.ts、wildlife.ts、rig.ts、inventory.ts | 界面和场景共用物品身份，采集树脂有独立裂桩，空穴补栽后长出幼苗。四向装备逐帧定位手中火和腰灯。敌人姿态依锁定方向、蓄力时间和弱动效选项产生，攻击几何只读。 |
+| 手图 | apps/view/atlas.ts、chart.ts、game.ts、layout.ts、style.css | 2 至 3 倍画布，地貌分类与线字分绘。已探范围裁剪，未知格不参与混色。已选地名、主营和远航地标优先。点击只取可见标签或附近可点地标。关潮后移除天然低路，人工桥单独绘制。 |
+| 反馈与文本 | apps/view/messages.ts、packages/core/life.ts、packages/orders/ledger.ts、apps/desktop/language.ts | 涨潮变暗积水，封路倒计时与绕行提示归界面。首夜手册、同伴提示和问路口径一致。 |
+| 发布防回退 | tests/scene.ts、map-art.ts、chart.ts，tools/visual-check.mjs、chart-check.mjs、rig-check.mjs | npm.cmd run test:map-art 同查普通画布、WebGL、图集透明边、空海滩绘制层、跨层切换、桥梁、朝向和地图遮挡。另跑非整数 DPI。实机记录和发布包需校验为同一版本。 |
+
 # 0.7 · 首夜与同伴　技术增补
 
 [策划基线](../SPEC.md)　·　[美术、动画、特效、音效与界面](../DesignPlan/首夜与同伴-视听与交互.md)
@@ -17,7 +32,7 @@
 
 # 雾潮守灯人 · 0.6.0 实现索引
 
-[十页玩家手册](guide.pdf) · [实测记录](QA.md) · [技术详细设计](../DesignPlan/FOGTIDE_技术详细设计.md) · [本版源码](https://github.com/yyhtc2-ai/FOGTIDE_AIGAME/tree/v0.6.0)
+[十一页玩家手册](guide.pdf) · [实测记录](QA.md) · [技术详细设计](../DesignPlan/FOGTIDE_技术详细设计.md) · [本版源码](https://github.com/yyhtc2-ai/FOGTIDE_AIGAME/tree/v0.6.0)
 
 这是一版可独立存档的 Windows x64 单机试玩。下面解释**哪些设计已在同一局中连通、哪些仍是目标**。具体通过了哪些检查，以实测记录为准。源码路径相对仓库根；设计资料包不含运行工程。
 

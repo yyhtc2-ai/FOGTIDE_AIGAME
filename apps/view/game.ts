@@ -764,7 +764,7 @@ class Game{
       const t=e.target as HTMLElement
       if(t.id==='chart'){
         const r=t.getBoundingClientRect()
-        const q=this.chart.hit.find(a=>Math.hypot(a.x+r.x-e.clientX,a.z+r.y-e.clientY)<16)
+        const q=this.chart.pick((e.clientX-r.left)*t.clientWidth/r.width,(e.clientY-r.top)*t.clientHeight/r.height)
         if(q)this.dispatch((this.ui.zoom===2&&!this.current?.known.includes(q.id)?'clue:':'pin:')+q.id)
         return
       }

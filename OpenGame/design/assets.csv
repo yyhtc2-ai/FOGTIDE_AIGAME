@@ -3,8 +3,12 @@ art/headland.png,FOGTIDE-concept,project,existing,title coastline,used
 art/icon.png,FOGTIDE,project,included,game emblem,used
 art/cast.png,FOGTIDE-Review05,project,existing,cast illustration plates,used
 art/shore.png,FOGTIDE,project,included,shore trees rocks and grass,used
-art/grove.png,FOGTIDE,project,included,grove and tidal accents,used
-art/terrain.png,FOGTIDE,project,included,terrain texture,used
+art/grove.png,FOGTIDE,project,included,woodland canopy and low plants,used
+art/terrain.png,FOGTIDE,project,included,sand grass and slate swatches,used
+art/ocean.png,FOGTIDE-08,project,included,open water wash and underwater shoal,used
+art/headlands.png,FOGTIDE-08,project,included,rock faces and low vegetation,used
+art/foreshore.png,FOGTIDE-08,project,included,shore landmarks resources bed and bell,used
+art/goods.png,FOGTIDE-08,project,included,raw materials and prepared foods,used
 art/wild.png,FOGTIDE,project,included,threats and animals,used
 art/stations.png,FOGTIDE,project,included,work sites camp structures and well,used
 art/states.png,FOGTIDE,project,included,interactive state variants,used
