@@ -9,6 +9,9 @@
         "landmarks": 8,
         "threats": 160,
         "light": 16,
+        "transitions": 12,
+        "checked": 220,
+        "uploaded": 0,
         "cells": 75
       },
       "cases": [
@@ -70,7 +73,7 @@
           "height": 720,
           "dpi": 1,
           "swept": 0,
-          "sha256": "97943127314058c71ed19c577a0dda98670d3c5014442185e5ddf34e22f44872"
+          "sha256": "4a547fbb886954c6c2eaff90fc8793a8059c6b26b92029e2f520b75fe1eb0b72"
         },
         {
           "n": "edge",
@@ -300,7 +303,7 @@
           "height": 1080,
           "dpi": 1,
           "swept": 0,
-          "sha256": "949128dcc6d406c66e06ae01b7337688cb6ca3fcd7065d070aab1b3a25fd6bf2"
+          "sha256": "451c6ecd2e4c305a4b34fc8336336f65e1bcd3b0650d59292111a8b01f63f239"
         },
         {
           "n": "broken",
@@ -440,7 +443,7 @@
           "height": 631,
           "dpi": 1.25,
           "swept": 8,
-          "sha256": "e7d8dc169633f8c16f0bb4ede24e4de958b00b64b32cdf650a6842f2eea0efe6"
+          "sha256": "ec9e8608ce05836dd91a3d5baf9b247a7f1bf67d0c3348087c06e8c603ff3e07"
         },
         {
           "n": "lip",
@@ -480,7 +483,7 @@
           "height": 631,
           "dpi": 1.25,
           "swept": 0,
-          "sha256": "c50a32db393f39581d97d620809bab8daffd36ebb7139b186553c5f256e645fc"
+          "sha256": "9cf85addedadda9af78facaa5843ab11aaecaf7f68e70a352df3570b85e183e7"
         },
         {
           "n": "ford",
@@ -542,6 +545,9 @@
         "landmarks": 8,
         "threats": 160,
         "light": 16,
+        "transitions": 12,
+        "checked": 220,
+        "uploaded": 112,
         "cells": 75
       },
       "cases": [
@@ -1053,7 +1059,7 @@
           "height": 631,
           "dpi": 1.5,
           "swept": 0,
-          "sha256": "977a691b873925a8e48da6309f1dc5b4a4542b8ae20d34902413e5ec1f2e8f34"
+          "sha256": "c349fda439ac3a6ef28293ee04c9f040fd3f78310cc475020cd206811d567da7"
         },
         {
           "n": "flood",
@@ -1354,7 +1360,7 @@
       "dpr": 1.25,
       "width": 1024,
       "height": 620,
-      "sha256": "f4dbcafaeee7d1d77a3cc374c6fda7d07f222472e453b95c0a9df7a27f1d45ce"
+      "sha256": "09f698b14c232e53b80ffb9fe20e1e4b61f2ab9a662868910d3454b544e54db9"
     },
     {
       "key": "warning",

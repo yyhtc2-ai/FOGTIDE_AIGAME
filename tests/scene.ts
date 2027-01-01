@@ -140,7 +140,7 @@ async function start(){
     if(n==='ford'||n==='warning'||n==='flood'||n==='planks'){
       check(!draw.some(d=>d.order> -10000&&d.order< -8200),'terrain has detached marks')
       const center=island!.active.find(a=>a.x===3.5&&a.z===-4.5)!
-      const state=n==='ford'?center.flat:n==='warning'?center.rising:center.flood
+      const state=center.tiles.get(s.clock.season.id+':'+(n==='ford'?'low':n==='warning'?'rising':'high'))
       check(!!state&&ground.some(d=>d.p===state),'wrong tidal material')
       const rgb=state!.getContext('2d')!.getImageData(7,70,20,20).data
       let warmth=0
@@ -153,7 +153,8 @@ async function start(){
           const x=a.x-3.5,z=a.z-3.5
           let near=false
           for(let i=-1;i<=8;i++)for(let j=-1;j<=8;j++)if(s.land.get(x+i,z+j)===Tile.Ford)near=true
-          if(near)check(!!a.flood&&ground.some(d=>d.p===a.flood),'dry seam at '+x+','+z)
+          const flood=a.tiles.get(s.clock.season.id+':high')
+          if(near)check(!!flood&&ground.some(d=>d.p===flood),'dry seam at '+x+','+z)
         }
       }
     }
@@ -204,7 +205,7 @@ async function start(){
         const inside=s.inCave(hero)
         if(coast.hits.some(q=>s.inCave(q)!==inside)||v.cuts.some(d=>d.p===papers.get('saltCave'))===inside)
           throw Error('Stale objects at cave boundary '+[size,i])
-      }else if(s.clock.closed!==coast.island!.active.some(a=>a.flood&&v.cuts.some(d=>d.p===a.flood))){
+      }else if(s.clock.closed!==coast.island!.active.some(a=>v.cuts.some(d=>d.p===a.tiles.get(s.clock.season.id+':high')))){
         throw Error('Stale tide texture '+[size,i])
       }
       swept++

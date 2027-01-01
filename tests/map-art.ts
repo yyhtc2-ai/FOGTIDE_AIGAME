@@ -107,10 +107,73 @@ function effects(coast:Coast,frame:Frame,example:Beast){
   coast.options.reduced=false
   return {threats,light}
 }
+// The foreground can cut ahead of the painter as a camera crosses a chunk.
+// A suspended tile may only be published after all its pixels are complete.
+function seasonalTerrain(coast:Coast,frame:Frame){
+  const v=coast.v
+  const region=coast.island!.region
+  const world=new Island(region,coast.kit)
+  const draw=(island:Island,t:number,x=0,z=0)=>{
+    const center=at(x,z)
+    v.start(center)
+    island.draw(v,{...frame,t,me:{...frame.me,...center}},calendar(t),13.33,false)
+    return v.cuts.filter(r=>r.ground&&r.width===8).map(r=>r.p)
+  }
+  const pixels=(p:HTMLCanvasElement)=>new Uint32Array(p.getContext('2d')!.getImageData(0,0,p.width,p.height).data.buffer)
+  let checked=0,transitions=0
+  const match=(hot:HTMLCanvasElement[],cold:HTMLCanvasElement[])=>{
+    check(hot.length===cold.length&&hot.length>0,'missing terrain on switch')
+    for(const [i,tile] of hot.entries()){
+      check(tile.width===cold[i].width&&tile.height===cold[i].height,'different patch resolution')
+      const a=pixels(tile),b=pixels(cold[i])
+      for(let j=0;j<a.length;j++)if(a[j]!==b[j])throw Error('Incomplete patch '+[transitions,i,j])
+      checked++
+    }
+  }
+  const fresh=new Island(region,coast.kit)
+  // Interrupt a strip with an unrelated synchronous draw, then return home.
+  draw(world,0)
+  const interrupted=draw(world,0,7.5,4)
+  match(interrupted,draw(fresh,0,7.5,4))
+  for(let i=0;i<1800;i++)draw(world,60*HZ)
+  const prepared=new Set(world.active.flatMap(a=>[...a.tiles.values()]))
+  const uploaded=[...prepared].filter(p=>v.textures.has(p))
+  check(v.gl?uploaded.length>0:uploaded.length===0,'incorrect texture preparation path')
+  for(let i=0;i<C.seasons.length;i++){
+    const dawn=i*7*DAY,c=calendar(dawn)
+    for(const local of [0,c.warning,c.flood]){
+      const tick=dawn+local
+      const surfaces=draw(world,tick)
+      check(surfaces.every(p=>prepared.has(p)),'seasonal draw was cold '+[i,local])
+      if(v.gl&&i>0)check(surfaces.every(p=>v.textures.has(p)),'missing prepared GPU texture')
+      for(const [n,a] of world.active.entries()){
+        const phase=!a.tidal||local===0?'low':local===c.warning?'rising':'high'
+        check(a.tiles.get(c.season.id+':'+phase)===surfaces[n],'wrong season or tide '+[n,i,local])
+      }
+      match(surfaces,draw(fresh,tick))
+      transitions++
+    }
+  }
+  // A travelling camera must release old tints instead of retaining the whole island.
+  const left=world.active.slice()
+  for(let i=0;i<135;i++)draw(world,0,58,49)
+  check(left.every(q=>![...world.cache.values()].includes(q)),'camera left a ring of old sheets')
+  if(v.gl){
+    // Old surfaces must be eligible for normal texture disposal once off screen.
+    for(let i=0;i<=450;i++){v.start(at(58,49));v.render()}
+    check(!uploaded.some(p=>v.textures.has(p)),'GPU retained the old season off screen')
+  }
+  match(draw(world,0),draw(fresh,0))
+  return {transitions,checked,uploaded:uploaded.length}
+}
+
+
 export function auditArt(coast:Coast){
   const layers=emptyCoast(coast.kit,coast),cards=drawings(coast.kit)
   const s=newWorld({size:'medium',seed:'FOG-01',tutorial:true},'art')
   const frame=structuredClone(project(s))
+  coast.open(s.w.region,frame)
+  const terrain=seasonalTerrain(coast,frame)
   coast.open(s.w.region,frame)
   const measured=effects(coast,frame,s.w.beasts[0])
   const v=coast.v
@@ -137,5 +200,5 @@ export function auditArt(coast:Coast){
     coast.accept({...f,resources:[]});coast.draw(coast.clock+40)
     check(JSON.stringify(has().map(d=>[d.x,d.z]))===JSON.stringify(saved),'moved after harvest '+key)
   }
-  return {layers,cards,resources:stages.length,landmarks:landmarks.length,...measured}
+  return {layers,cards,resources:stages.length,landmarks:landmarks.length,...measured,...terrain}
 }

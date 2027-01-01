@@ -1,4 +1,4 @@
-import {type Position,type Frame,VIEW_HEIGHT,SCALE_Z,clamp,type Region,type Time,type Mark} from '../../packages/contracts'
+import {C,type Position,type Frame,VIEW_HEIGHT,SCALE_Z,clamp,type Region,type Time,type Mark} from '../../packages/contracts'
 import {Land,Tile,localRandom,hash32} from '../../packages/core/terrain'
 import {fabric,brush,type Papers,type Paper} from './papers'
 import type {Stage} from './stage'
@@ -16,7 +16,7 @@ const mirror=(val:number)=>{
   return p<512?p:1023-p
 }
 type Bush=Position & {name:string;width:number;height:number;flip:boolean;foot:number;canFade:boolean;id:number}
-type Chunk={x:number;z:number;last:number;season?:string;flat?:Paper;flood?:Paper;inside?:Paper;tidal:boolean;rising?:Paper;flora:Bush[]}
+type Chunk={x:number;z:number;last:number;seen:number;tiles:Map<string,Paper>;inside?:Paper;tidal:boolean;flora:Bush[]}
 function mix(a:Float32Array,i:number,x:number,z:number){
   return ((1-x)*a[i]+x*a[i+1])*(1-z)+((1-x)*a[i+H]+x*a[i+H+1])*z
 }
@@ -37,11 +37,12 @@ function palette(p:Papers){
 }
 type Tide='low'|'rising'|'high'
 const voidTile=fabric(4,4,g=>{g.fillStyle='#04080d';g.fillRect(0,0,4,4)})
-// Reuse the halo buffers. Every sample uses world coordinates, including grain,
-// so neither an 8 m seam nor a transition at a chunk boundary is visible.
-const field=Array.from({length:15},()=>new Float32Array(H*H))
-function sheet(pal:Uint8ClampedArray,land:Land,X:number,Z:number,tide:Tide,inside=false,season="spr",marks:Mark[]=[]){
-  const [sea,green,rock,ford,gallery,path,pine,heath,meadow,beach,shadow,sun,bay,ridge,shore]=field
+// Foreground draws share a set of halo samples. A suspended paint job owns its
+// halo, so drawing another tile between strips cannot change its shoreline.
+const buffers=()=>Array.from({length:15},()=>new Float32Array(H*H))
+const field=buffers()
+function* paint(pal:Uint8ClampedArray,land:Land,X:number,Z:number,tide:Tide,inside=false,season="spr",marks:Mark[]=[],rows=0):Generator<void,Paper>{
+  const [sea,green,rock,ford,gallery,path,pine,heath,meadow,beach,shadow,sun,bay,ridge,shore]=rows?buffers():field
   const within=(id:string)=>marks.find(m=>m.id===id&&Math.abs(m.x-X-4)<15&&Math.abs(m.z-Z-4)<15)
   const salt=within('saltbay'),stone=within('stone'),strand=within('beach')
   const summer=season==='sum',autumn=season==='aut',winter=season==='win'
@@ -73,6 +74,7 @@ function sheet(pal:Uint8ClampedArray,land:Land,X:number,Z:number,tide:Tide,insid
   const high=tide==='high',rising=tide==='rising'
   let i=0
   for(let v=0;v<N;v++){
+    if(rows&&v&&v%rows===0)yield
     const z=(v+.5)/DENSITY-.5+Z
     const wind=Math.sin(z*5.12)*.073+Math.sin(z*1.8)*.083
     const sz=mirror(z*23.48+307)*1024
@@ -243,7 +245,21 @@ function makeRope(broken:boolean,frontOnly=false){
   })
 }
 
+type Job={a:Chunk;id:string;paint:Generator<void,Paper>}
+
+function finish(job:Generator<void,Paper>){
+  for(;;){
+    const result=job.next()
+    if(result.done)return result.value
+  }
+}
+const phase=(c:Time,a:Chunk):Tide=>!a.tidal?'low':c.closed?'high':c.foam?'rising':'low'
+const tides:Tide[]=['low','high','rising']
 export class Island{
+  private job?:Job
+  private held=0
+  private cx=NaN
+  private cz=NaN
   land:Land
   seed:number
   pal:Uint8ClampedArray
@@ -268,7 +284,7 @@ export class Island{
     for(let z=Z-2;z<=Z+BLOCK+1&&!tidal;z++)for(let x=X-2;x<=X+BLOCK+1;x++){
       if(this.land.get(x,z)===Tile.Ford){tidal=true;break}
     }
-    const chunk:Chunk={x:X+BLOCK/2-.5,z:Z+BLOCK/2-.5,tidal,flora:[],last:this.serial}
+    const chunk:Chunk={x:X+BLOCK/2-.5,z:Z+BLOCK/2-.5,tidal,tiles:new Map(),seen:0,flora:[],last:this.serial}
     this.cache.set(key,chunk)
     for(let x=X;x<X+BLOCK;x++)for(let z=Z;z<Z+BLOCK;z++){
       const k=this.land.get(x,z)
@@ -302,13 +318,54 @@ export class Island{
     }
     return chunk
   }
-  private material(a:Chunk,season:string,key:'flat'|'rising'|'flood'){
-    if(a.season!==season){
-      a.season=season
-      a.flat=a.flood=a.rising=undefined
+  // A visible tile must match both the current season and the live tide. If a
+  // move overtakes the painter, finish that exact surface before presenting it.
+  private texture(a:Chunk,season:string,tide:Tide){
+    const id=season+':'+tide
+    let p=a.tiles.get(id)
+    if(!p){
+      if(this.job?.a===a&&this.job.id===id){
+        p=finish(this.job.paint)
+        this.job=undefined
+      }else{
+        p=finish(paint(this.pal,this.land,a.x-3.5,a.z-3.5,tide,false,season,this.region.marks))
+      }
+      a.tiles.set(id,p)
     }
-    const tide=key==='flat'?'low':key==='flood'?'high':'rising'
-    return a[key]??=sheet(this.pal,this.land,a.x-3.5,a.z-3.5,tide,false,season,this.region.marks)
+    return p
+  }
+  private queue(a:Chunk,season:string,tide:Tide){
+    const id=season+':'+tide
+    if(a.tiles.has(id))return false
+    this.job={a,id,paint:paint(this.pal,this.land,a.x-3.5,a.z-3.5,tide,false,season,this.region.marks,12)}
+    return true
+  }
+  private prepare(c:Time,x:number,z:number,w:number,h:number){
+    const season=c.season.id
+    const near=this.active
+    // Nearest block boundary comes first, including where two edges enter at once.
+    const left=near[0],right=near[near.length-1]
+    let edge:Chunk|undefined,distance=BLOCK+3
+    for(let v=left.z-BLOCK;v<=right.z+BLOCK;v+=BLOCK)for(let u=left.x-BLOCK;u<=right.x+BLOCK;u+=BLOCK){
+      if(u>=left.x&&u<=right.x&&v>=left.z&&v<=right.z)continue
+      const gap=Math.max(Math.abs(u-x)-w,Math.abs(v-z)-h)
+      if(gap>distance)continue
+      const b=this.chunk(u-3.5,v-3.5)
+      if(!b.tiles.has(season+':'+phase(c,b))){edge=b;distance=gap}
+    }
+    if(edge&&distance<=BLOCK/2+3){this.queue(edge,season,phase(c,edge));return}
+    for(const a of near)if(a.tidal&&this.queue(a,season,c.closed?'low':c.foam?'high':'rising'))return
+    if(edge){this.queue(edge,season,phase(c,edge));return}
+    const settled=this.held>=40
+    if(!settled&&(c.seq%7!==0||!c.closed))return
+    const order=C.seasons.findIndex(s=>s.id===season)
+    // Dawn always starts at low tide. All other variants are optional and
+    // never replace what is on screen until an exact key matches the clock.
+    for(const tide of tides)for(let i=1;i<=C.seasons.length;i++){
+      if(!settled&&(tide!=='low'||i!==1))return
+      const other=C.seasons[(order+i)%C.seasons.length].id
+      for(const a of near)if((tide==='low'||a.tidal)&&this.queue(a,other,tide))return
+    }
   }
   draw(stage:Stage,f:Frame,c:Time,elapsed:number,reduce:boolean){
     const season=c.season.id
@@ -319,15 +376,17 @@ export class Island{
     const startZ=Math.floor((z-h+.5)/BLOCK)*BLOCK,endZ=z+h+.5
     const inside=this.land.get(f.me.x,f.me.z)===Tile.Gallery
     // The foot can be outside a visible tile while the crown is still on screen.
-    // Build just the object list in the fringe, no terrain textures there.
+    // Build only the object list here. Terrain work in the fringe is sliced below.
     for(let Z=startZ-BLOCK;Z<=endZ+BLOCK;Z+=BLOCK)for(let X=startX-BLOCK;X<=endX+BLOCK;X+=BLOCK){
       const core=X>=startX&&X<=endX&&Z>=startZ&&Z<=endZ
       if(!core&&(inside||X+BLOCK<x-w-4||X>x+w+4||Z+BLOCK<z-h-2||Z>z+h+9))continue
       const a=this.chunk(X,Z)
       if(core){
         this.active.push(a)
-        const p=inside?(a.inside??=sheet(this.pal,this.land,X,Z,'low',true))
-          :this.material(a,season,c.closed&&a.tidal?'flood':c.foam&&a.tidal?'rising':'flat')
+        a.seen=this.serial
+        const p=inside?(a.inside??=finish(paint(this.pal,this.land,X,Z,'low',true)))
+          :this.texture(a,season,phase(c,a))
+        if(!inside&&stage.gl&&this.serial%60===0)stage.retain(a.tiles.values())
         stage.floor(p,a.x,a.z,BLOCK)
       }
       if(inside)continue
@@ -350,29 +409,32 @@ export class Island{
         stage.cut(this.papers.season(name,season),p.x,p.z,p.width,p.z-.015,opacity,p.foot,p.flip,p.height)
       }
     }
-    if(this.cache.size>54)for(const [key,a] of this.cache)if(a.last<this.serial-2)this.cache.delete(key)
+    // Drop speculative seasons outside the visible area, then the old ring.
+    if(this.cache.size>54||this.serial%60===0)for(const [key,a] of this.cache){
+      if(a.last<this.serial-75){this.cache.delete(key);continue}
+      if(a.seen<this.serial-30)for(const id of a.tiles.keys())if(!id.startsWith(season+':'))a.tiles.delete(id)
+    }
     if(!inside&&stage.within(10.5,1,5)){
       const state=f.ropeHits>=2?1:0
       stage.cut(this.bridge[state],10.5,1,7.78,-8000,1,.74)
       stage.cut(this.railing[state],10.5,1,7.78,1.55,1,.74)
     }
-    // Prewarm one patch at a time instead of stalling on a whole row when crossing a boundary.
-    if(!inside&&this.serial%3===0){
-      const expanded=[...this.active].sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))
-      for(const a of expanded){
-        if(a.tidal){
-          if(!c.closed&&!c.foam&&!a.rising){this.material(a,season,'rising');return}
-          if(c.foam&&!a.flood){this.material(a,season,'flood');return}
-          if(c.closed&&!a.flat){this.material(a,season,'flat');return}
-        }
-        for(const [u,v] of [[-8,0],[8,0],[0,-8],[0,8]]){
-          const x0=a.x-3.5+u,z0=a.z-3.5+v
-          if(Math.abs(x0+3.5-x)>w+6||Math.abs(z0+3.5-z)>h+6)continue
-          const next=this.chunk(x0,z0)
-          const key=c.closed&&next.tidal?'flood':c.foam&&next.tidal?'rising':'flat'
-          if(next.season===season&&next[key])continue
-          this.material(next,season,key);return
-        }
+    if(inside){this.job=undefined;return}
+    if(this.job&&(Math.abs(this.job.a.x-x)>w+12||Math.abs(this.job.a.z-z)>h+12))this.job=undefined
+    this.held=Math.abs(x-this.cx)+Math.abs(z-this.cz)<.001?this.held+1:0
+    this.cx=x;this.cz=z
+    if(!this.job)this.prepare(c,x,z,w,h)
+    const job=this.job
+    // One job, 12 scanlines per slice. The 25 Hz fallback can use more rows
+    // per draw to stay ahead of a sprint without doing a full strip of tiles.
+    const slices=!stage.gl&&elapsed>=29?8:3
+    for(let n=0;job&&n<slices;n++){
+      const result=job.paint.next()
+      if(result.done){
+        job.a.tiles.set(job.id,result.value)
+        stage.prime(result.value)
+        this.job=undefined
+        break
       }
     }
   }

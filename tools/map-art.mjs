@@ -22,6 +22,8 @@ for(const renderer of ['flat','gl']){
     if(primary){
       art.review=await json(dir,renderer+'-review.json')
       assert(art.review.layers===20&&art.review.cards>=16&&art.review.cells>0&&art.review.threats===160)
+      assert(art.review.transitions===12&&art.review.checked>=art.review.transitions)
+      assert(renderer==='gl'?art.review.uploaded>0:art.review.uploaded===0)
       assert(art.review.light===16&&art.review.resources===4&&art.review.landmarks===8)
     }
     const rows=await json(dir,renderer+'-report.json')

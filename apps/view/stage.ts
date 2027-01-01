@@ -91,6 +91,27 @@ export class Stage{
   floor(p:Paper,x:number,z:number,width:number,order=-10000,height=width,alpha=1){
     this.cuts.push({p,x,z,width,height,order,alpha,foot:.5,mirror:false,ground:true})
   }
+  private texture(p:Paper){
+    let entry=this.textures.get(p)
+    if(!entry){
+      const tex=new CanvasTexture(p)
+      tex.colorSpace=SRGBColorSpace
+      tex.magFilter=LinearFilter;tex.minFilter=LinearMipmapLinearFilter
+      this.textures.set(p,entry={tex,last:this.counter})
+    }
+    entry.last=this.counter
+    return entry.tex
+  }
+  // The new season must not upload a full viewport of mipmaps on the first frame.
+  prime(p:Paper){
+    this.renderer?.initTexture(this.texture(p))
+  }
+  retain(tiles:Iterable<Paper>){
+    for(const p of tiles){
+      const entry=this.textures.get(p)
+      if(entry)entry.last=this.counter
+    }
+  }
   render(){
     const f=this.cuts
     f.sort((a,b)=>a.order-b.order)
@@ -116,14 +137,6 @@ export class Stage{
     // The draw list is already stable-sorted. One transparent pass for ground, shadows and cutouts.
     for(let i=0;i<f.length;i++){
       const a=f[i]
-      let entry=this.textures.get(a.p)
-      if(!entry){
-        const tex=new CanvasTexture(a.p)
-        tex.colorSpace=SRGBColorSpace
-        tex.magFilter=LinearFilter;tex.minFilter=LinearMipmapLinearFilter
-        this.textures.set(a.p,entry={tex,last:this.counter})
-      }
-      entry.last=this.counter
       let m=this.pool[i]
       if(!m){
         const mat=new MeshBasicMaterial({transparent:true,depthTest:false,depthWrite:false,toneMapped:false,side:DoubleSide})
@@ -140,7 +153,7 @@ export class Stage{
         const rise=(a.foot-.5)*a.height
         m.position.set(a.x,rise*Math.cos(TILT),a.z-rise*SCALE_Z)
       }
-      m.material.map=entry.tex;m.material.opacity=a.alpha
+      m.material.map=this.texture(a.p);m.material.opacity=a.alpha
     }
     for(let i=f.length;i<this.pool.length;i++)this.pool[i].visible=false
     this.renderer!.render(this.scene,c)
