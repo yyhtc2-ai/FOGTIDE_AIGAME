@@ -66,7 +66,7 @@ for(let i=0;i<2;i++){
     await click('resume');await wait('.goal')
     const manual=page.locator('.controller').filter({hasText:'手动'})
     await manual.waitFor()
-    await page.locator('#hud .phase').filter({hasText:label}).waitFor()
+    await page.locator('.dial').filter({hasText:label}).waitFor()
     await screen('hud')
     if(i===0){
       await key('Tab');await wait('#fitting')

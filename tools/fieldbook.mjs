@@ -24,9 +24,7 @@ const signature=createHash('sha256').update(sources.join('\0')).digest('hex')
 const season=JSON.parse(sources[3])
 const measures=JSON.parse(sources[4])
 assert.deepEqual(season.inputs,measures.inputs)
-const historical=version==='0.7.0'&&measures.version==='0.6.0'
-if(!historical)assert.equal(version,measures.version)
-const label=historical?'0.6.0 历史记录 · ':''
+assert.equal(version,measures.version)
 assert.equal(season.outcome,'target dawn')
 assert.equal(season.nights,28)
 assert.equal(season.days.length,29)
@@ -43,7 +41,7 @@ const sampleTable=season.days.map((d,i)=>{
 const bars=season.days.map((d,i)=>
   `<rect x="${20*i+3}" y="${(100-d.food).toFixed(1)}" width="14" height="${d.food}" class="bar"/>`).join('')
 const journal=`<figure id="diary">
-<figcaption><span>${label}实机观测　/　中型 · FOG-01</span><strong>守营的这二十八夜</strong></figcaption>
+<figcaption><span>实机观测　/　中型 · FOG-01</span><strong>守营的这二十八夜</strong></figcaption>
 <p>这次只在出发时按了一次 T。选一天，查看当日首次读到的存档。开局是 05:00，之后的读数可能晚于日出几秒。柱高表示老汀当时的饱食值，满值为 100，并非全天均值。</p>
 <div class="explorer" hidden>
 <div class="stamp"><b id="day"></b><span id="moment"></span></div>
@@ -63,7 +61,7 @@ const maps={small:'小',medium:'中',large:'大'}
 const locations={camp:'营地',ford:'浅滩',forest:'北林'}
 const results=measures.regional.results
 assert.equal(results.length,18)
-const terrain=`<details class="regions"><summary>${label}逐场查看 18 组实图测量</summary>
+const terrain=`<details class="regions"><summary>逐场查看 18 组实图测量</summary>
 <p>帧间隔、接管与逻辑步都用毫秒。每场接管只记录 ${results[0].takeover.n} 次，不能把单个地点的最大值当作普遍上界。</p>
 <div class="wide" tabindex="0" role="region" aria-label="十八个实图场景测量">
 <table><thead><tr><th>场景</th><th>站位</th><th>帧数</th><th>fps</th><th>帧 P95</th><th>最慢帧</th><th>最慢接管</th><th>逻辑 P95</th></tr></thead>

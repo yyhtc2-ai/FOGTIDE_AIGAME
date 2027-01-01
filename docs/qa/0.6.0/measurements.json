@@ -1,0 +1,1453 @@
+{
+  "version": "0.6.0",
+  "inputs": {
+    "exe": "05afdf13d9a48bd125eb504c0689858dab48b1767debcae68c79e1abdec0668e",
+    "asar": "1cff84e5b79dc632932997fd6b941e1b26be15e7e6cc74b1a063eb68a0880afe",
+    "catalog": "e828a60e9b9f6d739ecf077cb05144e8e9e07f03a973211149ffaa88f3d5f03e",
+    "fingerprint": "44e55b75da7d8a7218a49619820c1e6a20895148dd5e4f9e6f81f73121320909",
+    "guide": "1d8d4dd70625fcd56456b137acce4ba92f420495b3ef5888212cb7beaadc4474",
+    "main": "3005cd2589e2e56b9169c887398743a37c04dd310b07c07131ca75c99181c8ba",
+    "preload": "481ef182ecd909ba7022df5b7498dc6fde243dc15353102922bf42c3bac12a13",
+    "simulation": "33509d77034bd72a0b14448d257ea5323f88db1b382af3d7c27cc35e311085a4",
+    "renderer": "eb604cc1ab870b2c3732b1b39bd0227ce2cdc2222d5506185839e1870dc94955"
+  },
+  "windows": {
+    "started": "2026-12-31T20:33:24.928Z",
+    "finished": "2026-12-31T20:42:56.499Z",
+    "offline": true,
+    "cases": [
+      {
+        "name": "flow",
+        "seconds": 7.51,
+        "images": 19,
+        "clients": 1
+      },
+      {
+        "name": "night",
+        "seconds": 186.03,
+        "images": 7,
+        "clients": 1
+      },
+      {
+        "name": "amend-small",
+        "seconds": 55.11,
+        "images": 5,
+        "clients": 1,
+        "npc": 12,
+        "display": {
+          "width": 1603,
+          "height": 903,
+          "dpr": 1.75
+        },
+        "deliveredAt": 6941
+      },
+      {
+        "name": "amend-medium",
+        "seconds": 56.02,
+        "images": 5,
+        "clients": 1,
+        "npc": 18,
+        "display": {
+          "width": 1603,
+          "height": 903,
+          "dpr": 1.75
+        },
+        "deliveredAt": 6941
+      },
+      {
+        "name": "amend-large",
+        "seconds": 57.71,
+        "images": 6,
+        "clients": 1,
+        "npc": 24,
+        "display": {
+          "width": 1603,
+          "height": 903,
+          "dpr": 1.75
+        },
+        "full": {
+          "width": 2195,
+          "height": 1235,
+          "dpr": 1.75
+        },
+        "deliveredAt": 6941
+      },
+      {
+        "name": "recovery",
+        "seconds": 37.06,
+        "images": 13,
+        "clients": 5
+      },
+      {
+        "name": "field",
+        "seconds": 90.58,
+        "images": 26,
+        "clients": 7
+      },
+      {
+        "name": "pilot-pact",
+        "seconds": 0.53,
+        "images": 0,
+        "replayedThrough": 12429,
+        "commands": 74,
+        "world": "88be710c972c15a539febdbc44b5c17b98ca0d5812c82f4e11bdac56f17e2af1"
+      },
+      {
+        "name": "pact",
+        "seconds": 37.6,
+        "images": 4,
+        "clients": 1
+      },
+      {
+        "name": "pilot-signal",
+        "seconds": 7,
+        "images": 0,
+        "replayedThrough": 268900,
+        "commands": 186,
+        "world": "ee1bd8fe9f7492e45330d805aa58018f6b879225303d6697cd5e8a76ad1f04ab"
+      },
+      {
+        "name": "signal",
+        "seconds": 14.75,
+        "images": 4,
+        "clients": 2
+      },
+      {
+        "name": "matrix",
+        "seconds": 20.62,
+        "images": 63,
+        "clients": 1,
+        "states": 135
+      }
+    ]
+  },
+  "restore": {
+    "ms": 7200018,
+    "samples": 41,
+    "pausedTick": 6022,
+    "resumedTick": 6032,
+    "travelX": 1.325
+  },
+  "regional": {
+    "windowSeconds": 21,
+    "simulationSeconds": 30,
+    "results": [
+      {
+        "size": "small",
+        "site": "forest",
+        "arrival": false,
+        "people": 13,
+        "initialVisible": 1,
+        "loadMs": 516,
+        "snapshotBytes": 94014,
+        "frame": {
+          "n": 1257,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 50,
+          "fps": 59.91,
+          "ms": 20983,
+          "over50": 0
+        },
+        "takeover": {
+          "n": 4,
+          "p50": 11.3,
+          "p95": 15.2,
+          "p99": 15.2,
+          "max": 15.2
+        },
+        "glPeakBytes": 30573408,
+        "steps": 600,
+        "tick": {
+          "p50": 0.0111,
+          "p95": 0.0398,
+          "p99": 0.1281,
+          "max": 2.4098
+        },
+        "projection": {
+          "p50": 0.0418,
+          "p95": 0.4104,
+          "p99": 0.6669,
+          "max": 0.8937
+        }
+      },
+      {
+        "size": "small",
+        "site": "forest",
+        "arrival": true,
+        "people": 13,
+        "initialVisible": 13,
+        "loadMs": 373,
+        "snapshotBytes": 101094,
+        "frame": {
+          "n": 1259,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 33.2,
+          "fps": 59.95,
+          "ms": 21000,
+          "over50": 0
+        },
+        "takeover": {
+          "n": 4,
+          "p50": 8.1,
+          "p95": 16.5,
+          "p99": 16.5,
+          "max": 16.5
+        },
+        "glPeakBytes": 60835272,
+        "steps": 600,
+        "tick": {
+          "p50": 0.0092,
+          "p95": 0.021,
+          "p99": 0.0521,
+          "max": 2.8361
+        },
+        "projection": {
+          "p50": 0.0528,
+          "p95": 0.3931,
+          "p99": 0.5765,
+          "max": 1.0716
+        }
+      },
+      {
+        "size": "small",
+        "site": "camp",
+        "arrival": false,
+        "people": 13,
+        "initialVisible": 4,
+        "loadMs": 410,
+        "snapshotBytes": 94028,
+        "frame": {
+          "n": 1259,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 33.3,
+          "fps": 59.95,
+          "ms": 21000,
+          "over50": 0
+        },
+        "takeover": {
+          "n": 4,
+          "p50": 6.2,
+          "p95": 14.3,
+          "p99": 14.3,
+          "max": 14.3
+        },
+        "glPeakBytes": 35382084,
+        "steps": 600,
+        "tick": {
+          "p50": 0.0055,
+          "p95": 0.012,
+          "p99": 0.0237,
+          "max": 0.1166
+        },
+        "projection": {
+          "p50": 0.0353,
+          "p95": 0.1094,
+          "p99": 0.1658,
+          "max": 0.7623
+        }
+      },
+      {
+        "size": "small",
+        "site": "camp",
+        "arrival": true,
+        "people": 13,
+        "initialVisible": 13,
+        "loadMs": 394,
+        "snapshotBytes": 101652,
+        "frame": {
+          "n": 1257,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 49.9,
+          "fps": 59.91,
+          "ms": 20983,
+          "over50": 0
+        },
+        "takeover": {
+          "n": 4,
+          "p50": 6,
+          "p95": 13.9,
+          "p99": 13.9,
+          "max": 13.9
+        },
+        "glPeakBytes": 63693060,
+        "steps": 600,
+        "tick": {
+          "p50": 0.0065,
+          "p95": 0.012,
+          "p99": 0.0288,
+          "max": 2.2974
+        },
+        "projection": {
+          "p50": 0.0364,
+          "p95": 0.1242,
+          "p99": 0.2033,
+          "max": 0.6947
+        }
+      },
+      {
+        "size": "small",
+        "site": "ford",
+        "arrival": false,
+        "people": 13,
+        "initialVisible": 3,
+        "loadMs": 428,
+        "snapshotBytes": 94006,
+        "frame": {
+          "n": 1258,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 49.9,
+          "fps": 59.91,
+          "ms": 21000,
+          "over50": 0
+        },
+        "takeover": {
+          "n": 4,
+          "p50": 10.2,
+          "p95": 16,
+          "p99": 16,
+          "max": 16
+        },
+        "glPeakBytes": 34414216,
+        "steps": 600,
+        "tick": {
+          "p50": 0.0051,
+          "p95": 0.0102,
+          "p99": 0.0224,
+          "max": 0.1079
+        },
+        "projection": {
+          "p50": 0.0304,
+          "p95": 0.1062,
+          "p99": 0.1542,
+          "max": 0.7629
+        }
+      },
+      {
+        "size": "small",
+        "site": "ford",
+        "arrival": true,
+        "people": 13,
+        "initialVisible": 13,
+        "loadMs": 422,
+        "snapshotBytes": 97794,
+        "frame": {
+          "n": 1257,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 50,
+          "fps": 59.91,
+          "ms": 20983,
+          "over50": 0
+        },
+        "takeover": {
+          "n": 4,
+          "p50": 10.4,
+          "p95": 18.5,
+          "p99": 18.5,
+          "max": 18.5
+        },
+        "glPeakBytes": 60350792,
+        "steps": 600,
+        "tick": {
+          "p50": 0.0054,
+          "p95": 0.016,
+          "p99": 0.0267,
+          "max": 0.1641
+        },
+        "projection": {
+          "p50": 0.0345,
+          "p95": 0.107,
+          "p99": 0.1823,
+          "max": 0.7869
+        }
+      },
+      {
+        "size": "medium",
+        "site": "forest",
+        "arrival": false,
+        "people": 19,
+        "initialVisible": 1,
+        "loadMs": 384,
+        "snapshotBytes": 149804,
+        "frame": {
+          "n": 1258,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 33.3,
+          "fps": 59.95,
+          "ms": 20983,
+          "over50": 0
+        },
+        "takeover": {
+          "n": 4,
+          "p50": 12.4,
+          "p95": 14.7,
+          "p99": 14.7,
+          "max": 14.7
+        },
+        "glPeakBytes": 30870148,
+        "steps": 600,
+        "tick": {
+          "p50": 0.0063,
+          "p95": 0.0168,
+          "p99": 0.0319,
+          "max": 0.1317
+        },
+        "projection": {
+          "p50": 0.0358,
+          "p95": 0.4378,
+          "p99": 0.5776,
+          "max": 1.4419
+        }
+      },
+      {
+        "size": "medium",
+        "site": "forest",
+        "arrival": true,
+        "people": 19,
+        "initialVisible": 19,
+        "loadMs": 379,
+        "snapshotBytes": 161581,
+        "frame": {
+          "n": 1259,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 33.3,
+          "fps": 59.95,
+          "ms": 21000,
+          "over50": 0
+        },
+        "takeover": {
+          "n": 4,
+          "p50": 8.3,
+          "p95": 16.3,
+          "p99": 16.3,
+          "max": 16.3
+        },
+        "glPeakBytes": 61540372,
+        "steps": 600,
+        "tick": {
+          "p50": 0.0068,
+          "p95": 0.0136,
+          "p99": 0.0203,
+          "max": 7.5665
+        },
+        "projection": {
+          "p50": 0.0413,
+          "p95": 0.4413,
+          "p99": 0.6037,
+          "max": 1.4545
+        }
+      },
+      {
+        "size": "medium",
+        "site": "camp",
+        "arrival": false,
+        "people": 19,
+        "initialVisible": 3,
+        "loadMs": 417,
+        "snapshotBytes": 149820,
+        "frame": {
+          "n": 1258,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 33.2,
+          "fps": 59.95,
+          "ms": 20983,
+          "over50": 0
+        },
+        "takeover": {
+          "n": 4,
+          "p50": 6.1,
+          "p95": 13.9,
+          "p99": 13.9,
+          "max": 13.9
+        },
+        "glPeakBytes": 34807424,
+        "steps": 600,
+        "tick": {
+          "p50": 0.0054,
+          "p95": 0.0119,
+          "p99": 0.0339,
+          "max": 0.1314
+        },
+        "projection": {
+          "p50": 0.0382,
+          "p95": 0.1233,
+          "p99": 0.2417,
+          "max": 0.6445
+        }
+      },
+      {
+        "size": "medium",
+        "site": "camp",
+        "arrival": true,
+        "people": 19,
+        "initialVisible": 19,
+        "loadMs": 459,
+        "snapshotBytes": 161590,
+        "frame": {
+          "n": 1258,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 50,
+          "fps": 59.91,
+          "ms": 21000,
+          "over50": 0
+        },
+        "takeover": {
+          "n": 4,
+          "p50": 4.8,
+          "p95": 8,
+          "p99": 8,
+          "max": 8
+        },
+        "glPeakBytes": 64086268,
+        "steps": 600,
+        "tick": {
+          "p50": 0.0061,
+          "p95": 0.0103,
+          "p99": 0.0228,
+          "max": 5.5839
+        },
+        "projection": {
+          "p50": 0.0425,
+          "p95": 0.1259,
+          "p99": 0.2223,
+          "max": 1.0537
+        }
+      },
+      {
+        "size": "medium",
+        "site": "ford",
+        "arrival": false,
+        "people": 19,
+        "initialVisible": 3,
+        "loadMs": 417,
+        "snapshotBytes": 149794,
+        "frame": {
+          "n": 1258,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 33.4,
+          "fps": 59.95,
+          "ms": 20983,
+          "over50": 0
+        },
+        "takeover": {
+          "n": 4,
+          "p50": 5.7,
+          "p95": 14.4,
+          "p99": 14.4,
+          "max": 14.4
+        },
+        "glPeakBytes": 34399064,
+        "steps": 600,
+        "tick": {
+          "p50": 0.0052,
+          "p95": 0.0099,
+          "p99": 0.026,
+          "max": 0.1198
+        },
+        "projection": {
+          "p50": 0.0412,
+          "p95": 0.1469,
+          "p99": 0.1696,
+          "max": 1.591
+        }
+      },
+      {
+        "size": "medium",
+        "site": "ford",
+        "arrival": true,
+        "people": 19,
+        "initialVisible": 19,
+        "loadMs": 408,
+        "snapshotBytes": 157326,
+        "frame": {
+          "n": 1258,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 50,
+          "fps": 59.91,
+          "ms": 21000,
+          "over50": 0
+        },
+        "takeover": {
+          "n": 4,
+          "p50": 9.3,
+          "p95": 18.8,
+          "p99": 18.8,
+          "max": 18.8
+        },
+        "glPeakBytes": 63496456,
+        "steps": 600,
+        "tick": {
+          "p50": 0.0052,
+          "p95": 0.0107,
+          "p99": 0.0172,
+          "max": 4.2865
+        },
+        "projection": {
+          "p50": 0.0417,
+          "p95": 0.1209,
+          "p99": 0.1343,
+          "max": 0.9915
+        }
+      },
+      {
+        "size": "large",
+        "site": "forest",
+        "arrival": false,
+        "people": 25,
+        "initialVisible": 1,
+        "loadMs": 397,
+        "snapshotBytes": 218529,
+        "frame": {
+          "n": 1258,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 49.9,
+          "fps": 59.91,
+          "ms": 21000,
+          "over50": 0
+        },
+        "takeover": {
+          "n": 4,
+          "p50": 5.7,
+          "p95": 18.1,
+          "p99": 18.1,
+          "max": 18.1
+        },
+        "glPeakBytes": 30867828,
+        "steps": 600,
+        "tick": {
+          "p50": 0.0071,
+          "p95": 0.0172,
+          "p99": 0.0451,
+          "max": 0.1688
+        },
+        "projection": {
+          "p50": 0.0425,
+          "p95": 0.5897,
+          "p99": 0.7879,
+          "max": 1.7818
+        }
+      },
+      {
+        "size": "large",
+        "site": "forest",
+        "arrival": true,
+        "people": 25,
+        "initialVisible": 25,
+        "loadMs": 391,
+        "snapshotBytes": 235327,
+        "frame": {
+          "n": 1258,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 49.9,
+          "fps": 59.91,
+          "ms": 21000,
+          "over50": 0
+        },
+        "takeover": {
+          "n": 4,
+          "p50": 10.3,
+          "p95": 15.3,
+          "p99": 15.3,
+          "max": 15.3
+        },
+        "glPeakBytes": 63292336,
+        "steps": 600,
+        "tick": {
+          "p50": 0.0082,
+          "p95": 0.0166,
+          "p99": 0.025,
+          "max": 22.3195
+        },
+        "projection": {
+          "p50": 0.0503,
+          "p95": 0.6212,
+          "p99": 0.6946,
+          "max": 2.6173
+        }
+      },
+      {
+        "size": "large",
+        "site": "camp",
+        "arrival": false,
+        "people": 25,
+        "initialVisible": 3,
+        "loadMs": 409,
+        "snapshotBytes": 218537,
+        "frame": {
+          "n": 1257,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 50,
+          "fps": 59.91,
+          "ms": 20983,
+          "over50": 0
+        },
+        "takeover": {
+          "n": 4,
+          "p50": 8.5,
+          "p95": 10.3,
+          "p99": 10.3,
+          "max": 10.3
+        },
+        "glPeakBytes": 34610820,
+        "steps": 600,
+        "tick": {
+          "p50": 0.007,
+          "p95": 0.0181,
+          "p99": 0.0358,
+          "max": 0.1678
+        },
+        "projection": {
+          "p50": 0.0481,
+          "p95": 0.1676,
+          "p99": 0.2378,
+          "max": 1.3309
+        }
+      },
+      {
+        "size": "large",
+        "site": "camp",
+        "arrival": true,
+        "people": 25,
+        "initialVisible": 25,
+        "loadMs": 416,
+        "snapshotBytes": 234883,
+        "frame": {
+          "n": 1258,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 50,
+          "fps": 59.91,
+          "ms": 21000,
+          "over50": 0
+        },
+        "takeover": {
+          "n": 4,
+          "p50": 8.7,
+          "p95": 13.2,
+          "p99": 13.2,
+          "max": 13.2
+        },
+        "glPeakBytes": 64086268,
+        "steps": 600,
+        "tick": {
+          "p50": 0.0078,
+          "p95": 0.0111,
+          "p99": 0.0188,
+          "max": 21.2019
+        },
+        "projection": {
+          "p50": 0.0527,
+          "p95": 0.1614,
+          "p99": 0.2155,
+          "max": 1.5698
+        }
+      },
+      {
+        "size": "large",
+        "site": "ford",
+        "arrival": false,
+        "people": 25,
+        "initialVisible": 3,
+        "loadMs": 432,
+        "snapshotBytes": 218517,
+        "frame": {
+          "n": 1259,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 33.3,
+          "fps": 59.95,
+          "ms": 21000,
+          "over50": 0
+        },
+        "takeover": {
+          "n": 4,
+          "p50": 10.4,
+          "p95": 14,
+          "p99": 14,
+          "max": 14
+        },
+        "glPeakBytes": 34414216,
+        "steps": 600,
+        "tick": {
+          "p50": 0.0066,
+          "p95": 0.0148,
+          "p99": 0.0297,
+          "max": 0.1681
+        },
+        "projection": {
+          "p50": 0.0448,
+          "p95": 0.1555,
+          "p99": 0.1932,
+          "max": 1.4829
+        }
+      },
+      {
+        "size": "large",
+        "site": "ford",
+        "arrival": true,
+        "people": 25,
+        "initialVisible": 25,
+        "loadMs": 430,
+        "snapshotBytes": 231083,
+        "frame": {
+          "n": 1257,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 50,
+          "fps": 59.91,
+          "ms": 20983,
+          "over50": 0
+        },
+        "takeover": {
+          "n": 4,
+          "p50": 12.8,
+          "p95": 20.6,
+          "p99": 20.6,
+          "max": 20.6
+        },
+        "glPeakBytes": 66838724,
+        "steps": 600,
+        "tick": {
+          "p50": 0.0075,
+          "p95": 0.0179,
+          "p99": 0.0286,
+          "max": 23.2015
+        },
+        "projection": {
+          "p50": 0.0531,
+          "p95": 0.163,
+          "p99": 0.2781,
+          "max": 1.6215
+        }
+      }
+    ]
+  },
+  "crowd": {
+    "fixture": "48aacf723b6c5f641c3d27ec9d4241cac3496224fdca3153a43f952d04d58b4d",
+    "cases": [
+      {
+        "language": "rules",
+        "near": 3,
+        "total": 3,
+        "requestedSeconds": 1800,
+        "realSeconds": 1800.429,
+        "interruptions": 0,
+        "missing": 0,
+        "frame": {
+          "count": 108021,
+          "median": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 66.7,
+          "seconds": 1800.39,
+          "fps": 60,
+          "over20": 2,
+          "over50": 1
+        },
+        "takeover": {
+          "count": 180,
+          "median": 10.6,
+          "p95": 17.2,
+          "p99": 18.3,
+          "max": 18.4
+        },
+        "hardware": {
+          "deviceUsed": {
+            "count": 181,
+            "median": 2421,
+            "p95": 2442,
+            "p99": 2469,
+            "max": 2604
+          },
+          "gpuBusy": {
+            "count": 181,
+            "median": 23,
+            "p95": 46,
+            "p99": 48,
+            "max": 48
+          },
+          "clients": {
+            "count": 181,
+            "median": 896,
+            "p95": 932,
+            "p99": 936,
+            "max": 938
+          },
+          "temp": {
+            "count": 181,
+            "median": 32,
+            "p95": 32,
+            "p99": 34,
+            "max": 34
+          }
+        },
+        "steps": 36033,
+        "bursts": 0,
+        "blurred": 0,
+        "peakBytes": 150544384,
+        "cpu": {
+          "n": 36033,
+          "min": 0.011,
+          "med": 0.024,
+          "p95": 0.054,
+          "p99": 0.076,
+          "max": 1.335
+        },
+        "projection": {
+          "n": 36033,
+          "min": 0.145,
+          "med": 0.206,
+          "p95": 0.33,
+          "p99": 0.425,
+          "max": 1.42
+        },
+        "visible": {
+          "n": 36033,
+          "min": 3,
+          "med": 3,
+          "p95": 3,
+          "p99": 3,
+          "max": 3
+        },
+        "inference": {
+          "n": 0,
+          "min": 0,
+          "med": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        }
+      },
+      {
+        "language": "rules",
+        "near": 20,
+        "total": 100,
+        "requestedSeconds": 1800,
+        "realSeconds": 1800.471,
+        "interruptions": 0,
+        "missing": 0,
+        "frame": {
+          "count": 108028,
+          "median": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 17.5,
+          "seconds": 1800.44,
+          "fps": 60,
+          "over20": 0,
+          "over50": 0
+        },
+        "takeover": {
+          "count": 180,
+          "median": 10.1,
+          "p95": 17,
+          "p99": 18.9,
+          "max": 19.1
+        },
+        "hardware": {
+          "deviceUsed": {
+            "count": 181,
+            "median": 2526,
+            "p95": 2579,
+            "p99": 2604,
+            "max": 2674
+          },
+          "gpuBusy": {
+            "count": 181,
+            "median": 23,
+            "p95": 48,
+            "p99": 50,
+            "max": 50
+          },
+          "clients": {
+            "count": 181,
+            "median": 972,
+            "p95": 1015,
+            "p99": 1020,
+            "max": 1021
+          },
+          "temp": {
+            "count": 181,
+            "median": 32,
+            "p95": 32,
+            "p99": 34,
+            "max": 34
+          }
+        },
+        "steps": 36034,
+        "bursts": 0,
+        "blurred": 0,
+        "peakBytes": 164638720,
+        "cpu": {
+          "n": 36034,
+          "min": 0.038,
+          "med": 0.098,
+          "p95": 0.167,
+          "p99": 0.482,
+          "max": 10.648
+        },
+        "projection": {
+          "n": 36034,
+          "min": 0.157,
+          "med": 0.231,
+          "p95": 0.404,
+          "p99": 0.516,
+          "max": 1.234
+        },
+        "visible": {
+          "n": 36034,
+          "min": 20,
+          "med": 20,
+          "p95": 100,
+          "p99": 100,
+          "max": 100
+        },
+        "inference": {
+          "n": 0,
+          "min": 0,
+          "med": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        }
+      },
+      {
+        "language": "2B",
+        "near": 3,
+        "total": 3,
+        "requestedSeconds": 1800,
+        "realSeconds": 1800.444,
+        "interruptions": 0,
+        "missing": 0,
+        "frame": {
+          "count": 108027,
+          "median": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 17.5,
+          "seconds": 1800.43,
+          "fps": 60,
+          "over20": 0,
+          "over50": 0
+        },
+        "takeover": {
+          "count": 180,
+          "median": 10.6,
+          "p95": 17.6,
+          "p99": 18.3,
+          "max": 18.5
+        },
+        "hardware": {
+          "deviceUsed": {
+            "count": 181,
+            "median": 3815,
+            "p95": 3830,
+            "p99": 3834,
+            "max": 3902
+          },
+          "gpuBusy": {
+            "count": 181,
+            "median": 23,
+            "p95": 47,
+            "p99": 49,
+            "max": 99
+          },
+          "clients": {
+            "count": 181,
+            "median": 911,
+            "p95": 954,
+            "p99": 957,
+            "max": 961
+          },
+          "temp": {
+            "count": 181,
+            "median": 34,
+            "p95": 36,
+            "p99": 36,
+            "max": 37
+          }
+        },
+        "steps": 36034,
+        "bursts": 0,
+        "blurred": 0,
+        "peakBytes": 168361984,
+        "cpu": {
+          "n": 36034,
+          "min": 0.012,
+          "med": 0.023,
+          "p95": 0.052,
+          "p99": 0.099,
+          "max": 8.994
+        },
+        "projection": {
+          "n": 36034,
+          "min": 0.147,
+          "med": 0.196,
+          "p95": 0.322,
+          "p99": 0.43,
+          "max": 1.126
+        },
+        "visible": {
+          "n": 36034,
+          "min": 3,
+          "med": 3,
+          "p95": 3,
+          "p99": 3,
+          "max": 3
+        },
+        "inference": {
+          "n": 121,
+          "min": 250.971,
+          "med": 405.898,
+          "p95": 536.485,
+          "p99": 551.576,
+          "max": 551.764
+        },
+        "requests": {
+          "requests": 121,
+          "queued": 0,
+          "peak": 1,
+          "failures": 0,
+          "cancel": 0,
+          "refuse": 0
+        }
+      },
+      {
+        "language": "2B",
+        "near": 20,
+        "total": 100,
+        "requestedSeconds": 1800,
+        "realSeconds": 1800.421,
+        "interruptions": 0,
+        "missing": 0,
+        "frame": {
+          "count": 108026,
+          "median": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 17.4,
+          "seconds": 1800.41,
+          "fps": 60,
+          "over20": 0,
+          "over50": 0
+        },
+        "takeover": {
+          "count": 180,
+          "median": 10.9,
+          "p95": 18,
+          "p99": 18.5,
+          "max": 19.5
+        },
+        "hardware": {
+          "deviceUsed": {
+            "count": 181,
+            "median": 3932,
+            "p95": 3987,
+            "p99": 4012,
+            "max": 4012
+          },
+          "gpuBusy": {
+            "count": 181,
+            "median": 24,
+            "p95": 53,
+            "p99": 75,
+            "max": 77
+          },
+          "clients": {
+            "count": 181,
+            "median": 996,
+            "p95": 1040,
+            "p99": 1044,
+            "max": 1045
+          },
+          "temp": {
+            "count": 181,
+            "median": 34,
+            "p95": 36,
+            "p99": 37,
+            "max": 37
+          }
+        },
+        "steps": 36032,
+        "bursts": 0,
+        "blurred": 0,
+        "peakBytes": 171122688,
+        "cpu": {
+          "n": 36032,
+          "min": 0.043,
+          "med": 0.102,
+          "p95": 0.176,
+          "p99": 0.492,
+          "max": 11.058
+        },
+        "projection": {
+          "n": 36032,
+          "min": 0.165,
+          "med": 0.235,
+          "p95": 0.417,
+          "p99": 0.534,
+          "max": 1.417
+        },
+        "visible": {
+          "n": 36032,
+          "min": 20,
+          "med": 20,
+          "p95": 100,
+          "p99": 100,
+          "max": 100
+        },
+        "inference": {
+          "n": 121,
+          "min": 202.233,
+          "med": 397.41,
+          "p95": 501.854,
+          "p99": 550.706,
+          "max": 550.717
+        },
+        "requests": {
+          "requests": 121,
+          "queued": 0,
+          "peak": 1,
+          "failures": 0,
+          "cancel": 0,
+          "refuse": 0
+        }
+      },
+      {
+        "language": "4B",
+        "near": 3,
+        "total": 3,
+        "requestedSeconds": 1800,
+        "realSeconds": 1800.403,
+        "interruptions": 0,
+        "missing": 0,
+        "frame": {
+          "count": 108024,
+          "median": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 17.9,
+          "seconds": 1800.38,
+          "fps": 60,
+          "over20": 0,
+          "over50": 0
+        },
+        "takeover": {
+          "count": 180,
+          "median": 9.7,
+          "p95": 16.9,
+          "p99": 18.4,
+          "max": 19.5
+        },
+        "hardware": {
+          "deviceUsed": {
+            "count": 181,
+            "median": 5328,
+            "p95": 5344,
+            "p99": 5355,
+            "max": 5397
+          },
+          "gpuBusy": {
+            "count": 181,
+            "median": 23,
+            "p95": 46,
+            "p99": 70,
+            "max": 70
+          },
+          "clients": {
+            "count": 181,
+            "median": 901,
+            "p95": 940,
+            "p99": 944,
+            "max": 946
+          },
+          "temp": {
+            "count": 181,
+            "median": 35,
+            "p95": 39,
+            "p99": 39,
+            "max": 40
+          }
+        },
+        "steps": 36032,
+        "bursts": 0,
+        "blurred": 0,
+        "peakBytes": 167874560,
+        "cpu": {
+          "n": 36032,
+          "min": 0.012,
+          "med": 0.023,
+          "p95": 0.052,
+          "p99": 0.096,
+          "max": 1.7
+        },
+        "projection": {
+          "n": 36032,
+          "min": 0.14,
+          "med": 0.193,
+          "p95": 0.315,
+          "p99": 0.41,
+          "max": 1.307
+        },
+        "visible": {
+          "n": 36032,
+          "min": 3,
+          "med": 3,
+          "p95": 3,
+          "p99": 3,
+          "max": 3
+        },
+        "inference": {
+          "n": 121,
+          "min": 297.445,
+          "med": 500.635,
+          "p95": 550.765,
+          "p99": 552.856,
+          "max": 564.329
+        },
+        "requests": {
+          "requests": 121,
+          "queued": 0,
+          "peak": 1,
+          "failures": 0,
+          "cancel": 0,
+          "refuse": 0
+        }
+      },
+      {
+        "language": "4B",
+        "near": 20,
+        "total": 100,
+        "requestedSeconds": 1800,
+        "realSeconds": 1800.349,
+        "interruptions": 0,
+        "missing": 0,
+        "frame": {
+          "count": 108021,
+          "median": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 17.8,
+          "seconds": 1800.33,
+          "fps": 60,
+          "over20": 0,
+          "over50": 0
+        },
+        "takeover": {
+          "count": 180,
+          "median": 11.3,
+          "p95": 18.3,
+          "p99": 18.6,
+          "max": 19.4
+        },
+        "hardware": {
+          "deviceUsed": {
+            "count": 181,
+            "median": 5452,
+            "p95": 5498,
+            "p99": 5517,
+            "max": 5521
+          },
+          "gpuBusy": {
+            "count": 181,
+            "median": 25,
+            "p95": 73,
+            "p99": 74,
+            "max": 74
+          },
+          "clients": {
+            "count": 181,
+            "median": 972,
+            "p95": 1016,
+            "p99": 1021,
+            "max": 1024
+          },
+          "temp": {
+            "count": 181,
+            "median": 36,
+            "p95": 40,
+            "p99": 43,
+            "max": 43
+          }
+        },
+        "steps": 36031,
+        "bursts": 0,
+        "blurred": 0,
+        "peakBytes": 177602560,
+        "cpu": {
+          "n": 36031,
+          "min": 0.043,
+          "med": 0.104,
+          "p95": 0.187,
+          "p99": 0.531,
+          "max": 10.877
+        },
+        "projection": {
+          "n": 36031,
+          "min": 0.17,
+          "med": 0.242,
+          "p95": 0.427,
+          "p99": 0.556,
+          "max": 1.637
+        },
+        "visible": {
+          "n": 36031,
+          "min": 20,
+          "med": 20,
+          "p95": 100,
+          "p99": 100,
+          "max": 100
+        },
+        "inference": {
+          "n": 121,
+          "min": 312.194,
+          "med": 498.634,
+          "p95": 561.142,
+          "p99": 565.288,
+          "max": 565.887
+        },
+        "requests": {
+          "requests": 121,
+          "queued": 0,
+          "peak": 1,
+          "failures": 0,
+          "cancel": 0,
+          "refuse": 0
+        }
+      }
+    ]
+  },
+  "outside": []
+}

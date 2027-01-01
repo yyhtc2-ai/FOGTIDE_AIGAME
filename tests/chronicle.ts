@@ -30,6 +30,8 @@ const terminal=DAY*days
 const t0=performance.now()
 const tidy=process.env.FOG_TIDY==='1'
 const rearm=process.env.FOG_REARM==='1'
+const tidyAfter=Number(process.env.FOG_TIDY_AFTER||0)
+assert(Number.isSafeInteger(tidyAfter)&&tidyAfter>=0&&tidyAfter<30)
 assert(!(tidy&&rearm),'Use just one intervention per run')
 let discarded=0,controls=0
 function press(data:Input){
@@ -46,7 +48,7 @@ function pilot(){
   if(!(tidy||rearm)||s.t<=start||s.t%HZ||s.player.down!==null)return false
   const h=s.player
   if(!w.auto){press({k:'control',enabled:true,policy:'guard'});return false}
-  if(!tidy||s.clock.local>=30*HZ||h.action||h.dashLeft||s.t<h.recovery)return false
+  if(!tidy||s.clock.local<tidyAfter*HZ||s.clock.local>=30*HZ||h.action||h.dashLeft||s.t<h.recovery)return false
   const p=h.pack,idx=p.bag.findIndex(g=>g?.fresh&&g.n>valid(g,s.t))
   if(idx<0)return false
   const cell=p.bag[idx]!
@@ -115,6 +117,6 @@ if(s.player.dead){
   assert.equal(s.t-start,steps)
   assert.equal(w.diedAt,null)
 }
-console.log('PASS history',JSON.stringify({size,seed,requestedNights:days,lastDay:s.clock.day,kept,tidy,rearm,controls,discarded,
+console.log('PASS history',JSON.stringify({size,seed,requestedNights:days,lastDay:s.clock.day,kept,tidy,tidyAfter,rearm,controls,discarded,
   reason:s.player.dead?'death: '+s.player.harm:'target dawn',steps,checks,peakPage,peakOrders,peakLoot,lastHash,
   seconds:+((performance.now()-t0)/1000).toFixed(3)}))

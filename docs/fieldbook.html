@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta name="fogtide-source-sha256" content="1a191eeba1fe71276c577105ce118cfca21bc4474ff5ae89d16f41d1ceb64165">
+<meta name="fogtide-source-sha256" content="6001cfd8ba96a8d959d9ca67b46d13561c7b95a90d48b66061f0d90bc4ea62ab">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; script-src 'self' file:; style-src 'self' file:; base-uri 'none'; form-action 'none'">
 <title>雾潮守灯人 · 实现与验收手记 0.7.0</title>
 <link rel="stylesheet" href="fieldbook.css">
@@ -15,13 +15,13 @@
 <nav><a href="../打开这里.html">← 试玩与设计目录</a><a href="../DesignPlan/FOGTIDE_首夜视听与技术设计.html">首夜设计</a><a href="guide.html">守灯手册</a></nav>
 <div class="lead"><div><div class="eyebrow">FOGTIDE　 /　WINDOWS x64　 ·　 0.7.0</div>
 <h1>实现与验收手记</h1>
-<p>首夜与同伴的新版结果见实测记录。逐日读数与十八组场景图表来自 0.6.0。</p>
+<p>首夜与同伴的新版结果见实测记录。逐日读数与十八组场景图表来自 0.7.0。</p>
 <div class="shortcuts"><a href="#impl">实现索引</a><a href="#qa">实测记录</a><a href="#diary">逐日读数</a><a href="#studio">本机工作室</a></div></div>
 <a href="images/shore.jpg"><img src="images/shore.jpg" alt="盐脊营地 · Windows 实机原图"></a></div>
 </div></header>
-<div class="jump" hidden><label for="go">跳至</label><select id="go"><option value="top">返回页首</option><option value="impl">实现索引</option><option value="impl-1">　追一笔订单</option><option value="impl-2">　世界不跟着界面重开</option><option value="impl-3">　美术变成哪些运行资源</option><option value="impl-4">　数值表、双宿主和保全</option><option value="impl-5">　本版边界</option><option value="qa">实测记录</option><option value="qa-1">　桌面版实际玩过什么</option><option value="qa-2">　与技术案逐项对照</option><option value="qa-3">　能不能一直活下去</option><option value="diary">　逐日读数</option><option value="qa-4">　发现过的问题与修复</option><option value="qa-5">　运行时表现与限制</option><option value="qa-6">　复查入口</option><option value="studio">OpenGame 部署</option><option value="studio-1">　这台开发机</option><option value="studio-2">　从源工程更新</option><option value="studio-3">　新机器部署</option><option value="studio-4">　保全和恢复</option></select></div>
+<div class="jump" hidden><label for="go">跳至</label><select id="go"><option value="top">返回页首</option><option value="impl">实现索引</option><option value="impl-1">　追一笔订单</option><option value="impl-2">　世界不跟着界面重开</option><option value="impl-3">　美术变成哪些运行资源</option><option value="impl-4">　数值表、双宿主和保全</option><option value="impl-5">　本版边界</option><option value="qa">实测记录</option><option value="qa-1">　首夜与同伴</option><option value="qa-2">　地图与长期生存</option><option value="qa-3">　实机四季</option><option value="diary">　逐日读数</option><option value="qa-4">　帧时间与接管</option><option value="qa-5">　文件恢复与重建</option><option value="qa-6">　限制与复验</option><option value="studio">OpenGame 部署</option><option value="studio-1">　这台开发机</option><option value="studio-2">　从源工程更新</option><option value="studio-3">　新机器部署</option><option value="studio-4">　保全和恢复</option></select></div>
 <div class="bound layout">
-<aside><nav aria-label="手记章节"><a class="major" href="#impl">01　实现索引</a><a href="#impl-1">追一笔订单</a><a href="#impl-2">世界不跟着界面重开</a><a href="#impl-3">美术变成哪些运行资源</a><a href="#impl-4">数值表、双宿主和保全</a><a href="#impl-5">本版边界</a><a class="major" href="#qa">02　实测记录</a><a href="#qa-1">桌面版实际玩过什么</a><a href="#qa-2">与技术案逐项对照</a><a href="#qa-3">能不能一直活下去</a><a href="#diary">逐日读数</a><a href="#qa-4">发现过的问题与修复</a><a href="#qa-5">运行时表现与限制</a><a href="#qa-6">复查入口</a><a class="major" href="#studio">03　OpenGame 部署</a><a href="#studio-1">这台开发机</a><a href="#studio-2">从源工程更新</a><a href="#studio-3">新机器部署</a><a href="#studio-4">保全和恢复</a></nav></aside>
+<aside><nav aria-label="手记章节"><a class="major" href="#impl">01　实现索引</a><a href="#impl-1">追一笔订单</a><a href="#impl-2">世界不跟着界面重开</a><a href="#impl-3">美术变成哪些运行资源</a><a href="#impl-4">数值表、双宿主和保全</a><a href="#impl-5">本版边界</a><a class="major" href="#qa">02　实测记录</a><a href="#qa-1">首夜与同伴</a><a href="#qa-2">地图与长期生存</a><a href="#qa-3">实机四季</a><a href="#diary">逐日读数</a><a href="#qa-4">帧时间与接管</a><a href="#qa-5">文件恢复与重建</a><a href="#qa-6">限制与复验</a><a class="major" href="#studio">03　OpenGame 部署</a><a href="#studio-1">这台开发机</a><a href="#studio-2">从源工程更新</a><a href="#studio-3">新机器部署</a><a href="#studio-4">保全和恢复</a></nav></aside>
 <main><article aria-labelledby="impl"><h2 id="impl"><small>01 / 03</small>实现索引</h2>
 <p><a href="../SPEC.md">策划基线</a>　·　<a href="../DesignPlan/%E9%A6%96%E5%A4%9C%E4%B8%8E%E5%90%8C%E4%BC%B4-%E8%A7%86%E5%90%AC%E4%B8%8E%E4%BA%A4%E4%BA%92.md">美术、动画、特效、音效与界面</a></p>
 <p>以下增补优先于后面的 0.6 章节。基线保留以便旧档与旧版排查。</p>
@@ -167,237 +167,69 @@
   <div class="end"><a href="Implementation.md">Markdown 原稿 ↗</a><a href="#top">返回页首 ↑</a></div></article>
 <article aria-labelledby="qa"><h2 id="qa"><small>02 / 03</small>实测记录</h2>
 <p><a href="../SPEC.md">新策划案</a> · <a href="../DesignPlan/FOGTIDE_%E9%A6%96%E5%A4%9C%E8%A7%86%E5%90%AC%E4%B8%8E%E6%8A%80%E6%9C%AF%E8%AE%BE%E8%AE%A1.html">视听与交互</a> · <a href="#impl">技术增补</a> · <a href="guide.pdf">玩家手册</a></p>
-<p><strong>本轮已复验的内容</strong>　2027-01-01，Windows x64，教学种子 FOG-01。以下为脚本实测。下方 0.6 记录保留作历史对照。</p>
-<div class="wide textual" role="region" aria-label="项目对照表" tabindex="0"><table>
+<p><strong>Windows x64 · 2027-01-01</strong>　以下结果来自单台 RTX 4060 电脑上的脚本操作。游戏版本 0.7.0，未签名，默认种子 FOG-01。<a href="QA-0.6.md">0.6 历史记录</a> 单独保存。</p>
+<h3 id="qa-1"><small>01</small>首夜与同伴</h3>
+<p>同一份 EXE 离线跑完 12 项流程。阿岑去北林，禾青留守。五捆柴实际入箱后，禾青在 06:20 左右点灯。玩家走出光圈后看到<a href="qa/warning.jpg">无光倒数</a>，按 4 <a href="qa/torch.jpg">举火</a>后生命保留 100。另一局照手册由玩家在第 7625 步投五捆，天亮时还有 25 步燃时。<a href="qa/first-night.json">首夜回放记录</a> · <a href="qa/order.json">改令回执</a></p>
+<div class="wide textual" role="region" aria-label="检查项对照表" tabindex="0"><table>
 <thead>
 <tr>
-<th>项目</th>
-<th>方法与结果</th>
+<th>检查项</th>
+<th>结果</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>规则、读档与语句</td>
-<td>53 项基础规则、11 项存储测试通过。旧语料 120 条，新口语目标各 20 条，另测拒绝、抢占、断光、救援、按键预存及旧档分支。未做真人盲测。</td>
+<td>规则与存档</td>
+<td>53 项基础规则、11 项存储通过。新增无光受击、临界救援、抢占、末段预按和旧档分支检查。</td>
 </tr>
 <tr>
-<td>首夜</td>
-<td>浏览器以真实按键发两条口令，见证五捆入箱、同伴点灯。走出光圈收到预警，按 4 举火后生命保留 100。</td>
+<td>口令</td>
+<td>原 120 条固定样本，新增采柴、觅食、续灯各 20 条，并测拒绝。无模型即可执行。</td>
 </tr>
 <tr>
-<td>角色与界面</td>
-<td>4,140 帧图像检查，检查空帧和裁切。1024×620、1280×720、1920×1080 三档界面共 135 个状态，未报溢出。</td>
+<td>美术与界面</td>
+<td>4,140 帧动作检查空帧和裁切。两档字号，1024×620、1280×720、1920×1080 共 135 个界面状态，无布局报错。1080p 在显示器原生全屏复测。</td>
 </tr>
 <tr>
-<td>地图与时间</td>
-<td>每档 10,000 张地图，验证生成、可通行性与满员晨档读回。18 组 CPU 逻辑场景达标。三档托管各至第 57 日，玩家生还。中图三座副灯的模拟于第 29 日收到信号。</td>
-</tr>
-<tr>
-<td>重现</td>
-<td>npm.cmd run test:unit、npm.cmd run test:maps、npm.cmd run test:regions。打包后以独立档案运行 npm.cmd run test:windows，另用 tools/companion-check.mjs 测口语合作。</td>
+<td>物资与战斗</td>
+<td>实测救援打断与重试、双手武器、制羹、锻造、投饵、战斗掉落和拆除。三档地图各改令一次，离屏改令未送达，原单只交付四捆一次。</td>
 </tr>
 </tbody></table></div>
-<p><strong>已知范围</strong>　觅食优先采三份潮菜，未覆盖全套替代食谱。怪物动作叠加在既有造型上。未实测五人静音辨识、落脚漂移上限和每项操作百次延迟。长期托管有居民死亡风险。地图回放、加速模拟和 Windows 实时观测分开统计。</p>
-<hr>
-<h3>雾潮守灯人 · 0.6.0 历史实测记录</h3>
-<p><a href="../%E6%89%93%E5%BC%80%E8%BF%99%E9%87%8C.html">试玩与设计目录</a> · <a href="guide.pdf">十页玩家手册</a> · <a href="#impl">实现范围</a> · <a href="../DesignPlan/FOGTIDE_%E6%8A%80%E6%9C%AF%E8%AF%A6%E7%BB%86%E8%AE%BE%E8%AE%A1.md">原验收矩阵</a> · <a href="https://github.com/yyhtc2-ai/FOGTIDE_AIGAME/releases/tag/v0.6.0">下载与校验</a></p>
-<p><strong>对象</strong>：Windows x64 单人离线试玩，未签名。固定内容，默认种子 <code>FOG-01</code>。运行程序来自 <code>97e3cb2</code>；其后提交补充验收、文档和发行校验。除特别标注，桌面验收使用独立档案和打包后的真实程序，不修改玩家存档。下文的“实机”指程序在这台电脑上由脚本操作，不代表真人盲测或多台机器结果。</p>
-<div class="wide textual" role="region" aria-label="可复核的材料对照表" tabindex="0"><table>
+<h3 id="qa-2"><small>02</small>地图与长期生存</h3>
+<p>三档各 10,000 张地图均读回全员晨档，两份干净副本各自重复三万次，除耗时外结果一致。每档的家庭招募与三座副灯路线均从头回放，世界散列一致。<a href="qa/scenarios.json">地图与路线数据</a></p>
+<div class="wide textual" role="region" aria-label="地图对照表" tabindex="0"><table>
 <thead>
 <tr>
-<th>可复核的材料</th>
-<th>能核对什么</th>
+<th>地图</th>
+<th>仅开启一次托管</th>
+<th>第 10,001 天重启所用路线</th>
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="qa/measurements.json">Windows、最小化与性能</a></td>
-<td>EXE、ASAR、模拟器、渲染器、内容与手册的 SHA-256；窗口、18 个实图场景及 6 个压力场景</td>
+<td>小</td>
+<td>第 139 天饥饿</td>
+<td>从每日第 5 秒起检查过期食物。原先从第 0 秒开始的路线在第 2,365 天死于苔背豕。</td>
 </tr>
 <tr>
-<td><a href="qa/scenarios.json">地图、语言与长期玩法</a></td>
-<td>每档地图摘要、六条无改档路线、托管对照、语言样本、兼容模式</td>
+<td>中</td>
+<td>第 135 天潮噬</td>
+<td>每日前 30 秒内检查过期食物。</td>
 </tr>
 <tr>
-<td><a href="qa/season.json">连续四季观测</a></td>
-<td>实机时间、每日日出、存档代次、幸存人数、保存后重开</td>
-</tr>
-<tr>
-<td><a href="qa/storage.json">存档与独立重建</a></td>
-<td>Windows 文件占用反例、两代旧档、临时页、重建后逐文件散列</td>
+<td>大</td>
+<td>第 101 天饥饿</td>
+<td>每日前 30 秒内检查过期食物。</td>
 </tr>
 </tbody></table></div>
-<p>核对这次构建：<code>FOGTIDE.exe</code> 为 <code>05afdf13d9a48bd125eb504c0689858dab48b1767debcae68c79e1abdec0668e</code>，<code>resources/app.asar</code> 为 <code>1cff84e5b79dc632932997fd6b941e1b26be15e7e6cc74b1a063eb68a0880afe</code>。这是解压后的文件散列，<strong>不是 ZIP 的散列</strong>。压缩包另查发布页的 <code>SHA256SUMS.txt</code>。</p>
-<h3 id="qa-1"><small>01</small>桌面版实际玩过什么</h3>
-<p>从标题页启程，离线重载 <code>file:</code> 页面，核对 <code>navigator.onLine=false</code>。不改 Windows 网络，不关闭用户的其他软件。主流程含 <strong>12 段，其中两段为生成起点的输入重放，合计 21 次客户端会话、152 张留档截图</strong>。脚本逐次核对渲染端无页面异常、无 HTTP(S) 或 WebSocket 请求；这不是全系统抓包。</p>
-<div class="wide textual" role="region" aria-label="场景对照表" tabindex="0"><table>
-<thead>
-<tr>
-<th>场景</th>
-<th>结果与判据</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>首夜</td>
-<td>正常教学局从 05:00 走到下一日。阿岑离屏，改单未送达，六捆入箱。本人靠近灯，实扣五捆，入夜后看余火和箱里剩的一捆。不是收货即点灯</td>
-</tr>
-<tr>
-<td>同一委托</td>
-<td>三档实际跟随。六改四听见，回到画面外四改六未送达，最后都是一笔四捆回执。另在中图贴近观察，见下方三张连续截图</td>
-</tr>
-<tr>
-<td>日常与战斗</td>
-<td>接管、中文组合输入事件、交谈、换装、制作、地图、保存并再进。另用明确的布景档快速覆盖投饵、攻击、开锅、打水、修副灯、拆除和救人等边界</td>
-</tr>
-<tr>
-<td>容错</td>
-<td>截断最新代、双代皆坏、死亡与晨档重试分支、救援按键中断、满包换锤。回读实际档案，核对生命、格位和回执，不仅检查成功文字</td>
-</tr>
-<tr>
-<td>长线</td>
-<td>先在逻辑进程用合法输入走到招募和信号前，复制存档，从窗口执行最后一步，再保存、重开。不是把 28 天改写成了一个过场</td>
-</tr>
-<tr>
-<td>布局</td>
-<td>1024×620、1280×720、1920×1080 共 135 个界面状态，自动检查关键控件越界、裁切和遮挡；另测系统 175% 缩放、F11 全屏、游戏内 125% 文字</td>
-</tr>
-</tbody></table></div>
-<p><strong>按手册走一遍</strong>：另开中图教学，不输入种子、不移动，不手打委托。Enter → 点「备柴 5 捆」→ Enter → 等阿岑接单 → Esc。第 7,042 步收到一笔五捆，06:21 按 E 选营箱，<a href="qa/five-lit.jpg">第 7,625 步实扣五捆、燃时 100 秒</a>。第 9,600 步日出时还有 25 步（1.25 秒）余火，守住第一夜。回到标题再继续到第 9,609 步，仍是一笔入箱。<a href="qa/first-night.json">八次界面读数和晨档事件</a>。这条路线独立于上面的六捆场景。</p>
-<div class="wide photos" role="region" aria-label="05:25 · 当面改为四捆对照表" tabindex="0"><table>
-<thead>
-<tr>
-<th>05:25 · 当面改为四捆</th>
-<th>05:28 · 隔屏未送达</th>
-<th>05:51 · 四捆实收</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><a href="qa/heard.jpg"><img loading="lazy" src="qa/heard.jpg" alt="当面"></a></td>
-<td><a href="qa/missed.jpg"><img loading="lazy" src="qa/missed.jpg" alt="离屏"></a></td>
-<td><a href="qa/delivered.jpg"><img loading="lazy" src="qa/delivered.jpg" alt="收货"></a></td>
-</tr>
-</tbody></table></div>
-<p><a href="qa/order.json">原始回执</a>中第 17 号委托仅结一次，交付在第 6,941 步。图片拍摄时间晚于事件写账时间。<strong>听见、承诺、实际搬运和木箱入账是四件事。</strong></p>
-<h3 id="qa-2"><small>02</small>与技术案逐项对照</h3>
-<p>类型检查通过，<strong>53 项规则、11 项存储与运行时、120 句固定语料</strong>。下面按第 27–28 章归组；“通过”只指列出的条件。逻辑测试会设置边界状态，不是每个反例都由玩家从零游玩。</p>
-<div class="wide textual" role="region" aria-label="编号对照表" tabindex="0"><table>
-<thead>
-<tr>
-<th>编号</th>
-<th>做法与实际结果</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>AT-01 / 15 / 26</td>
-<td>小中大各 10,000 张，档内地形散列各不重复。逐格核对涨落潮、断绳和搭板后的通路、营地保底、居民与资源可达；全员写入模拟晨档再读回，抽样重建同种子世界。在独立归档再跑同一批三万张，三档地形摘要逐一一致。不是 30,000 个实时时钟夜晚</td>
-</tr>
-<tr>
-<td>AT-02 / 05</td>
-<td>砍伐、攻击在命中前后接管。四个宽高比、四条画边各 ±1 毫米，夜里灭灯、延迟回复、离屏点名、交易短码与返回时不补播。输入法组合态的 T、W 和确认键不能触发玩法</td>
-</tr>
-<tr>
-<td>AT-03 / 04 / 18 / 19</td>
-<td>固定在步 6000 接单、6440 改令。听见则 6940 交四，未听见则 7140 交六。同刻硬撤先于卸货；70 / 35 的评分与两捆变一捆需重新同意均有反例</td>
-</tr>
-<tr>
-<td>AT-06 / 17 / 24 / 25</td>
-<td>倒地后第 839 步可起救，第 840 步太晚。完整救回生命 30，中断不扣药。队友死亡、灭灯、28/56 夜和万日边界不结束；老汀死亡才冻结旅程</td>
-</tr>
-<tr>
-<td>AT-07 / 20 / 22</td>
-<td>灯余 141 秒不收整捆，140 秒可收一捆。对 90 秒黑夜，四捆少 10 秒，五捆多 10 秒。三人每日重劳 60 秒的 28 日账为口粮需求 4,116、84 批、154 捆；这是算例，不是生存率</td>
-</tr>
-<tr>
-<td>AT-08 / 09</td>
-<td>信任 59 / 60、忠诚 35 / 36、重复短码、旧报价、材料不足。固定语料规范与口语各 30/30；歧义及越权各拒绝 30/30，无误执行</td>
-</tr>
-<tr>
-<td>AT-10</td>
-<td>提交前后退出、代次校验、坏档保留、未知版本拒写、分支重试、写失败暂停、长挂起不补演、运水途中桶的实例号与回执守恒。另见第 4 节实机文件占用对照</td>
-</tr>
-<tr>
-<td>AT-11 / 13 / 14 / 21</td>
-<td>同属性主角、同伴和外营人对照。13 个模板、10 类穿戴，3,328 次换装尝试核对实例、重量和回滚；双手锤换装斧回 01、火把回 04。2,944 帧纸娃娃检查无空帧、无触边，五组状态画面不同；不等于真人可辨率</td>
-</tr>
-<tr>
-<td>AT-16 / 23</td>
-<td>冲撞命中与早晚一步、扇形遮挡、打断、诱饵、巢位、死亡掉落、24 个配方、腐坏、资源恢复与读档重播。闪开不掉血，对照命中扣 18；不多给掉落</td>
-</tr>
-<tr>
-<td>AT-12</td>
-<td>标准、兼容、合成人群、真实地图、两小时最小化和手动接管分别测量；不拿模拟器快进步数折算显卡帧率。见第 5 节</td>
-</tr>
-</tbody></table></div>
-<h3 id="qa-3"><small>03</small>能不能一直活下去</h3>
-<p><strong>时间没有通关倒计时，托管也不保证活下来。</strong> 同一教学种子，开局小、中、大分别为 13、19、25 人，含老汀。只在起点按一次守营托管，三档都撑过 56 夜，次日分别还活着 10、11、11 人。继续运行，结果如下：</p>
-<div class="wide numeric" role="region" aria-label="操作策略对照表" tabindex="0"><table>
-<thead>
-<tr>
-<th>操作策略</th>
-<th align="right">小型</th>
-<th align="right">中型</th>
-<th align="right">大型</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>只交给托管一次</td>
-<td align="right">第 89 日饿死</td>
-<td align="right">第 133 日饿死</td>
-<td align="right">第 112 日饿死</td>
-</tr>
-<tr>
-<td>每次获救后重新托管</td>
-<td align="right">第 89 日饿死</td>
-<td align="right">第 133 日饿死</td>
-<td align="right">第 112 日饿死</td>
-</tr>
-<tr>
-<td>另在每天清晨清理坏食物</td>
-<td align="right">第 10,001 日仍存活</td>
-<td align="right">第 10,001 日仍存活</td>
-<td align="right">第 10,001 日仍存活</td>
-</tr>
-<tr>
-<td>这组实际投出的坏食物</td>
-<td align="right">440 份</td>
-<td align="right">388 份</td>
-<td align="right">404 份</td>
-</tr>
-<tr>
-<td>这组最终幸存人数，含老汀</td>
-<td align="right">6 人</td>
-<td align="right">4 人</td>
-<td align="right">5 人</td>
-</tr>
-</tbody></table></div>
-<ul>
-<li>三组用同一套逻辑按步运行，不跳时钟，不发物资，不复活。每次实验以 <strong>10,000 夜或真实死亡</strong> 为停止条件。首组另跑一次，三档终态世界散列逐一相同。</li>
-<li>第三组只观察自己的状态与行囊，每秒检查一次。每日最初 30 秒内，动作空闲且有过期食物时才投一份饵；投饵或获救后重新开守营。小中大分别守住 9,999、9,999、10,000 夜。前两档都经历过灭灯，仍能继续。玩家可以按 Tab 检查，再回到场景按 R。没有坏食物时 R 会用响壳饵。<strong>腾出行囊格子很重要</strong>，但投饵也会改变威胁行为；一个种子上的差异不能当作所有开局的胜率。</li>
-<li>每日复核角色生死、记忆上限及日期；定期写盘后逐字读回、再恢复一份，核对未重置世界。周期 28 日，聊天、个人记忆和日志上限分别为 42、24、160。在小、中、大图分别把实测的第 10001 日存档原样复制给发行程序，720p 检查行囊与接管，再以 1080p 重开，操作后每次都能继续保存。见<a href="qa/return.jpg">真实读档画面</a>。</li>
-</ul>
-<p><strong>两条可复现的长线任务</strong>：用同一串输入再走一遍，共六条规模与任务组合。六条都在独立源码归档重跑，末步、输入数和完整世界散列一致。东堤先送药、搭两张空铺，再征得同意；小中大分别 79、74、73 条输入，第 2 日砚九和砚宁都到营。副灯路线分别 165、186、211 条输入，在第 268,900 步到达第 29 日，信号已记下，仍能操作。测试中的路线规划器能读世界资料，不代表第一次玩的难度。</p>
-<p><strong>真实客户端的另一组测试</strong>：中型教学首夜开始，只按一次 T，不替换存档、不改时钟、不推进系统时间。连续运行约 3 小时 39 分 7 秒，到第 29 日；记录 655 次观测，逐日核对晨档。保存时有 14 人存活，守住 28 夜；退出进程、再开，时钟从 268,935 步前进至 268,964 步，控制权回到手动。采样到的各进程工作集之和最高 1093 MiB（含共享页），整机读到的显卡最高温度 33 °C。 这次只观察守营，不是修满三座副灯的路线。对比第 29 日晨档和<a href="qa/day-29-resumed.jpg">退出后重进的同一旅程</a>，19 个角色的标识及生死状态逐一相同，阵亡的 5 人未复活。最终两次保存写在同一世界步，世界内容相同，但分别是第 1,683 / 1,684 代；复核时按提交代号而非时钟取最新页。</p>
-<div class="wide photos" role="region" aria-label="第 8 日 · 旱雷季对照表" tabindex="0"><table>
-<thead>
-<tr>
-<th>第 8 日 · 旱雷季</th>
-<th>第 15 日 · 锈雨季</th>
-<th>第 22 日 · 封潮季</th>
-<th>第 29 日 · 回青季</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><a href="qa/day-8.jpg"><img loading="lazy" src="qa/day-8.jpg" alt="D8"></a></td>
-<td><a href="qa/day-15.jpg"><img loading="lazy" src="qa/day-15.jpg" alt="D15"></a></td>
-<td><a href="qa/day-22.jpg"><img loading="lazy" src="qa/day-22.jpg" alt="D22"></a></td>
-<td><a href="qa/day-29.jpg"><img loading="lazy" src="qa/day-29.jpg" alt="D29"></a></td>
-</tr>
-</tbody></table></div>
+<p>万日路线只发送正常托管和投饵操作，没有编辑时间或生命。三份不同尺寸的存档分别在 1280×720、1920×1080 的独立进程中继续、保存、退出，校验时间和代次递增，原始页未变。<a href="qa/return.jpg">小地图重启截图</a></p>
+<h3 id="qa-3"><small>03</small>实机四季</h3>
+<p>中型教学开局只按一次 T。连续运行 13,141.623 秒，采样 655 次，记录第 1 至 29 天。28 夜守住 27 夜，最后玩家生命 100，含玩家共 3 人存活。退出时第 268834 步，重开后第 268865 步，已回到手动。进程工作集之和峰值 1,281 MiB。<a href="qa/season.json">逐日数据</a> · <a href="qa/day-29-resumed.jpg">重启画面</a></p>
 <figure id="diary">
-<figcaption><span>0.6.0 历史记录 · 实机观测　/　中型 · FOG-01</span><strong>守营的这二十八夜</strong></figcaption>
+<figcaption><span>实机观测　/　中型 · FOG-01</span><strong>守营的这二十八夜</strong></figcaption>
 <p>这次只在出发时按了一次 T。选一天，查看当日首次读到的存档。开局是 05:00，之后的读数可能晚于日出几秒。柱高表示老汀当时的饱食值，满值为 100，并非全天均值。</p>
 <div class="explorer" hidden>
 <div class="stamp"><b id="day"></b><span id="moment"></span></div>
 <dl id="numbers"><div><dt>饱食</dt><dd></dd></div><div><dt>幸存人数</dt><dd></dd></div><div><dt>守住的夜</dt><dd></dd></div><div><dt>工作集 MiB</dt><dd></dd></div></dl>
-<svg aria-hidden="true" id="bars" viewBox="0 0 580 100" preserveAspectRatio="none"><path d="M0 .5H580 M0 50H580 M0 99.5H580"/><rect x="3" y="20.0" width="14" height="80" class="bar"/><rect x="23" y="38.9" width="14" height="61.1" class="bar"/><rect x="43" y="25.9" width="14" height="74.1" class="bar"/><rect x="63" y="40.9" width="14" height="59.1" class="bar"/><rect x="83" y="28.7" width="14" height="71.3" class="bar"/><rect x="103" y="43.9" width="14" height="56.1" class="bar"/><rect x="123" y="30.8" width="14" height="69.2" class="bar"/><rect x="143" y="16.2" width="14" height="83.8" class="bar"/><rect x="163" y="31.5" width="14" height="68.5" class="bar"/><rect x="183" y="44.9" width="14" height="55.1" class="bar"/><rect x="203" y="31.9" width="14" height="68.1" class="bar"/><rect x="223" y="48.9" width="14" height="51.1" class="bar"/><rect x="243" y="19.9" width="14" height="80.1" class="bar"/><rect x="263" y="38.9" width="14" height="61.1" class="bar"/><rect x="283" y="23.9" width="14" height="76.1" class="bar"/><rect x="303" y="38.9" width="14" height="61.1" class="bar"/><rect x="323" y="25.9" width="14" height="74.1" class="bar"/><rect x="343" y="72.9" width="14" height="27.1" class="bar"/><rect x="363" y="67.9" width="14" height="32.1" class="bar"/><rect x="383" y="76.9" width="14" height="23.1" class="bar"/><rect x="403" y="79.9" width="14" height="20.1" class="bar"/><rect x="423" y="78.9" width="14" height="21.1" class="bar"/><rect x="443" y="36.8" width="14" height="63.2" class="bar"/><rect x="463" y="22.9" width="14" height="77.1" class="bar"/><rect x="483" y="39.9" width="14" height="60.1" class="bar"/><rect x="503" y="26.9" width="14" height="73.1" class="bar"/><rect x="523" y="43.9" width="14" height="56.1" class="bar"/><rect x="543" y="30.9" width="14" height="69.1" class="bar"/><rect x="563" y="17.9" width="14" height="82.1" class="bar"/></svg>
+<svg aria-hidden="true" id="bars" viewBox="0 0 580 100" preserveAspectRatio="none"><path d="M0 .5H580 M0 50H580 M0 99.5H580"/><rect x="3" y="20.0" width="14" height="80" class="bar"/><rect x="23" y="38.9" width="14" height="61.1" class="bar"/><rect x="43" y="25.9" width="14" height="74.1" class="bar"/><rect x="63" y="40.9" width="14" height="59.1" class="bar"/><rect x="83" y="27.9" width="14" height="72.1" class="bar"/><rect x="103" y="44.1" width="14" height="55.9" class="bar"/><rect x="123" y="31.5" width="14" height="68.5" class="bar"/><rect x="143" y="44.9" width="14" height="55.1" class="bar"/><rect x="163" y="29.9" width="14" height="70.1" class="bar"/><rect x="183" y="44.9" width="14" height="55.1" class="bar"/><rect x="203" y="31.9" width="14" height="68.1" class="bar"/><rect x="223" y="20.9" width="14" height="79.1" class="bar"/><rect x="243" y="38.8" width="14" height="61.2" class="bar"/><rect x="263" y="26.0" width="14" height="74" class="bar"/><rect x="283" y="39.9" width="14" height="60.1" class="bar"/><rect x="303" y="24.9" width="14" height="75.1" class="bar"/><rect x="323" y="41.9" width="14" height="58.1" class="bar"/><rect x="343" y="28.9" width="14" height="71.1" class="bar"/><rect x="363" y="45.9" width="14" height="54.1" class="bar"/><rect x="383" y="24.9" width="14" height="75.1" class="bar"/><rect x="403" y="71.9" width="14" height="28.1" class="bar"/><rect x="423" y="20.9" width="14" height="79.1" class="bar"/><rect x="443" y="35.9" width="14" height="64.1" class="bar"/><rect x="463" y="20.9" width="14" height="79.1" class="bar"/><rect x="483" y="39.9" width="14" height="60.1" class="bar"/><rect x="503" y="26.9" width="14" height="73.1" class="bar"/><rect x="523" y="43.9" width="14" height="56.1" class="bar"/><rect x="543" y="30.9" width="14" height="69.1" class="bar"/><rect x="563" y="19.9" width="14" height="80.1" class="bar"/></svg>
 <label for="pick" class="sr">选择第几日查看读数</label>
 <input type="range" id="pick" min="1" max="29" value="29" step="1">
 <div class="days"><span>第 1 日</span><span>8</span><span>15</span><span>22</span><span>29 日</span></div>
@@ -405,171 +237,68 @@
 </div>
 <details><summary>展开全部 29 次日首读数</summary><div class="wide" tabindex="0" role="region" aria-label="日首读数">
 <table id="daily"><thead><tr><th>日</th><th>季节</th><th>时刻</th><th>逻辑步</th><th>在世</th><th>守住</th><th>饱食</th><th>内存 MiB</th><th>存档 B</th></tr></thead><tbody>
-<tr><th scope="row">1</th><td>回青季</td><td>05:00</td><td>6000</td><td>19</td><td>0</td><td>80</td><td>862</td><td>145998</td></tr>
-<tr><th scope="row">2</th><td>回青季</td><td>00:00</td><td>9600</td><td>19</td><td>1</td><td>61.1</td><td>917</td><td>149611</td></tr>
-<tr><th scope="row">3</th><td>回青季</td><td>00:00</td><td>19200</td><td>19</td><td>2</td><td>74.1</td><td>968</td><td>164277</td></tr>
-<tr><th scope="row">4</th><td>回青季</td><td>00:00</td><td>28800</td><td>19</td><td>3</td><td>59.1</td><td>970</td><td>165632</td></tr>
-<tr><th scope="row">5</th><td>回青季</td><td>00:08</td><td>38571</td><td>19</td><td>4</td><td>71.3</td><td>980</td><td>169042</td></tr>
-<tr><th scope="row">6</th><td>回青季</td><td>00:10</td><td>48211</td><td>19</td><td>5</td><td>56.1</td><td>995</td><td>170234</td></tr>
-<tr><th scope="row">7</th><td>回青季</td><td>00:09</td><td>57797</td><td>19</td><td>6</td><td>69.2</td><td>1004</td><td>170116</td></tr>
-<tr><th scope="row">8</th><td>旱雷季</td><td>00:14</td><td>67485</td><td>19</td><td>7</td><td>83.8</td><td>1010</td><td>170223</td></tr>
-<tr><th scope="row">9</th><td>旱雷季</td><td>00:17</td><td>77151</td><td>19</td><td>8</td><td>68.5</td><td>1006</td><td>171263</td></tr>
-<tr><th scope="row">10</th><td>旱雷季</td><td>00:00</td><td>86400</td><td>19</td><td>9</td><td>55.1</td><td>1011</td><td>168647</td></tr>
-<tr><th scope="row">11</th><td>旱雷季</td><td>00:00</td><td>96000</td><td>19</td><td>10</td><td>68.1</td><td>1017</td><td>168519</td></tr>
-<tr><th scope="row">12</th><td>旱雷季</td><td>00:00</td><td>105600</td><td>19</td><td>11</td><td>51.1</td><td>1026</td><td>168915</td></tr>
-<tr><th scope="row">13</th><td>旱雷季</td><td>00:00</td><td>115200</td><td>19</td><td>12</td><td>80.1</td><td>1022</td><td>169355</td></tr>
-<tr><th scope="row">14</th><td>旱雷季</td><td>00:00</td><td>124800</td><td>19</td><td>13</td><td>61.1</td><td>1021</td><td>169806</td></tr>
-<tr><th scope="row">15</th><td>锈雨季</td><td>00:00</td><td>134400</td><td>19</td><td>14</td><td>76.1</td><td>1020</td><td>169823</td></tr>
-<tr><th scope="row">16</th><td>锈雨季</td><td>00:00</td><td>144000</td><td>18</td><td>15</td><td>61.1</td><td>1046</td><td>171405</td></tr>
-<tr><th scope="row">17</th><td>锈雨季</td><td>00:00</td><td>153600</td><td>18</td><td>16</td><td>74.1</td><td>1045</td><td>171723</td></tr>
-<tr><th scope="row">18</th><td>锈雨季</td><td>00:00</td><td>163200</td><td>18</td><td>17</td><td>27.1</td><td>1065</td><td>171963</td></tr>
-<tr><th scope="row">19</th><td>锈雨季</td><td>00:00</td><td>172800</td><td>18</td><td>18</td><td>32.1</td><td>1064</td><td>172081</td></tr>
-<tr><th scope="row">20</th><td>锈雨季</td><td>00:00</td><td>182400</td><td>18</td><td>19</td><td>23.1</td><td>1065</td><td>172087</td></tr>
-<tr><th scope="row">21</th><td>锈雨季</td><td>00:00</td><td>192000</td><td>17</td><td>20</td><td>20.1</td><td>1068</td><td>172604</td></tr>
-<tr><th scope="row">22</th><td>封潮季</td><td>00:00</td><td>201600</td><td>17</td><td>21</td><td>21.1</td><td>1064</td><td>173142</td></tr>
-<tr><th scope="row">23</th><td>封潮季</td><td>00:09</td><td>211388</td><td>17</td><td>22</td><td>63.2</td><td>1064</td><td>173606</td></tr>
-<tr><th scope="row">24</th><td>封潮季</td><td>00:00</td><td>220800</td><td>17</td><td>23</td><td>77.1</td><td>1063</td><td>172202</td></tr>
-<tr><th scope="row">25</th><td>封潮季</td><td>00:00</td><td>230400</td><td>17</td><td>24</td><td>60.1</td><td>1068</td><td>171778</td></tr>
-<tr><th scope="row">26</th><td>封潮季</td><td>00:00</td><td>240000</td><td>17</td><td>25</td><td>73.1</td><td>1064</td><td>171770</td></tr>
-<tr><th scope="row">27</th><td>封潮季</td><td>00:00</td><td>249600</td><td>16</td><td>26</td><td>56.1</td><td>1093</td><td>171620</td></tr>
-<tr><th scope="row">28</th><td>封潮季</td><td>00:00</td><td>259200</td><td>16</td><td>27</td><td>69.1</td><td>1080</td><td>171580</td></tr>
-<tr><th scope="row">29</th><td>回青季</td><td>00:00</td><td>268800</td><td>14</td><td>28</td><td>82.1</td><td>1087</td><td>172488</td></tr>
+<tr><th scope="row">1</th><td>回青季</td><td>05:00</td><td>6000</td><td>19</td><td>0</td><td>80</td><td>971</td><td>148384</td></tr>
+<tr><th scope="row">2</th><td>回青季</td><td>00:00</td><td>9600</td><td>19</td><td>1</td><td>61.1</td><td>1114</td><td>150920</td></tr>
+<tr><th scope="row">3</th><td>回青季</td><td>00:00</td><td>19200</td><td>19</td><td>2</td><td>74.1</td><td>1133</td><td>165786</td></tr>
+<tr><th scope="row">4</th><td>回青季</td><td>00:00</td><td>28800</td><td>18</td><td>3</td><td>59.1</td><td>1149</td><td>167149</td></tr>
+<tr><th scope="row">5</th><td>回青季</td><td>00:00</td><td>38400</td><td>16</td><td>4</td><td>72.1</td><td>1159</td><td>168209</td></tr>
+<tr><th scope="row">6</th><td>回青季</td><td>00:13</td><td>48261</td><td>16</td><td>5</td><td>55.9</td><td>1183</td><td>171816</td></tr>
+<tr><th scope="row">7</th><td>回青季</td><td>00:17</td><td>57946</td><td>12</td><td>6</td><td>68.5</td><td>1179</td><td>172522</td></tr>
+<tr><th scope="row">8</th><td>旱雷季</td><td>00:00</td><td>67200</td><td>11</td><td>7</td><td>55.1</td><td>1172</td><td>170995</td></tr>
+<tr><th scope="row">9</th><td>旱雷季</td><td>00:00</td><td>76800</td><td>11</td><td>7</td><td>70.1</td><td>1180</td><td>172076</td></tr>
+<tr><th scope="row">10</th><td>旱雷季</td><td>00:00</td><td>86400</td><td>11</td><td>8</td><td>55.1</td><td>1181</td><td>171725</td></tr>
+<tr><th scope="row">11</th><td>旱雷季</td><td>00:00</td><td>96000</td><td>11</td><td>9</td><td>68.1</td><td>1195</td><td>172002</td></tr>
+<tr><th scope="row">12</th><td>旱雷季</td><td>00:00</td><td>105600</td><td>11</td><td>10</td><td>79.1</td><td>1203</td><td>172037</td></tr>
+<tr><th scope="row">13</th><td>旱雷季</td><td>00:09</td><td>115389</td><td>10</td><td>11</td><td>61.2</td><td>1207</td><td>174503</td></tr>
+<tr><th scope="row">14</th><td>旱雷季</td><td>00:11</td><td>125032</td><td>10</td><td>12</td><td>74</td><td>1217</td><td>175060</td></tr>
+<tr><th scope="row">15</th><td>锈雨季</td><td>00:00</td><td>134400</td><td>10</td><td>13</td><td>60.1</td><td>1211</td><td>173272</td></tr>
+<tr><th scope="row">16</th><td>锈雨季</td><td>00:00</td><td>144000</td><td>6</td><td>14</td><td>75.1</td><td>1204</td><td>175569</td></tr>
+<tr><th scope="row">17</th><td>锈雨季</td><td>00:00</td><td>153600</td><td>6</td><td>15</td><td>58.1</td><td>1211</td><td>176051</td></tr>
+<tr><th scope="row">18</th><td>锈雨季</td><td>00:00</td><td>163200</td><td>5</td><td>16</td><td>71.1</td><td>1245</td><td>176585</td></tr>
+<tr><th scope="row">19</th><td>锈雨季</td><td>00:00</td><td>172800</td><td>4</td><td>17</td><td>54.1</td><td>1237</td><td>177355</td></tr>
+<tr><th scope="row">20</th><td>锈雨季</td><td>00:00</td><td>182400</td><td>4</td><td>18</td><td>75.1</td><td>1241</td><td>177239</td></tr>
+<tr><th scope="row">21</th><td>锈雨季</td><td>00:00</td><td>192000</td><td>4</td><td>19</td><td>28.1</td><td>1232</td><td>177339</td></tr>
+<tr><th scope="row">22</th><td>封潮季</td><td>00:00</td><td>201600</td><td>4</td><td>20</td><td>79.1</td><td>1225</td><td>177368</td></tr>
+<tr><th scope="row">23</th><td>封潮季</td><td>00:00</td><td>211200</td><td>4</td><td>21</td><td>64.1</td><td>1232</td><td>177355</td></tr>
+<tr><th scope="row">24</th><td>封潮季</td><td>00:00</td><td>220800</td><td>4</td><td>22</td><td>79.1</td><td>1234</td><td>177135</td></tr>
+<tr><th scope="row">25</th><td>封潮季</td><td>00:00</td><td>230400</td><td>3</td><td>23</td><td>60.1</td><td>1254</td><td>177950</td></tr>
+<tr><th scope="row">26</th><td>封潮季</td><td>00:00</td><td>240000</td><td>3</td><td>24</td><td>73.1</td><td>1261</td><td>178147</td></tr>
+<tr><th scope="row">27</th><td>封潮季</td><td>00:00</td><td>249600</td><td>3</td><td>25</td><td>56.1</td><td>1260</td><td>178195</td></tr>
+<tr><th scope="row">28</th><td>封潮季</td><td>00:00</td><td>259200</td><td>3</td><td>26</td><td>69.1</td><td>1261</td><td>178155</td></tr>
+<tr><th scope="row">29</th><td>回青季</td><td>00:00</td><td>268800</td><td>3</td><td>27</td><td>80.1</td><td>1281</td><td>178190</td></tr>
 </tbody></table></div></details><p class="fine">人数包括老汀。工作集是各进程采样之和，包含共享页。<a href="qa/season.json">查原始记录</a></p>
 </figure>
-<h3 id="qa-4"><small>04</small>发现过的问题与修复</h3>
-<ol>
-<li><strong>短暂文件占用。</strong> 一次大图长线试验在写入第 616 日样本时，Windows 对 <code>b.json.pending</code> → <code>b.json</code> 返回 EPERM。未确定当时占用者。原件另存后校验：第 588、589 日两代及临时页都可解码；普通读取选择第 589 日的第 45 代，不猜测未提交的第 46 代。原输入重跑，第 616 日世界散列与旧临时页一致。</li>
-<li><strong>真实文件句柄复核。</strong> 用独立只读句柄允许读写、拒绝替换，发现临时页后再持有 35 毫秒。修复前此窗口会暂停；修复后首次点击即可保存。新实现只在模拟子进程对三类 Windows 替换错误做有限重试，请求等待共 248 毫秒，不保证系统调度用时。若一直占用，客户端仍<a href="qa/locked.jpg">暂停并提示</a>，不再暴露绝对路径。两个已提交文件逐字不变；放开句柄再点保存只前进一代，并能重新进入。</li>
-<li><strong>接管延迟。</strong> 早期合成压力轮测到 109.2 毫秒。改成输入抵达就确认手动权，移动和扣料仍等固定逻辑步。下表是修复后测量。手动标志切换和角色位移是两个时刻。</li>
-<li><strong>复测中的超时。</strong> 三条万夜模拟和两个最小化窗口并行时，一次额外验收在等待首个回复界面时超过 6.5 秒；两份实盘均已记录第 6,009 步的阿岑回复和一张订单。不能据此确定是磁盘、调度还是绘制延迟。保留失败日志，不计为通过。后来在相同 6.5 秒判据下重新走完全套客户端用例；发布验收以完整通过的一轮计。</li>
-</ol>
-<p><strong>恢复</strong>：确认游戏已退出，先把当前 <code>%APPDATA%\FOGTIDE\Voyages</code> 整个目录另存，再放回完整备份。损坏的最新代可能回到上一次有效进度。重试另开分支，不原地改写死亡档。磁盘错误持续时，勿自行改名覆盖任一代。</p>
-<h3 id="qa-5"><small>05</small>运行时表现与限制</h3>
-<p>测试机：Windows 11 企业版 x64（26200），i7-12700，约 31.7 GiB 内存，RTX 3070 8 GiB（驱动 616.56）。目标为 1920×1080、标准画面 60 帧、帧间隔 P95 ≤20 毫秒、接管 ≤100 毫秒，模拟步 P95 &gt;10 毫秒预警。</p>
-<p><strong>实际地图</strong>：三档 × 营地 / 北林 / 浅滩 × 自然分布 / 将人群聚到附近。后者是人为安排的初始站位。每场窗口 21 秒，另在相同起点量 600 个逻辑步。共 22,643 帧，59.91–59.95 fps，单场最差 P95 / P99 为 16.8 / 16.8 毫秒；超过 50 毫秒共 0 帧，最长 50 毫秒。72 次接管，最慢 20.6 毫秒。最慢一组逻辑步 P95 为 0.0398 毫秒。</p>
-<details class="regions"><summary>0.6.0 历史记录 · 逐场查看 18 组实图测量</summary>
+<h3 id="qa-4"><small>04</small>帧时间与接管</h3>
+<p>原生 1920×1080 下，三档地图的北林、营地、浅滩各测自然与聚集两种情况。18 组实图的帧间隔 P95 最高 5.7 毫秒，最慢接管 52.5 毫秒。<a href="qa/measurements.json">实机数据和程序散列</a></p>
+<details class="regions"><summary>逐场查看 18 组实图测量</summary>
 <p>帧间隔、接管与逻辑步都用毫秒。每场接管只记录 4 次，不能把单个地点的最大值当作普遍上界。</p>
 <div class="wide" tabindex="0" role="region" aria-label="十八个实图场景测量">
 <table><thead><tr><th>场景</th><th>站位</th><th>帧数</th><th>fps</th><th>帧 P95</th><th>最慢帧</th><th>最慢接管</th><th>逻辑 P95</th></tr></thead>
-<tbody><tr><th scope="row">小 · 北林</th><td>自然</td><td>1257</td><td>59.91</td><td>16.8</td><td>50</td><td>15.2</td><td>0.0398</td></tr>
-<tr><th scope="row">小 · 北林</th><td>聚集</td><td>1259</td><td>59.95</td><td>16.8</td><td>33.2</td><td>16.5</td><td>0.021</td></tr>
-<tr><th scope="row">小 · 营地</th><td>自然</td><td>1259</td><td>59.95</td><td>16.8</td><td>33.3</td><td>14.3</td><td>0.012</td></tr>
-<tr><th scope="row">小 · 营地</th><td>聚集</td><td>1257</td><td>59.91</td><td>16.8</td><td>49.9</td><td>13.9</td><td>0.012</td></tr>
-<tr><th scope="row">小 · 浅滩</th><td>自然</td><td>1258</td><td>59.91</td><td>16.8</td><td>49.9</td><td>16</td><td>0.0102</td></tr>
-<tr><th scope="row">小 · 浅滩</th><td>聚集</td><td>1257</td><td>59.91</td><td>16.8</td><td>50</td><td>18.5</td><td>0.016</td></tr>
-<tr><th scope="row">中 · 北林</th><td>自然</td><td>1258</td><td>59.95</td><td>16.8</td><td>33.3</td><td>14.7</td><td>0.0168</td></tr>
-<tr><th scope="row">中 · 北林</th><td>聚集</td><td>1259</td><td>59.95</td><td>16.8</td><td>33.3</td><td>16.3</td><td>0.0136</td></tr>
-<tr><th scope="row">中 · 营地</th><td>自然</td><td>1258</td><td>59.95</td><td>16.8</td><td>33.2</td><td>13.9</td><td>0.0119</td></tr>
-<tr><th scope="row">中 · 营地</th><td>聚集</td><td>1258</td><td>59.91</td><td>16.8</td><td>50</td><td>8</td><td>0.0103</td></tr>
-<tr><th scope="row">中 · 浅滩</th><td>自然</td><td>1258</td><td>59.95</td><td>16.8</td><td>33.4</td><td>14.4</td><td>0.0099</td></tr>
-<tr><th scope="row">中 · 浅滩</th><td>聚集</td><td>1258</td><td>59.91</td><td>16.8</td><td>50</td><td>18.8</td><td>0.0107</td></tr>
-<tr><th scope="row">大 · 北林</th><td>自然</td><td>1258</td><td>59.91</td><td>16.8</td><td>49.9</td><td>18.1</td><td>0.0172</td></tr>
-<tr><th scope="row">大 · 北林</th><td>聚集</td><td>1258</td><td>59.91</td><td>16.8</td><td>49.9</td><td>15.3</td><td>0.0166</td></tr>
-<tr><th scope="row">大 · 营地</th><td>自然</td><td>1257</td><td>59.91</td><td>16.8</td><td>50</td><td>10.3</td><td>0.0181</td></tr>
-<tr><th scope="row">大 · 营地</th><td>聚集</td><td>1258</td><td>59.91</td><td>16.8</td><td>50</td><td>13.2</td><td>0.0111</td></tr>
-<tr><th scope="row">大 · 浅滩</th><td>自然</td><td>1259</td><td>59.95</td><td>16.8</td><td>33.3</td><td>14</td><td>0.0148</td></tr>
-<tr><th scope="row">大 · 浅滩</th><td>聚集</td><td>1257</td><td>59.91</td><td>16.8</td><td>50</td><td>20.6</td><td>0.0179</td></tr></tbody></table>
+<tbody><tr><th scope="row">小 · 北林</th><td>自然</td><td>3723</td><td>177.23</td><td>5.7</td><td>111.1</td><td>11.5</td><td>0.1851</td></tr>
+<tr><th scope="row">小 · 北林</th><td>聚集</td><td>3628</td><td>172.98</td><td>5.7</td><td>111.1</td><td>52.5</td><td>0.0949</td></tr>
+<tr><th scope="row">小 · 营地</th><td>自然</td><td>3722</td><td>177.14</td><td>5.7</td><td>111.1</td><td>17</td><td>0.0526</td></tr>
+<tr><th scope="row">小 · 营地</th><td>聚集</td><td>3627</td><td>172.84</td><td>5.7</td><td>111</td><td>14.3</td><td>0.0425</td></tr>
+<tr><th scope="row">小 · 浅滩</th><td>自然</td><td>3733</td><td>177.66</td><td>5.7</td><td>110.9</td><td>33.7</td><td>0.0603</td></tr>
+<tr><th scope="row">小 · 浅滩</th><td>聚集</td><td>3669</td><td>174.71</td><td>5.7</td><td>116.7</td><td>16.5</td><td>0.0516</td></tr>
+<tr><th scope="row">中 · 北林</th><td>自然</td><td>3733</td><td>177.66</td><td>5.7</td><td>111.2</td><td>10.8</td><td>0.0772</td></tr>
+<tr><th scope="row">中 · 北林</th><td>聚集</td><td>3627</td><td>172.89</td><td>5.7</td><td>111.2</td><td>45.4</td><td>0.0705</td></tr>
+<tr><th scope="row">中 · 营地</th><td>自然</td><td>3739</td><td>177.99</td><td>5.7</td><td>111.1</td><td>11.1</td><td>0.0552</td></tr>
+<tr><th scope="row">中 · 营地</th><td>聚集</td><td>3646</td><td>173.75</td><td>5.7</td><td>105.6</td><td>19.4</td><td>0.0449</td></tr>
+<tr><th scope="row">中 · 浅滩</th><td>自然</td><td>3737</td><td>177.9</td><td>5.7</td><td>105.5</td><td>10.3</td><td>0.0428</td></tr>
+<tr><th scope="row">中 · 浅滩</th><td>聚集</td><td>3681</td><td>175.14</td><td>5.7</td><td>99.9</td><td>14.8</td><td>0.0428</td></tr>
+<tr><th scope="row">大 · 北林</th><td>自然</td><td>3735</td><td>177.9</td><td>5.7</td><td>94.4</td><td>11.5</td><td>0.0604</td></tr>
+<tr><th scope="row">大 · 北林</th><td>聚集</td><td>3654</td><td>173.9</td><td>5.7</td><td>105.6</td><td>42.1</td><td>0.0703</td></tr>
+<tr><th scope="row">大 · 营地</th><td>自然</td><td>3752</td><td>178.61</td><td>5.7</td><td>100</td><td>11</td><td>0.0559</td></tr>
+<tr><th scope="row">大 · 营地</th><td>聚集</td><td>3663</td><td>174.56</td><td>5.7</td><td>100.1</td><td>22.6</td><td>0.0442</td></tr>
+<tr><th scope="row">大 · 浅滩</th><td>自然</td><td>3745</td><td>178.37</td><td>5.7</td><td>105.6</td><td>10.2</td><td>0.0591</td></tr>
+<tr><th scope="row">大 · 浅滩</th><td>聚集</td><td>3646</td><td>173.57</td><td>5.7</td><td>105.5</td><td>13.7</td><td>0.0497</td></tr></tbody></table>
 </div></details>
-<p><strong>合成人群</strong>：与发行包同一主进程代码、桥接脚本和渲染文件，模拟进程换成专用布景，每轮 30 分钟。3 人或 20 名近处加 80 名远处，每 120 秒换天气。并非正常世界能同时招到 100 人；不含真实生态和存盘压力。接管从输入 T 托管后按 W/S 的事件算到首个显示「手动」的绘制回调，不是显示器端到端或首次物理位移。</p>
-<div class="wide numeric" role="region" aria-label="模式对照表" tabindex="0"><table>
-<thead>
-<tr>
-<th>模式</th>
-<th align="right">近处 / 总人数</th>
-<th align="right">帧率</th>
-<th align="right">帧间隔 P95 / P99 (ms)</th>
-<th align="right">逻辑步 P95 (ms)</th>
-<th align="right">最慢接管 (ms)</th>
-<th align="right">整卡峰值 (MiB)</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>规则</td>
-<td align="right">3 / 3</td>
-<td align="right">60.00</td>
-<td align="right">16.8 / 16.8</td>
-<td align="right">0.054</td>
-<td align="right">18.4</td>
-<td align="right">2604</td>
-</tr>
-<tr>
-<td>规则</td>
-<td align="right">20 / 100</td>
-<td align="right">60.00</td>
-<td align="right">16.8 / 16.8</td>
-<td align="right">0.167</td>
-<td align="right">19.1</td>
-<td align="right">2674</td>
-</tr>
-<tr>
-<td>2B</td>
-<td align="right">3 / 3</td>
-<td align="right">60.00</td>
-<td align="right">16.8 / 16.8</td>
-<td align="right">0.052</td>
-<td align="right">18.5</td>
-<td align="right">3902</td>
-</tr>
-<tr>
-<td>2B</td>
-<td align="right">20 / 100</td>
-<td align="right">60.00</td>
-<td align="right">16.8 / 16.8</td>
-<td align="right">0.176</td>
-<td align="right">19.5</td>
-<td align="right">4012</td>
-</tr>
-<tr>
-<td>4B</td>
-<td align="right">3 / 3</td>
-<td align="right">60.00</td>
-<td align="right">16.8 / 16.8</td>
-<td align="right">0.052</td>
-<td align="right">19.5</td>
-<td align="right">5397</td>
-</tr>
-<tr>
-<td>4B</td>
-<td align="right">20 / 100</td>
-<td align="right">60.00</td>
-<td align="right">16.8 / 16.8</td>
-<td align="right">0.187</td>
-<td align="right">19.4</td>
-<td align="right">5521</td>
-</tr>
-</tbody></table></div>
-<p>共 1,080 次接管，未漏记；显存取设备采样值，<strong>含其他程序</strong>。2B、4B 四轮每轮调用 121 次，推理失败数为零，正确率另计。专用布景的 6 场在磁盘重试改动前完成，布景本身不加载桌面存储模块。汇总时复核了每场的主程序脚本、桥接、渲染和布景字节。</p>
-<ul>
-<li><strong>兼容画面</strong>：两个窗口各观察 20 秒。1280×720：30 帧/秒、P95 33.4 毫秒，内部画布 1280×720；1920×1080：30 帧/秒、P95 33.4 毫秒，内部画布 1706×960。静音前、静音、重启后、再开启时的 Electron 可听信号依次为有、无、无、有。不是人工音质评审。</li>
-<li><strong>暂停</strong>：发行程序实际最小化 7,200,018 毫秒（41 个窗口状态样本），还原后由第 6022 步推进至 6032 步，期间未改时间或存档。还原仍停在暂停界面，继续后确认位置变化。不是关闭游戏后的离线模拟。</li>
-<li><strong>可选语言</strong>：本机另装 Qwen3.5 2B、4B 量化权重。附加 65 个直接标签探针包含正常会被规则拦截的内容，2B 为 58/65，中位 / P95 为 206 / 234 毫秒；4B 为 62/65，244 / 273 毫秒。两组错误建议下发均为零，排队压力时第 5 项被拒。探针与 120 句规则回归不是同一种指标；未做开放对话、语音或陌生玩家盲测。默认包不含权重，另实测过有模型和缺模型的客户端路径。</li>
-<li><strong>OpenGame</strong>：本机工作室项目已通过校验，0 条警告，15 条操作断言、8 条逻辑自检。它用同一世界规则，预览档只活在当前页。见<a href="qa/studio.jpg">实际预览</a>和<a href="#studio">部署说明</a>。</li>
-<li><strong>避雨时人物重叠</strong>：第 15 日下雨，老汀、阿岑和禾青在篷内站到了同一点，纸片会互相挡住。可按 <strong>Q</strong> 轮换附近目标，看清画面上的名字后按 <strong>E</strong>。另复制这一日原始晨档开分支，实测从「查看避雨篷」切到阿岑、再到<a href="qa/shelter.jpg">禾青</a>，两次打开的<a href="qa/shelter.json">交谈草稿称呼</a>都正确，未发送。角色遮挡仍存在。</li>
-<li><strong>尚未验证</strong>：没有第二台机器、6 GiB 显卡、其他 Windows 版本、断电破坏实测，也没有真人对美术辨识、按键手感和长期难度做盲评。这些数据不等于最低硬件要求。</li>
-</ul>
-<h3 id="qa-6"><small>06</small>复查入口</h3>
-<p>干净归档在另一目录安装依赖，复跑类型、规则、存档及语料，再打出独立 Windows 目录。<strong>运行目录 19/19，发行目录 81/81 文件逐项 SHA-256 相同</strong>。构建环境为 Node 24.22.1、npm 11.19.1、Python 3.12.14、Electron 45.8.3。验证 ZIP 时还会检查每个文件的 CRC、SHA-256、报告所指程序、构建版本和手册。</p>
-<p>以下从仓库根执行。每次验收使用新标签。长测会真实占用本机，请逐条运行，不要在实机计时期间同时跑 CPU 加速模拟。</p>
-<pre><code class="language-powershell">npm.cmd ci
-python tools/import_content.py --check
-npm.cmd run test:unit
-npm.cmd run package
-$exe = &#39;--exe=dist/FOGTIDE-win32-x64/FOGTIDE.exe&#39;
-npm.cmd run test:windows -- --run=accept01 --offline
-node tools/first-night.mjs --run=lesson01 --offline $exe
-node tools/share-check.mjs --run=share01 --scale --offline $exe
-node tools/compat-check.mjs --run=compat01 --scale --offline $exe
-node tools/region-check.mjs --run=coast01 --scale --seconds=21 --offline $exe
-node tools/region-check.mjs --run=cpu01 --cpu
-node tools/minimize.mjs --run=rest01 --seconds=7200 --scale --offline $exe
-node tools/season-check.mjs --run=season01 --nights=28 --offline $exe
-</code></pre>
-<ul>
-<li>地图与规则：<code>npm.cmd run test:maps</code>；<code>node tools/rig-check.mjs build/proof/rig01</code> 检查纸娃娃。<code>npm.cmd run test:voyage</code> 搭配 <code>FOG_SIZE</code>、<code>FOG_PACT</code>、<code>FOG_REPLAY</code> 走两条长线。见<a href="../README.md">开发说明</a>。</li>
-<li>托管：<code>npm.cmd run test:chronicle</code>。<code>FOG_SIZE</code> 为 <code>small/medium/large</code>，<code>FOG_DAYS</code> 为夜数上限；不设干预变量为起点一次 T，<code>FOG_REARM=1</code> 为获救后重新开启托管，<code>FOG_TIDY=1</code> 另清理过期物。后二者不要同时启用。输出目录内 <code>history.ndjson</code> 记观测，<code>controls.ndjson</code> 记输入。可用 <code>node tools/history-check.mjs --run=history01 --source=chronicle-XXXXXX --offline --scale $exe</code> 读取已经结束且老汀还活着的试验目录，将参数换为实际目录名。</li>
-<li>合成场：<code>node tools/bench.mjs --run=bench01 --seconds=1800 --actors=3 --scale</code>。另测 <code>--actors=20</code>；可选模式先按<a href="language.txt">语意辅助说明</a>准备本机推理环境，令 <code>FOGTIDE_LANGUAGE_HOME</code> 指向 Language 的绝对路径，再指定 <code>--language=2B</code> 或 <code>--language=4B</code>。生成的快照只作测试，勿当作玩家存档。</li>
-<li>测试数据留在本地 <code>build/proof</code>、<code>build/tests</code> 的隔离目录。版本包只带可复核摘要，不上传测试档、模型目录或本机操作日志。</li>
-</ul>
+<p><strong>合成人群</strong>　规则、2B、4B 各测 3 人和 20 人近场，后者另有 80 人远场。共六场，每场 30 分钟、180 次接管。各场帧间隔 P95 最高 5.7 毫秒，最慢接管 17.5 毫秒。1,080 次手动接管均收到响应，484 次本地推理请求无失败。使用同版渲染器和桌面外壳，模拟器换成专用负载场景。</p>
+<h3 id="qa-5"><small>05</small>文件恢复与重建</h3>
+<p>独立档案最小化 13,800 秒，恢复后由第 6021 步继续，移动后第 6031 步。短暂文件占用自动重试成功，持续占用触发暂停，保留原页，解除后能手动保存并继续。两次独立构建各核对运行目录 19 份文件、Windows 包 81 份文件，SHA-256 完全一致。<a href="qa/storage.json">存储和重建</a></p>
+<h3 id="qa-6"><small>06</small>限制与复验</h3>
+<p>首次启动可选 2B 模型时出现预热超时。缓存建立后按原超时重测，两个档位各五次推理成功。基础口令不依赖模型。长期托管不能保证玩家和居民存活。觅食优先采三份潮菜，未覆盖全部替代食谱。敌人动作在既有造型上叠加。未实测五人静音辨识、落脚漂移上限和逐项百次操作延迟。</p>
+<p>执行 npm.cmd run test:unit、npm.cmd run test:maps、npm.cmd run test:regions。Windows 端按 README 的命令使用新的运行目录，再对同一程序运行 tools/first-night.mjs、tools/companion-check.mjs、tools/season-check.mjs 和 tools/history-check.mjs。长线脚本的 FOG_TIDY_AFTER 以秒设定清晨首次清包时间。</p>
 
   <div class="end"><a href="QA.md">Markdown 原稿 ↗</a><a href="#top">返回页首 ↑</a></div></article>
 <article aria-labelledby="studio"><h2 id="studio"><small>03 / 03</small>OpenGame 部署</h2>

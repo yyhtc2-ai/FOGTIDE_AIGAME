@@ -12,7 +12,7 @@
 
 阿岑在北林砍柴，潮水很快会截断浅滩。你可以跟上去，把六捆改成四捆，给他留足回程时间；也可以留守灯旁，等他真正把柴送回来。等人走出画面，再喊就来不及了。
 
-[GitHub 版本与下载](https://github.com/yyhtc2-ai/FOGTIDE_AIGAME/releases)　·　[本地总目录](打开这里.html)　·　[实现与验收手记](docs/fieldbook.html)　·　[图解手册 PDF](docs/guide.pdf)　·　[文字说明](docs/windows.txt)　·　[实测记录](docs/QA.md)　·　[实现索引](docs/Implementation.md)　·　[技术详细设计](DesignPlan/FOGTIDE_技术详细设计.md)
+[下载 0.7.0 Windows x64](https://github.com/yyhtc2-ai/FOGTIDE_AIGAME/releases/download/v0.7.0/FOGTIDE-v0.7.0-win-x64.zip)　·　[设计资料 ZIP](https://github.com/yyhtc2-ai/FOGTIDE_AIGAME/releases/download/v0.7.0/FOGTIDE-v0.7.0-Design.zip)　·　[发布记录与校验](https://github.com/yyhtc2-ai/FOGTIDE_AIGAME/releases/tag/v0.7.0)　·　[本地总目录](打开这里.html)　·　[实现与验收手记](docs/fieldbook.html)　·　[图解手册 PDF](docs/guide.pdf)　·　[文字说明](docs/windows.txt)　·　[实测记录](docs/QA.md)　·　[实现索引](docs/Implementation.md)　·　[技术详细设计](DesignPlan/FOGTIDE_技术详细设计.md)
 
 ![首夜的盐脊营地，Windows 客户端实机画面](docs/images/shore.jpg)
 

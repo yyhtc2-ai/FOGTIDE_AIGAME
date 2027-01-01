@@ -1,0 +1,30 @@
+{
+  "inputs": {
+    "exe": "05afdf13d9a48bd125eb504c0689858dab48b1767debcae68c79e1abdec0668e",
+    "asar": "1cff84e5b79dc632932997fd6b941e1b26be15e7e6cc74b1a063eb68a0880afe",
+    "catalog": "e828a60e9b9f6d739ecf077cb05144e8e9e07f03a973211149ffaa88f3d5f03e",
+    "fingerprint": "44e55b75da7d8a7218a49619820c1e6a20895148dd5e4f9e6f81f73121320909",
+    "guide": "1d8d4dd70625fcd56456b137acce4ba92f420495b3ef5888212cb7beaadc4474",
+    "main": "3005cd2589e2e56b9169c887398743a37c04dd310b07c07131ca75c99181c8ba",
+    "preload": "481ef182ecd909ba7022df5b7498dc6fde243dc15353102922bf42c3bac12a13",
+    "simulation": "33509d77034bd72a0b14448d257ea5323f88db1b382af3d7c27cc35e311085a4",
+    "renderer": "eb604cc1ab870b2c3732b1b39bd0227ce2cdc2222d5506185839e1870dc94955"
+  },
+  "day": 15,
+  "source": "dawn only",
+  "seen": [
+    {
+      "tip": "E与阿岑交谈",
+      "draft": "阿岑，"
+    },
+    {
+      "tip": "E与禾青交谈",
+      "draft": "禾青，"
+    }
+  ],
+  "position": [
+    -4.4,
+    -0.3
+  ],
+  "from": "57eb1dc0395ba222dc008762b8b5af737ff4356bf7af2abdc603898a305c0483"
+}

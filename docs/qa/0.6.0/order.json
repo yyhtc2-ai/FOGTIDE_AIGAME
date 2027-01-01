@@ -1,0 +1,67 @@
+{
+  "size": "medium",
+  "npc": 18,
+  "approach": 3200,
+  "frames": [
+    {
+      "name": "start",
+      "display": {
+        "width": 1603,
+        "height": 903,
+        "dpr": 1.75
+      },
+      "t": null,
+      "qa": []
+    },
+    {
+      "name": "island",
+      "display": {
+        "width": 1603,
+        "height": 903,
+        "dpr": 1.75
+      },
+      "t": null,
+      "qa": []
+    },
+    {
+      "name": "heard",
+      "display": {
+        "width": 1603,
+        "height": 903,
+        "dpr": 1.75
+      },
+      "t": "第 1 日　·　回青季\n05:25\n暮光",
+      "qa": []
+    },
+    {
+      "name": "missed",
+      "display": {
+        "width": 1603,
+        "height": 903,
+        "dpr": 1.75
+      },
+      "t": "第 1 日　·　回青季\n05:28\n暮光",
+      "qa": []
+    },
+    {
+      "name": "delivered",
+      "display": {
+        "width": 1603,
+        "height": 903,
+        "dpr": 1.75
+      },
+      "t": "第 1 日　·　回青季\n05:51\n暮光",
+      "qa": []
+    }
+  ],
+  "deliveries": [
+    {
+      "seq": 17,
+      "tick": 6941,
+      "type": "deliver",
+      "who": "cen",
+      "info": "17:2:1 bundle 4"
+    }
+  ],
+  "t": 7023
+}

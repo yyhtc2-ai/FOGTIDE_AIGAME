@@ -1,14 +1,14 @@
 {
   "size": "medium",
   "npc": 18,
-  "approach": 3200,
+  "approach": 1460,
   "frames": [
     {
       "name": "start",
       "display": {
-        "width": 1603,
-        "height": 903,
-        "dpr": 1.75
+        "width": 1600,
+        "height": 900,
+        "dpr": 1
       },
       "t": null,
       "qa": []
@@ -16,9 +16,9 @@
     {
       "name": "island",
       "display": {
-        "width": 1603,
-        "height": 903,
-        "dpr": 1.75
+        "width": 1600,
+        "height": 900,
+        "dpr": 1
       },
       "t": null,
       "qa": []
@@ -26,31 +26,31 @@
     {
       "name": "heard",
       "display": {
-        "width": 1603,
-        "height": 903,
-        "dpr": 1.75
+        "width": 1600,
+        "height": 900,
+        "dpr": 1
       },
-      "t": "第 1 日　·　回青季\n05:25\n暮光",
+      "t": "第 1 日\n05:25\n暮光 65s",
       "qa": []
     },
     {
       "name": "missed",
       "display": {
-        "width": 1603,
-        "height": 903,
-        "dpr": 1.75
+        "width": 1600,
+        "height": 900,
+        "dpr": 1
       },
-      "t": "第 1 日　·　回青季\n05:28\n暮光",
+      "t": "第 1 日\n05:26\n暮光 64s",
       "qa": []
     },
     {
       "name": "delivered",
       "display": {
-        "width": 1603,
-        "height": 903,
-        "dpr": 1.75
+        "width": 1600,
+        "height": 900,
+        "dpr": 1
       },
-      "t": "第 1 日　·　回青季\n05:51\n暮光",
+      "t": "第 1 日\n05:51\n暮光 39s",
       "qa": []
     }
   ],
@@ -63,5 +63,5 @@
       "info": "17:2:1 bundle 4"
     }
   ],
-  "t": 7023
+  "t": 7024
 }
