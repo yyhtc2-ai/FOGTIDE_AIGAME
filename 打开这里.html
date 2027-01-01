@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>雾潮守灯人 · 试玩与设计档案</title>
+<style>
+:root{--ink:#0f2728;--light:#f9f1d9;--sail:#c6d8cc;--fog:#9cbab4;--gold:#ffd492;--tide:#84cec2;--line:#3e5956;--type:Georgia,"Songti SC","STSong","SimSun",serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--light);background:#0b2224;font:16px/1.78 "Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif}
+header,.wrap,footer{width:min(92%,1280px);margin:auto}
+a{color:var(--tide);text-underline-offset:.34em;text-decoration-thickness:1px}
+a:hover,a:focus-visible{color:var(--gold)}
+button{font:inherit;cursor:pointer;color:inherit;background:none;border:0}
+:focus-visible{outline:3px solid #f39c66;outline-offset:4px}
+h1,h2,h3,figure,p{margin:0}
+h1,h2,h3{font-family:var(--type);text-wrap:balance}
+h1{font-size:clamp(46px,5.4vw,74px);letter-spacing:.034em;line-height:1.18;margin:.28em 0 .38em}
+h2{font-size:clamp(30px,3.2vw,46px);letter-spacing:.025em;line-height:1.28;margin:.26em 0 .45em}
+p{color:var(--sail)}
+header,.mark,nav,.cta,.section-top,figcaption,.measure,.fine,.tag{display:flex;align-items:center;gap:22px}
+header,.section-top,figcaption,footer,.measure,.fine{justify-content:space-between}
+header{min-height:76px;border-bottom:1px solid var(--line)}
+nav a,.mark,.button,.read,.gallery a,footer a{text-decoration:none}
+nav a{color:var(--sail);font-size:15px}
+nav a:last-child{border-left:1px solid var(--line);padding-left:20px}
+.mark{gap:10px;color:var(--gold);font:700 19px/1 Georgia,serif;letter-spacing:.15em}
+.mark svg{width:43px;height:43px}
+.kicker,.measure,.tag,figcaption,.fine{font-size:14px;color:var(--fog)}
+.kicker,.tag{font-weight:600;color:var(--gold);letter-spacing:.07em}
+.kicker b{font:italic 23px/1 var(--type);letter-spacing:.02em;color:var(--gold);padding-right:8px}
+.tag{gap:12px}
+.tag:before{content:"";width:25px;border-top:1px solid var(--gold)}
+.mast{background:radial-gradient(ellipse at 69% 50%,#243f3a44,transparent 70%),linear-gradient(#10272b,#0e2c2d);border-bottom:1px solid var(--line)}
+.mast .wrap{display:grid;align-items:center;grid-template-columns:.88fr 1.45fr;gap:5%;padding:clamp(42px,5.3vw,80px) 0}
+.lead{font:clamp(17px,1.45vw,21px)/1.9 var(--type);max-width:24em}
+.cta{gap:20px;flex-wrap:wrap;margin:30px 0 16px}
+.button{display:inline-flex;gap:22px;align-items:center;padding:12px 20px;line-height:1.6;background:var(--gold);color:var(--ink);font-weight:700}
+.button:hover,.button:focus-visible{background:#fff2cf;color:#102829}
+.note{font-size:14px;color:var(--fog);line-height:1.8}
+.picture{display:block;position:relative;width:100%;padding:0;cursor:zoom-in}
+.picture:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px #d8cc9a60;pointer-events:none}
+.picture:hover:after{box-shadow:inset 0 0 0 2px var(--gold)}
+img{display:block;max-width:100%;width:100%;height:auto}
+.picture img{aspect-ratio:16/9;object-fit:contain;background:#0b191b}
+figcaption{font-size:13px;gap:12px;padding-top:10px}
+figcaption span:last-child{color:var(--tide)}
+.section{padding-block:clamp(42px,5vw,70px);border-bottom:1px solid var(--line)}
+.section-top{align-items:flex-end;flex-wrap:wrap;gap:8px;margin-bottom:24px}
+.section-top h2{margin-bottom:0}
+.section-top p{font-size:15px}
+.story{display:grid;grid-template-columns:1.5fr .9fr;gap:5%;align-items:center}
+.steps{border-top:1px solid var(--line)}
+.steps button{text-align:left;display:block;width:100%;padding:18px 16px;border-bottom:1px solid var(--line);position:relative}
+.steps button[aria-pressed=true]{background:linear-gradient(90deg,#1b403b,transparent);box-shadow:inset 3px 0 var(--gold)}
+.steps button:hover{background-color:#1a3836}
+.steps strong{display:block;font-size:19px;font-family:var(--type);color:var(--light)}
+.steps button[aria-pressed=true] strong{color:var(--gold)}
+.steps i,.list small,.proof b{font-family:Georgia,"SimSun",serif;font-variant-numeric:tabular-nums}
+.steps i{font-weight:400;color:var(--tide);font-size:17px;margin-right:16px}
+.steps small{display:block;font-size:15px;color:var(--sail);line-height:1.75;margin-top:7px}
+.measure{margin-top:25px;flex-wrap:wrap;gap:12px}
+.route{display:grid;grid-template-columns:repeat(3,1fr);gap:4%;margin-top:32px}
+.route h3{font-size:24px;color:var(--gold);margin-bottom:10px}
+.list{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding:12px 0}
+.list strong{color:var(--light);font-weight:500;flex:1}
+.list small{color:var(--fog);font-size:14px;white-space:nowrap}
+.list a{white-space:nowrap;font-size:14px}
+.proof{display:grid;grid-template-columns:1fr 1fr;column-gap:6%;row-gap:24px}
+.proof>div{border-top:1px solid var(--line);padding-top:18px}
+.proof strong{display:block;font-size:18px;font-weight:600;color:var(--light);margin-bottom:6px}
+.proof b{color:var(--gold);font-size:23px;margin-right:10px}
+.proof p{font-size:15px}
+.proof a{display:inline-block;margin:10px 18px 0 0;font-size:14px}
+footer{padding:24px 0 48px}
+.fine{gap:12px;flex-wrap:wrap}
+dialog{background:#091b1d;border:1px solid var(--line);color:var(--light);padding:8px;max-width:98vw;max-height:98dvh}
+dialog::backdrop{background:#031012ec}
+dialog img{width:auto;max-width:min(96vw,1920px);max-height:calc(94dvh - 54px);margin:auto;object-fit:contain}
+dialog .fine{min-height:38px;padding:4px 8px 0}
+dialog button{font-size:16px;line-height:34px;color:var(--gold)}
+body:has(dialog[open]){overflow:hidden}
+@media(max-width:1150px){
+ .mast .wrap{grid-template-columns:.94fr 1.32fr;gap:3.8%}
+ .story{grid-template-columns:1.36fr .94fr;gap:3.8%}
+ .steps button{padding:12px 14px}
+ .route{grid-template-columns:1fr 1fr;gap:26px 6%}
+ .lead{font-family:inherit;font-size:17px}
+ .cta{gap:14px;margin-top:20px}
+ .button{padding:10px 14px;gap:10px}
+}
+@media(max-width:880px){
+ header,.wrap,footer{width:min(90%,700px)}
+ .mast .wrap,.story{display:flex;flex-direction:column;align-items:stretch;gap:26px}
+ .lead{max-width:none}
+ .steps button{padding:14px}
+ .steps small{margin-top:3px}
+ .mark{font-size:16px}
+ .mark svg{width:35px;height:35px}
+ .section-top{align-items:baseline}
+ nav{gap:16px}
+ nav a{font-size:14px}
+ .mast .wrap{padding:34px 0}
+ h1{font-size:clamp(39px,8vw,64px)}
+}
+@media(max-width:650px){
+ header{flex-wrap:wrap;gap:8px;padding:14px 0}
+ nav{width:100%;justify-content:space-between;gap:6px}
+ nav a:last-child{padding-left:10px}
+ .proof,.route{grid-template-columns:1fr;gap:24px}
+ .note,.measure,.fine{font-size:13px}
+ .cta{font-size:15px}
+ .steps strong{font-size:18px}
+ .list{gap:10px}
+ .story{gap:18px}
+ .tag{font-size:13px;letter-spacing:.03em}
+ figcaption{font-size:12px}
+ dialog .fine span{display:none}
+ dialog .fine{justify-content:flex-end}
+}
+.season-lead{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 14px;margin:36px 0 16px}
+.season-lead strong{font:700 22px/1.35 var(--type);color:var(--gold)}
+.seasons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.seasons figcaption{gap:2px;flex-wrap:wrap}
+@media(max-width:1024px){.seasons{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.seasons{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header id="top">
+<a href="#top" class="mark" aria-label="雾潮守灯人档案首页">
+<svg viewBox="0 0 50 50" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+<path d="M2 37Q8 31 14 37T26 37T38 37T48 37M9 44Q14 39 20 44T32 44T42 44" stroke="#84cec2"/>
+<path d="M14 34l2-8h17l2 8M18 25V14h13v11M13 14h23L25 6zM25 6V2M24 15v10M14 20h-5m26 0h6M13 10 9 7m27 3 4-3M12 25l-5 2m30-2 5 2"/>
+</svg>FOGTIDE</a>
+<nav aria-label="资料导航"><a href="#order">实机改令</a><a href="#design">设计档案</a><a href="#tests">测试记录</a><a href="https://github.com/yyhtc2-ai/FOGTIDE_AIGAME/releases/tag/v0.6.0">GitHub ↗</a></nav>
+</header>
+<main>
+<section class="mast"><div class="wrap">
+<div>
+<div class="tag">WINDOWS x64　/　0.6.0 单机试玩</div>
+<h1>雾潮守灯人</h1>
+<p class="lead">风箱灯还缺五捆柴。阿岑已经动身，潮水也快封住浅滩。你是留在灯旁，还是追上去，趁他还听得见再改一次主意？</p>
+<div class="cta"><a class="button" href="docs/guide.html">翻开守灯手册 <span aria-hidden="true">→</span></a><a href="https://github.com/yyhtc2-ai/FOGTIDE_AIGAME/releases/download/v0.6.0/FOGTIDE-v0.6.0-win-x64.zip">下载 Windows 版 ↗</a></div>
+<p class="note">解压整个试玩包，双击 FOGTIDE.exe。<br>无需安装开发平台或模型。此版本未签名。</p>
+</div>
+<figure><a class="picture" data-enlarge href="docs/qa/night.jpg"><img src="docs/qa/night.jpg" width="1920" height="1080" alt="盐脊营地的第一夜。灯光照到帐篷与木箱，浅滩已被潮水封住。"></a>
+<figcaption><span>盐脊营地　/　第一夜 · 潮道封闭</span><span>点图放大　↗</span></figcaption></figure>
+</div></section>
+<div class="wrap">
+<section class="section" id="order">
+<div class="section-top"><div><div class="kicker"><b>01</b> WINDOWS 实机记录</div><h2>两次改令，他只听见一次</h2></div><p>同一趟北林任务 · 点击步骤看原图</p></div>
+<div class="story">
+<figure>
+<a class="picture" data-enlarge id="view" href="docs/qa/heard.jpg"><img id="frame" src="docs/qa/heard.jpg" width="1603" height="903" alt="同屏时阿岑听见了把六捆改为四捆的请求。"></a>
+<figcaption><span id="which" aria-live="polite">改令 1 / 3　·　仍在画面内</span><span>点图放大　↗</span></figcaption>
+</figure>
+<div class="steps" role="group" aria-label="切换派工实录">
+<button type="button" data-frame="heard" data-note="仍在画面内" aria-pressed="true"><strong><i>01</i>跟上他，六捆改四捆</strong><small>先让阿岑去北林砍六捆。跟着他一起走，趁他还在画面里，把总数改成四捆。</small></button>
+<button type="button" data-frame="missed" data-note="离屏，改令未送达" aria-pressed="false"><strong><i>02</i>走远了，再喊六捆</strong><small>阿岑离开画面。即使叫出他的名字，他也听不见。刚才那笔四捆的委托仍然有效。</small></button>
+<button type="button" data-frame="delivered" data-note="回营，四捆入箱" aria-pressed="false"><strong><i>03</i>回到营地，查木箱</strong><small>第 17 号委托只交了一次货：四捆。每捆能烧 20 秒，整夜有 90 秒。还得自己补一捆。</small></button>
+</div></div>
+<div class="measure"><span>新手路线：05:00 直接请他备五捆。06:20–06:30 到灯前按 E，选营箱添柴。</span><a href="docs/qa/order.json">核对这一单的回执 ↗</a></div>
+</section>
+<section class="section" id="design">
+<div class="section-top"><div><div class="kicker"><b>02</b> 设计档案</div><h2>从纸上营地到可玩的海岸</h2></div><p>按版本保留原案 · 实机以 0.6.0 为准</p></div>
+<div class="route">
+<div><h3>策划与数值</h3>
+<div class="list"><strong>开发设计案</strong><small>0.4</small><a href="DesignPlan/FOGTIDE_开发设计案.html" aria-label="开发设计案 · 网页">网页</a><a href="DesignPlan/FOGTIDE_开发设计案.pdf" aria-label="开发设计案 · PDF">PDF</a></div>
+<div class="list"><strong>系统功能与数值</strong><small>0.5</small><a href="DesignPlan/FOGTIDE_系统功能与数值设计.html" aria-label="系统功能与数值 · 网页">网页</a><a href="DesignPlan/FOGTIDE_系统功能与数值设计.pdf" aria-label="系统功能与数值 · PDF">PDF</a></div>
+<div class="list"><strong>策划配置</strong><small>16 表</small><a href="DesignPlan/FOGTIDE_策划配置.xlsx" aria-label="策划配置 · XLSX">XLSX</a></div>
+<div class="list"><strong>战斗与生态参数</strong><small>0.5</small><a href="DesignPlan/FOGTIDE_战斗与生态参数.json" aria-label="战斗与生态参数 · JSON">JSON</a></div>
+</div>
+<div><h3>美术与界面</h3>
+<div class="list"><strong>游戏视觉效果</strong><small>0.4</small><a href="DesignPlan/FOGTIDE_游戏视觉效果方案.html" aria-label="游戏视觉效果 · 网页">网页</a><a href="DesignPlan/FOGTIDE_游戏视觉效果方案.pdf" aria-label="游戏视觉效果 · PDF">PDF</a></div>
+<div class="list"><strong>美术与 UI 细化</strong><small>0.5</small><a href="DesignPlan/FOGTIDE_美术与UI细化.html" aria-label="美术与 UI 细化 · 网页">网页</a><a href="DesignPlan/FOGTIDE_美术与UI细化.pdf" aria-label="美术与 UI 细化 · PDF">PDF</a></div>
+<div class="list"><strong>九个独立情境</strong><small>0.5</small><a href="DesignPlan/FOGTIDE_界面交互样机.html" aria-label="九个独立情境 · 界面样机">界面样机</a></div>
+<div class="list"><strong>守灯手册</strong><small>0.6</small><a href="docs/guide.html" aria-label="守灯手册 · 网页">网页</a><a href="docs/guide.pdf" aria-label="守灯手册 · PDF">PDF</a></div>
+</div>
+<div><h3>工程与实测</h3>
+<div class="list"><strong>技术开发方案</strong><small>0.4</small><a href="DesignPlan/FOGTIDE_技术开发方案.html" aria-label="技术开发方案 · 网页">网页</a><a href="DesignPlan/FOGTIDE_技术开发方案.pdf" aria-label="技术开发方案 · PDF">PDF</a></div>
+<div class="list"><strong>技术详细设计</strong><small>0.6</small><a href="DesignPlan/FOGTIDE_技术详细设计.html" aria-label="技术详细设计 · 网页">网页</a><a href="DesignPlan/FOGTIDE_技术详细设计.pdf" aria-label="技术详细设计 · PDF">PDF</a></div>
+<div class="list"><strong>本机开发平台</strong><a href="docs/fieldbook.html#studio" aria-label="本机开发平台 · OpenGame">OpenGame</a></div>
+<div class="list"><strong>Windows 版</strong><a href="docs/fieldbook.html#impl" aria-label="Windows 版 · 实现">实现</a><a href="docs/fieldbook.html#qa" aria-label="Windows 版 · 验收">验收</a></div>
+</div>
+</div>
+</section>
+<section class="section" id="tests">
+<div class="section-top"><div><div class="kicker"><b>03</b> 测试记录</div><h2>这片海岸，经得起什么？</h2></div><a href="docs/fieldbook.html#qa">查看方法、结果与限制 ↗</a></div>
+<div class="proof">
+<div><strong><b>30,000</b>张海岸</strong><p>小、中、大各一万张。逐格检查涨落潮、断绳与架桥后的通路，再写入并读回带全员的模拟晨档。这里测的是地图，不是三万局真人游戏。</p><a href="docs/qa/scenarios.json">地图与生存数据</a></div>
+<div><strong><b>10 + 7</b>格，每个人都一样</strong><p>老汀、同伴与其他住民都只有十格行囊和七个装备位。换锤时要替副手的火把找一个空格，背架也不能替你装下所有东西。</p><a href="docs/images/pack.jpg">查看实机行囊</a><a href="docs/qa/measurements.json">窗口、场景与接管实测</a></div>
+<div><strong><b>28</b>夜之后，天还会亮</strong><p>四季走完，日期、库存和已失去的人不会重置。熄灯不是终点，老汀真正死亡才会结束旅程。托管也要记得检查坏掉的食物。</p><a href="docs/images/signal.jpg">远航信号</a><a href="docs/qa/return.jpg">第 10,001 日读档</a><a href="docs/fieldbook.html#diary">逐日查看四季实测</a><a href="docs/qa/season.json">观测原始数据</a></div>
+<div><strong><b>2</b>代存档，先保住旧旅程</strong><p>短暂占用时程序会重试；持续占用时先暂停。确认磁盘可写后选择「保存旅程」。备份前请正常退出，复制整个 Voyages 目录。</p><a href="docs/qa/locked.jpg">占用提示</a><a href="docs/qa/storage.json">存档与独立构建核对</a></div>
+</div>
+<div class="season-lead"><strong>同一座营地，四次换季</strong><p class="note">中型海岸连续实机记录 · 季节循环，日期不归零</p></div>
+<div class="seasons">
+<figure><a class="picture" data-enlarge href="docs/qa/day-8.jpg"><img src="docs/qa/day-8.jpg" alt="第 8 日，旱雷季清晨，同一局 Windows 实机画面。"></a><figcaption><span>第 8 日 · 旱雷季</span><span>夜长 60 秒</span></figcaption></figure>
+<figure><a class="picture" data-enlarge href="docs/qa/day-15.jpg"><img src="docs/qa/day-15.jpg" alt="第 15 日，锈雨季清晨，同一局 Windows 实机画面。"></a><figcaption><span>第 15 日 · 锈雨季</span><span>夜长 120 秒</span></figcaption></figure>
+<figure><a class="picture" data-enlarge href="docs/qa/day-22.jpg"><img src="docs/qa/day-22.jpg" alt="第 22 日，封潮季清晨，同一局 Windows 实机画面。"></a><figcaption><span>第 22 日 · 封潮季</span><span>夜长 150 秒</span></figcaption></figure>
+<figure><a class="picture" data-enlarge href="docs/qa/day-29.jpg"><img src="docs/qa/day-29.jpg" alt="第 29 日，回青季清晨，同一局 Windows 实机画面。"></a><figcaption><span>第 29 日 · 回青季</span><span>夜长 90 秒</span></figcaption></figure>
+</div>
+</section>
+</div>
+</main>
+<footer><div class="fine"><span>FOGTIDE　/　0.6.0 · 此页与手册可离线阅读，下载与 GitHub 链接需要仓库访问权限。</span><a href="#top">返回顶部 ↑</a></div></footer>
+<dialog id="zoom" aria-label="实机原图"><img id="large" alt=""><div class="fine"><span id="caption"></span><button type="button" id="close">关闭　Esc</button></div></dialog>
+<script>
+'use strict'
+const buttons=Array.from(document.querySelectorAll('[data-frame]'))
+const frame=document.querySelector('#frame'),view=document.querySelector('#view')
+const zoom=document.querySelector('#zoom'),large=document.querySelector('#large')
+for(const [i,button] of buttons.entries()){
+  button.onclick=()=>{
+    for(const item of buttons)item.setAttribute('aria-pressed',String(item===button))
+    const path='docs/qa/'+button.dataset.frame+'.jpg'
+    view.href=path;frame.src=path
+    frame.alt=button.querySelector('small').textContent
+    document.querySelector('#which').textContent='改令 '+(i+1)+' / 3　·　'+button.dataset.note
+  }
+  button.onkeydown=e=>{
+    const delta=({ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1})[e.key]
+    if(!delta)return
+    e.preventDefault()
+    const next=buttons[(i+delta+buttons.length)%buttons.length]
+    next.focus();next.click()
+  }
+}
+for(const a of document.querySelectorAll('[data-enlarge]'))a.onclick=e=>{
+  if(!zoom.showModal||e.ctrlKey||e.shiftKey||e.metaKey||e.altKey)return
+  e.preventDefault();large.src=a.href;large.alt=a.querySelector('img').alt
+  document.querySelector('#caption').textContent=a.parentElement.querySelector('figcaption span').textContent
+  zoom.showModal()
+}
+document.querySelector('#close').onclick=()=>zoom.close()
+zoom.addEventListener('click',e=>{if(e.target===zoom||e.target===large)zoom.close()})
+</script>
+</body>
+</html>

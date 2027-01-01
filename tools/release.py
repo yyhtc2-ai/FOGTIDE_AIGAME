@@ -13,8 +13,11 @@ PKG = json.loads((ROOT / 'package.json').read_text(encoding='utf8'))
 VERSION = PKG['version']
 ARTIFACT = 'FOGTIDE-v' + VERSION
 PLAYER = 'FOGTIDE-win32-x64'
+REPORTS = ('measurements.json', 'scenarios.json', 'storage.json', 'season.json', 'first-night.json')
+READER = ('docs/Implementation.md', 'docs/QA.md', 'OpenGame/README.md', 'docs/qa/season.json',
+          'docs/qa/measurements.json', 'docs/fieldbook.css', 'docs/fieldbook.js')
 EXPECTED = {
-    'FOGTIDE.exe', '开始游戏.txt', 'LICENSE', 'LICENSES.chromium.html', 'THIRD-PARTY.txt',
+    'FOGTIDE.exe', '开始游戏.txt', '守灯手册.pdf', 'LICENSE', 'LICENSES.chromium.html', 'THIRD-PARTY.txt',
     'resources/app.asar', 'resources.pak', 'snapshot_blob.bin', 'v8_context_snapshot.bin', 'version',
     'icudtl.dat', 'd3dcompiler_47.dll', 'dxcompiler.dll', 'electron_wer.dll', 'ffmpeg.dll',
     'vk_swiftshader.dll', 'vk_swiftshader_icd.json', 'vulkan-1.dll',
@@ -61,13 +64,14 @@ def collect_game(folder):
     for file in EXPECTED | {'locales/zh-CN.pak', 'locales/en-US.pak'}:
         require(PLAYER + '/' + file in entries, 'Missing ' + file)
     require(VERSION in (folder / '开始游戏.txt').read_text(encoding='utf8'), 'Version mismatch')
+    require(digest(folder / '守灯手册.pdf') == digest(ROOT / 'docs/guide.pdf'), 'Stale handbook')
     require((folder / 'FOGTIDE.exe').stat().st_size > 1_000_000, 'Empty executable')
     return entries
 
 
 def collect_design():
     selected = {}
-    for name in git('ls-files', '-z', '--', 'DesignPlan', 'docs', 'README.md', 'OpenGame/README.md', 'OpenGame/design').split('\0'):
+    for name in git('ls-files', '-z', '--', 'DesignPlan', 'docs', 'README.md', '打开这里.html', 'OpenGame/README.md', 'OpenGame/design').split('\0'):
         if not name:
             continue
         item = ROOT / name
@@ -76,7 +80,79 @@ def collect_design():
                                         '.json', '.csv', '.xlsx', '.txt', '.css', '.js', '.woff2'}, 'Unexpected design file: ' + name)
         selected['FOGTIDE/' + name] = item
     require('FOGTIDE/DesignPlan/FOGTIDE_技术详细设计.pdf' in selected, 'Missing technical design')
+    require({'FOGTIDE/docs/guide.html', 'FOGTIDE/docs/guide.pdf', 'FOGTIDE/docs/QA.md',
+             'FOGTIDE/docs/Implementation.md', 'FOGTIDE/打开这里.html',
+             *('FOGTIDE/docs/qa/' + n for n in REPORTS)} <= set(selected), 'Missing user guide or QA')
     return selected
+
+
+def check_reader(read):
+    """The offline reader must describe this build, including the final timed run."""
+    source = b'\0'.join(read('FOGTIDE/' + n) for n in READER)
+    marker = 'name="fogtide-source-sha256" content="' + sha256(source).hexdigest() + '"'
+    require(marker.encode('ascii') in read('FOGTIDE/docs/fieldbook.html'), 'Stale or missing fieldbook')
+
+
+def tested_game(evidence, hashes, catalog):
+    """Match the playable build to the exact binary the acceptance runner opened."""
+    require(evidence.get('version') == VERSION, 'Mismatched test version')
+    require(evidence['inputs']['catalog'] == catalog, 'Tested another catalog')
+    for key, leaf in [('exe', 'FOGTIDE.exe'), ('asar', 'resources/app.asar'), ('guide', '守灯手册.pdf')]:
+        require(evidence['inputs'][key] == hashes[PLAYER + '/' + leaf], 'Not the tested release: ' + leaf)
+    require(len(evidence['windows']['cases']) == 12 and evidence['restore']['ms'] >= 7200000, 'Partial desktop trials')
+    require(len(evidence['regional']['results']) == 18 and len(evidence['crowd']['cases']) == 6, 'Missing measurements')
+    require(evidence['outside'] == [], 'Read the performance exceptions before releasing')
+
+
+def validate_reports(reports, hashes, catalog):
+    """Check the archive against immutable evidence, not against an installed copy."""
+    evidence, trials, disk, season, lesson = (reports[n] for n in REPORTS)
+    tested_game(evidence, hashes, catalog)
+    for report in (trials, disk, season, lesson):
+        require(report['inputs'] == evidence['inputs'], 'Reports refer to different builds')
+    require(disk['version'] == trials['version'] == VERSION, 'Different report version')
+    require(evidence['windows']['offline'] and all(c.get('clients', 1) > 0 for c in evidence['windows']['cases']),
+            'Missing offline window checks')
+    require({q['size']: q['unique'] for q in trials['maps']} == dict.fromkeys(('small', 'medium', 'large'), 10000),
+            'Incomplete map sample')
+    for group in ('family', 'beacons', 'guard', 'longGuard', 'rearm', 'tidy'):
+        require([r['size'] for r in trials[group]] == ['small', 'medium', 'large'], group)
+    require(all(r['lastDay'] == 57 and r['reason'] == 'target dawn' for r in trials['guard']), 'Two-cycle tests')
+    require(all(r['reason'] == 'target dawn' and r['lastDay'] == r['requestedNights'] + 1
+                or r['reason'].startswith('death: ') and r['selected'][-1]['death'] is not None
+                for group in ('longGuard', 'rearm', 'tidy') for r in trials[group]), 'Interrupted history')
+    require(season['outcome'] == 'target dawn' and season['nights'] >= 28 and season.get('finished'),
+            'Incomplete real-time run')
+    require([d['day'] for d in season['days']] == list(range(1, season['nights'] + 2)), 'Missing a dawn')
+    require(season['wallSeconds'] >= (season['nights'] * 9600 - 6000) / 20 - 2, 'Not a real-time run')
+    require(season['resumed']['t'] > season['saved']['t'] >= season['nights'] * 9600 and not season['resumed']['auto'],
+            'Missing resume observation')
+    require([f['name'] for f in lesson['frames']] ==
+            ['draft', 'accepted', 'supplied', 'count', 'lit', 'night', 'dawn', 'continued'], 'Quick start coverage')
+    order, fire, sunrise = lesson['events']
+    require(order['type'] == 'deliver' and order['who'] == 'cen' and order['info'].endswith(' bundle 5')
+            and fire['type'] == 'feed' and fire['who'] == 'keeper' and fire['info'] == '5 @ 2000'
+            and order['tick'] < 7600 <= fire['tick'] < 7800 and sunrise['type'] == 'dawn'
+            and sunrise['tick'] == 9600 < lesson['continued'] and lesson['kept'] == 1
+            and lesson['remainingTicks'] == fire['tick'] + 2000 - sunrise['tick'], 'Quick start failed')
+    short, long = disk['fileShare']['release']['attempts']
+    require(short['status'] == 'saved' and long['status'] == 'paused' and long['retried'] and long['intact']
+            and long['noPath'] and long['after'] == long['before'] + 1, 'Windows file contention')
+    build = disk['cleanRebuild']
+    require(re.fullmatch(r'[0-9a-f]{40}', build['source']), 'Missing build revision')
+    repeats = trials['independentMaps']
+    require(repeats['source'] == build['source'] and len(repeats['runs']) == 3 and
+            all({**q, 'ms': x['ms']} == x for q, x in zip(repeats['runs'], trials['maps'])),
+            'Map generation changed in clean build')
+    history = trials['fromRealHistory']
+    require(len(history) == 3 and all(row['initial']['hash'] == run['lastHash'] and
+            row['initial']['day'] == 10001 and row['initial']['step'] < row['legs'][0]['step'] < row['legs'][1]['step']
+            for row, run in zip(history, trials['tidy'])), 'Long save restart evidence missing')
+    expected = build['sections']['dist/' + PLAYER]
+    require(expected['files'] == expected['same'] == len(hashes) and expected['diff'] == [], 'Rebuild differences')
+    require({PLAYER + '/' + key: val for key, val in expected['sha256'].items()} == hashes,
+            'Files do not match independent build')
+    return build['source']
 
 
 def archive(file, entries):
@@ -124,6 +200,20 @@ def verify(dest):
                 with z.open(name) as stream:
                     require(sha(stream) == data['files'][name], name)
         print('Verified ZIP CRC + SHA-256:', file, len(names), results[file], flush=True)
+    if not content.get('candidate'):
+        game, design = ARTIFACT + '-win-x64.zip', ARTIFACT + '-Design.zip'
+        require(set(content['archives']) == {game, design}, 'Missing or extra deliverable')
+        with ZipFile(dest / design) as z:
+            check_reader(z.read)
+            reports = {n: json.loads(z.read('FOGTIDE/docs/qa/' + n)) for n in REPORTS}
+        source = validate_reports(reports, content['archives'][game]['files'], content['inputs']['content/catalog.json'])
+        require(source == content['clientRevision'], 'Client revision mismatch')
+        for name, expected in reports['scenarios.json']['uiFiles'].items():
+            require(expected == content['archives'][design]['files']['FOGTIDE/docs/qa/' + name],
+                    'Wrong desktop proof: ' + name)
+        require(reports['measurements.json']['inputs']['guide'] == content['archives'][design]['files']['FOGTIDE/docs/guide.pdf'],
+                'Two different player guides')
+        print('Verified tested EXE, ASAR, guide, catalog, reports and independent rebuild:', source)
     print('Source', content['revision'], 'via', index)
 
 
@@ -152,7 +242,18 @@ def main():
     }
     bundles = {ARTIFACT + '-win-x64.zip': collect_game(src)}
     if not opts.candidate:
-        bundles[ARTIFACT + '-Design.zip'] = collect_design()
+        design_files = collect_design()
+        check_reader(lambda name: design_files[name].read_bytes())
+        bundles[ARTIFACT + '-Design.zip'] = design_files
+        reports = {n: json.loads((ROOT / 'docs/qa' / n).read_text(encoding='utf8')) for n in REPORTS}
+        expected = {name: digest(item) for name, item in bundles[ARTIFACT + '-win-x64.zip'].items()}
+        tested = validate_reports(reports, expected, data['inputs']['content/catalog.json'])
+        git('merge-base', '--is-ancestor', tested, 'HEAD')
+        require(not git('diff', '--name-only', tested, 'HEAD', '--', 'apps', 'packages', 'content',
+                        'package.json', 'package-lock.json', 'DesignPlan', 'tools/package.mjs', 'tools/build.mjs',
+                        'tools/Install-Language.ps1', 'docs/guide.pdf', 'docs/windows.txt', 'docs/language.txt'),
+                'Game inputs changed since the independent rebuild')
+        data['clientRevision'] = tested
     dest.mkdir(parents=True)
     for name, entries in bundles.items():
         data['archives'][name] = archive(dest / name, entries)
