@@ -20,7 +20,8 @@ try{
   try{
     await page.goto('http://127.0.0.1:32101/?solo-debug')
     await page.waitForSelector('#harbour [data-act="new"]')
-    assert.match(await page.locator('#dialect').innerText(),/本地模型关闭/)
+    assert.match(await page.locator('#dialect').innerText(),/单人 Debug/)
+    assert.equal(await page.locator('#chat').count(),0)
     await click('new')
     await page.selectOption('#soloCast','keeper')
     await click('size:medium');await click('tutorial:yes')
@@ -31,7 +32,7 @@ try{
     await page.waitForSelector('#wait[hidden]',{state:'attached'})
     await read('空手')
     await page.keyboard.down('Control');await page.mouse.click(940,434);await page.keyboard.up('Control')
-    const blocked=page.getByText('攻击需要装备潮叉或碎岩锤。',{exact:false}).first()
+    const blocked=page.getByText('攻击需要装备片石斧、潮叉或碎岩锤。',{exact:false}).first()
     await blocked.waitFor()
     assert.equal(await watch.getAttribute('data-state'),'idle')
     await shot('blocked')
@@ -49,16 +50,16 @@ try{
     await pose('idle')
     await read('片石斧 × 24')
     await shot('canceled')
-    const weight=s=>Number(s.field.match(/负重\s*([\d.]+)\s*\//)?.[1])
+    const weight=s=>Number(s.field.match(/负重\s*([\d.]+)\s*kg/)?.[1])
     const original=weight(steps.find(a=>a.id==='equipped'))
     assert(Number.isFinite(original))
     assert.equal(weight(steps.at(-1)),original)
     for(let i=0;i<16;i++){
       if(await page.locator('[data-act^="use:"]').filter({hasText:'砍树'}).count())break
-      await key('q')
+      await key('g')
       await page.waitForTimeout(95)
     }
-    await key('e')
+    await key('j')
     await pose('fell')
     await read('片石斧 × 23',16800)
     await shot('success')
@@ -86,7 +87,7 @@ try{
     assert.deepEqual(external,[])
     assert(assets.has('view/game.js')&&assets.has('view/world.js'))
     await writeFile(out+'/result.json',JSON.stringify({asar,actor:'老汀',seed:'FOG-01',assets:Object.fromEntries(assets),steps,errors,external},null,2))
-    console.log('PASS · solo UI, unarmed blocked, click tree, X cancel, E restart, one commit and armed miss')
+    console.log('PASS · solo UI, unarmed blocked, click tree, X cancel, J restart, one commit and armed miss')
   }catch(e){
     await shot('failure')
     console.log((await page.locator('body').innerText()).slice(-510))

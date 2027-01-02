@@ -464,7 +464,7 @@ test('30 / four-slot kettle resolves tied priorities by weight and forbids raw t
   assert(transfer(s.player,b,'self',0,1,s.uid()));assert(!b.bag.some(Boolean))
   assert.equal(s.player.pack.bag[0]?.id,'hatchet');check(s)
 })
-test('31 / autonomous cleanup frees three slots without deleting bait or changing a fresh piece',()=>{
+test('31 / slot order stays stable, spoilt stacks are compacted only by direct request',()=>{
   const s=start(),h=s.player,p=h.pack
   const spoiled=(id:'clam'|'soup',n=1)=>{
     const q=s.make(id,n);q.fresh!.fill(0);return q
@@ -477,13 +477,12 @@ test('31 / autonomous cleanup frees three slots without deleting bait or changin
   const raw=p.bag.map(q=>q!.uid)
   advance(s,25)
   assert.deepEqual(p.bag.map(q=>q!.uid),raw,'manual input must retain every slot')
-  send(s,{k:'control',enabled:true,policy:'guard'})
-  advance(s,5)
+  assert(!enqueue(s,1,{k:'control',enabled:true}));compactSpoiled(p,s.t)
   assert.equal(h.pack.bag.filter(q=>!q).length,3)
   assert.equal(h.pack.bag[0]!.n,3);assert.equal(h.pack.bag[6]!.n,3)
   assert.equal(h.pack.bag[9]!.uid,fresh.uid);assert.equal(amount(h.pack.bag,'clam',s.t),1)
   assert.equal(weight(h.pack),before);assert.equal(compactSpoiled(h.pack,s.t),0)
-  assert.equal(s.w.diary.filter(q=>q.type==='merge').length,1);check(s)
+  assert(!s.w.auto);check(s)
 })
 
 test('32 / hand recipes, placement and equipment share one contact second',()=>{

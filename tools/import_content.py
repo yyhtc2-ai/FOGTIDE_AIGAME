@@ -58,7 +58,7 @@ def read_book(filename):
 def compile_content(book, fight):
     v=read_book(book)
     combat=json.loads(fight.read_text('utf-8-sig'))
-    out={'version':1}
+    out={'version':2}
     p={}
     for table in ('调参','生存参数'):
         params={}
@@ -81,7 +81,7 @@ def compile_content(book, fight):
     for k,name,size,unit,chunk,cells,across,blocks,named,extra,total,default in v['地图档位']:
         check(k in ['small','medium','large'] and unit==1 and chunk==32 and size%chunk==0 and 12==named, f'Bad map {k}')
         check((name,size,extra,default)=={'small':('小',256,0,'否'),'medium':('中',384,6,'是'),'large':('大',512,12,'否')}[k],k)
-        out['sizes'][k]=dict(name=name+'型',size=size,chunk=chunk,npc=len(cast)-1,chunks=(size//chunk)**2)
+        out['sizes'][k]=dict(name=name+'型',size=size,chunk=chunk,chunks=(size//chunk)**2)
     out['people']={}
     for k,name,role,traits,stat,mind,trust,loyalty,taboo in v['幸存者']:
         check(all(0<=x<=100 for x in (stat,mind,trust or 0,loyalty or 0)),name)
@@ -91,14 +91,14 @@ def compile_content(book, fight):
     starters = {
         'keeper': '随身带斧和潮叉，砍树迎敌两不误。',
         'cen': '手持片石斧，体能最高，五秒砍一棵树。',
-        'he': '带两卷苔布和潮菜，方便救人、备餐。',
+        'he': '带两卷苔布和潮菜，方便疗伤、备餐。',
         'lu': '带潮叉、盐渍果和引火束，适合远行。',
         'yan': '带三份废铜和两根草绳，便于制作。'
     }
     check(set(starters) == set(cast), 'Each survivor needs a starting description')
     for k, intro in starters.items():
         out['people'][k]['intro']=intro
-    out['people']['yan']['rule']='东堤修械师。先备好风井药物和两个铺位，确认后才搬家'
+    for who in out['people'].values(): who.pop('rule',None)
     slots=[r[0] for r in v['栏位']]
     check(slots[:10]==['bag[%s]'%i for i in range(10)] and set(slots[10:])=={'head','body','feet','mainHand','offHand','back','waist'},'Invalid slot IDs')
     out['slots']={k:name for k,name,*_ in v['栏位'][10:]}
@@ -146,8 +146,9 @@ def compile_content(book, fight):
     out['enemies']=monsters
     # The workbook remains a validated import source. Obsolete moves are not shipped.
     out['weapons']=dict(zip(['spear','hammer'],combat['attacks'][1:]))
+    out['weapons']['hatchet']=dict(name='片石斧',damage=13,rangeM=1.65,angleDeg=65,windup=.3,recovery=.55,stamina=8,durability=24)
     out['values']={k:v for k,v in out['values'].items() if not k.startswith(('dash','fist'))}
-    # Keep the material token and recipe quantities for existing saves and orders.
+    # Harvesting and regrowth use a single resource identity.
     # The gathering site in the workbook now represents living trees.
     out['items']['brush'].update(name='树木', detail='装备片石斧砍树，保留树根可再生')
     out['resources']['brush'].update(where='营地、北林和野外树木', use='持斧砍树获得干柴')

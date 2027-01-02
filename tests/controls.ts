@@ -8,7 +8,7 @@ import {project} from '../packages/core/project'
 import {findAction,findEnemy} from '../packages/core/interaction'
 import {blank,amount,weight,invariant} from '../packages/core/items'
 import {validateSave,recover} from '../packages/core/saves'
-import {HeldPointer,processedInput,pick,spot,tileAt,type Modifiers,type Choice} from '../apps/view/controls'
+import {HeldPointer,pick,spot,tileAt,type Modifiers,type Choice} from '../apps/view/controls'
 import type {Hover} from '../apps/view/scene'
 import type {UI} from '../apps/view/layout'
 
@@ -93,18 +93,16 @@ check('02 · eight camera headings, W+D, W+S, transfer from path to direct contr
   advance(s,3);assert(!s.lastEnemy)
 })
 check('03 · Alt precedes Ctrl, held item takes priority, matching secondary action disappears',()=>{
-  const s=start('normal'),h=s.player,yan=s.byId.get('yan')!,flags={...ctrl,altKey:true}
-  Object.assign(yan,{x:h.x+1,z:h.z})
+  const s=start('normal'),h=s.player,yan=s.w.beasts[0],flags={...ctrl,altKey:true}
+  Object.assign(yan,{x:h.x+1,z:h.z,active:true})
   h.pack.gear.mainHand=s.make('spear')
-  const hit=hover('actor',yan.id,yan),select=(m:Modifiers)=>pick(project(s),yan,hit,m,true,false)
+  const hit=hover('threat',yan.key,yan),select=(m:Modifiers)=>pick(project(s),yan,hit,m,true,false)
   assert.equal(select(flags).left?.action.k,'info')
   assert.equal((select(ctrl).left!.action as Point).verb,'attack')
   assert(!select(none).right)
   h.pack.cursor=s.make('twig',2)
   const withItem=select(flags)
-  assert.equal((withItem.left!.action as Point).verb,'give')
-  assert.equal(withItem.right?.action.k,'recall')
-  assert.equal((withItem.left!.action as Point).uid,h.pack.cursor.uid)
+  assert(!withItem.left);assert.equal(withItem.right?.action.k,'recall')
   const tile=click(s,'pocket:0',{...flags,shiftKey:true})
   assert(tile.inspect&&h.pack.cursor.n===2)
 })
@@ -126,29 +124,19 @@ check('04 · Space radius 6 versus 3, active work and invalidated targets',()=>{
   assert.equal(job,h.action);assert(!s.pursuit)
   arrive(s);assert.equal(amount(h.pack.bag,'twig'),1)
 })
-check('05 · F, Ctrl+F and precise forced targeting never bypass allegiance, confirmation or weapon rules',()=>{
-  const s=start('normal'),h=s.player,cen=s.byId.get('cen')!,yan=s.byId.get('yan')!
-  Object.assign(cen,{x:h.x+.4,z:h.z})
-  Object.assign(yan,{x:h.x+1,z:h.z})
+check('05 · F uses nearest visible threat and protects the player from self targeting',()=>{
+  const s=start('normal'),h=s.player,[far,near]=s.w.beasts
+  Object.assign(far,{active:true,x:h.x+1.9,z:h.z})
+  Object.assign(near,{active:true,x:h.x+.9,z:h.z})
   assert(!findEnemy(s,true))
-  manual(s,{k:'point',key:yan.id,verb:'attack'});assert(!s.challenge&&!h.action)
-  h.pack.gear.mainHand=s.make('spear')
-  const before=cen.hp
-  for(const q of [h,cen])manual(s,{k:'point',key:q.id,verb:'attack',confirm:q.id})
+  h.pack.gear.mainHand=s.make('hatchet')
+  manual(s,{k:'point',key:h.id,verb:'attack'})
   assert(!s.challenge&&!h.action)
-  assert(!findEnemy(s));assert.equal(findEnemy(s,true)?.key,yan.id)
+  assert.equal(findEnemy(s)?.key,near.key)
   manual(s,{k:'seek',mode:'attack',force:true})
-  assert.equal(project(s).challenge,yan.id)
-  assert(!project(s).challenge&&!h.action)
-  manual(s,{k:'point',key:yan.id,verb:'attack'})
-  assert.equal(project(s).challenge,yan.id)
-  manual(s,{k:'point',key:yan.id,verb:'attack',confirm:yan.id})
-  assert.equal(project(s).me.action?.locked,yan.id)
-  const hp=yan.hp
-  advance(s,9)
-  assert(yan.hp<hp);assert.equal(cen.hp,before)
-  assert.equal(findEnemy(s)?.key,yan.id)
-  yan.surrendered=true;assert(!findEnemy(s,true))
+  assert.equal(project(s).me.action?.locked,near.key)
+  const hp=near.hp;advance(s,9)
+  assert.equal(near.hp,hp-C.weapons.hatchet.damage)
   assert(!legal({k:'point',key:'yan',verb:'attack',confirm:'he'}))
 })
 
@@ -290,20 +278,18 @@ check('10 · busy, auto and cancellation cannot turn a click into a late attack 
   send(s,{k:'move',x:1,z:0,sprint:false});advance(s,P.inputWindow+2)
   assert(!s.pending&&!h.action&&h.stamina===100)
 })
-check('11 · pending rescue requires a live hold, including release on route',()=>{
-  const s=start('normal'),h=s.player,patient=s.byId.get('cen')!
-  Object.assign(patient,{x:h.x+4,z:h.z,down:s.t,hp:0})
-  send(s,{k:'hold',value:true})
-  send(s,{k:'point',verb:'rescue',key:patient.id})
-  assert(s.pursuit&&s.walk.length)
-  send(s,{k:'hold',value:false})
-  assert(!s.pursuit&&!s.walk.length&&!h.action)
+check('11 · conversation, gifts and rescue never enter the normal game queue',()=>{
+  const s=start('normal')
+  for(const verb of ['talk','give','rescue'])assert(!enqueue(s,1,{k:'point',verb,key:'cen'}))
+  assert(!enqueue(s,1,{k:'chat',text:'hello'}))
+  assert.equal(s.w.humans.length,1)
+  assert.equal(s.input.length,0)
 })
 check('12 · held attacks keep the same target, reset on contact and expire after five seconds of pursuit',()=>{
-  const s=start('normal'),h=s.player,yan=s.byId.get('yan')!
-  Object.assign(yan,{x:h.x+1,z:h.z,fightUntil:s.t+30*HZ})
+  const s=start('normal'),h=s.player,yan=s.w.beasts[0]
+  Object.assign(yan,{x:h.x+1,z:h.z,active:true})
   h.pack.gear.mainHand=s.make('spear')
-  const f=project(s),c=pick(f,yan,hover('actor',yan.id,yan),none,true,false).left!
+  const f=project(s),c=pick(f,yan,hover('threat',yan.key,yan),none,true,false).left!
   assert(c.mode==='attack'&&c.action.k==='point')
   const held=new HeldPointer(1,0,c,0,s.t)
   assert(!held.poll(.016,f,yan))
@@ -314,7 +300,7 @@ check('12 · held attacks keep the same target, reset on contact and expire afte
     const retry=new HeldPointer(2,0,c,0,s.t)
     const frame={...f,t:time,me:{...f.me,contact:time-12,impact}}
     assert.equal(retry.poll(5,frame,yan),c.action)
-    assert.equal(retry.poll(6,{...frame,actors:[]},yan),'end')
+    assert.equal(retry.poll(6,{...frame,threats:[]},yan),'end')
     assert.equal(retry.poll(10,{...frame,t:time+5*HZ},yan),'end')
   }
 })
@@ -395,12 +381,14 @@ check('15 · continuous crafting ignores an older frame and a same-tick receipt'
     tick(s)
     const delayed=project(s)
     assert.equal(delayed.seq,seq-1)
-    assert(!processedInput(before,delayed,seq))
+    assert(delayed.t>before.t)
     assert(enqueue(s,seq,{k:'craft',id:'cord'}))
-    assert(!processedInput(delayed,project(s),seq))
+    assert.equal(project(s).t,delayed.t)
+    assert.equal(project(s).seq,seq)
+    assert(!project(s).me.action)
     tick(s)
     const running=project(s)
-    assert(processedInput(delayed,running,seq))
+    assert(running.t>delayed.t&&running.seq>=seq)
     assert.equal(running.me.action?.kind,'craft')
     arrive(s)
     assert.equal(amount(s.player.pack.bag,'cord'),seq)

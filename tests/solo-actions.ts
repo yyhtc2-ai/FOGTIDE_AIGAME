@@ -5,7 +5,7 @@ import type {Identity} from '../packages/contracts/roster'
 import {newWorld,type Session} from '../packages/core/world'
 import {actor,project} from '../packages/core/project'
 import {atFrame,timing} from '../packages/contracts/motion'
-import {advance,tick,enqueue,latchInput,legal} from '../packages/core/simulation'
+import {advance,tick,enqueue,legal} from '../packages/core/simulation'
 import {amount,blank,cap,food,insert,invariant,lights,weight,woodRoom} from '../packages/core/items'
 import {Tile} from '../packages/core/terrain'
 import {damage} from '../packages/core/life'
@@ -16,7 +16,7 @@ type Use=Extract<Input,{k:'use'}>
 const near=(n:number,want:number)=>assert.ok(Math.abs(n-want)<1e-7,n+' != '+want)
 function place(h:Human,p:Position){Object.assign(h,pos(p))}
 const inputs:Record<Input['k'],boolean>={move:true,walkTo:true,attack:true,stop:true,cancel:true,
-  hold:true,craft:true,use:true,control:true,chat:false,seek:true,point:true,access:true,tile:true,prepare:true,place:true,unplan:true}
+  hold:true,craft:true,use:true,control:false,chat:false,seek:true,point:true,access:true,tile:true,prepare:true,place:true,unplan:true}
 const social:Verb[]=['give','aid','rescue']
 // Reserved protocol names with no player command in work.ts. A new verb must be classified here or exercised.
 const reserved:Verb[]=['feed','bridge','chime','plant','empty','confirm']
@@ -88,17 +88,11 @@ export function exercise(who:Identity){
     send(s,{k:'walkTo',...p},HZ*4)
     assert.ok(dist(h,p)<.5,'path did not reach camp')
   }
-  for(const policy of keys(policies)){
-    const s=fresh(true)
-    send(s,{k:'control',policy,enabled:true},HZ*2)
-    assert.equal(s.w.auto,true);assert.equal(s.w.strategy,policy)
-    assert.equal(latchInput(s,s.acknowledged+1,{k:'move',x:1,z:0,sprint:false}),true)
-    assert.equal(s.w.auto,false);tick(s)
-    assert.equal(s.byId.size,1);assert.equal(s.w.orders.length,0)
-    validateSave(s.w,s.w.branch,true)
-  }
+  const guard=fresh(true)
+  assert(!enqueue(guard,1,{k:'control',enabled:true}))
+  assert(!guard.w.auto)
   const strikes=[]
-  for(const k of ['spear','hammer'] as const){
+  for(const k of ['hatchet','spear','hammer'] as const){
     const s=fresh(),h=s.player,w=C.weapons[k],b=s.w.beasts[0]
     h.pack.gear.mainHand=s.make(k)
     Object.assign(b,{x:h.x+.8,z:h.z,active:true,hp:100,recovering:9999})
@@ -122,9 +116,8 @@ export function exercise(who:Identity){
   }
   {
     const s=fresh(),h=s.player
-    h.pack.gear.mainHand=s.make('hatchet')
-    send(s,{k:'attack',x:1,z:0})
-    assert.equal(h.action,null);near(h.stamina,100)
+  h.pack.gear.mainHand=s.make('bucket')
+    send(s,{k:'attack',x:1,z:0});assert.equal(h.action,null)
     h.pack.gear.mainHand=null
     send(s,{k:'attack',x:1,z:0});assert.equal(h.action,null);near(h.stamina,100)
     h.stamina=0;h.pack.gear.mainHand=s.make('spear')

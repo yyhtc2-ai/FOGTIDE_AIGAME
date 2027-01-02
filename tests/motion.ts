@@ -88,13 +88,13 @@ test('木材落点 15f / 24f / 29f，最后一击只提交一份产出与耐久'
   assert.equal(h.pack.dry,1);assert.equal(current(s).uses,23)
   assert.equal(sprite(s).pose,'idle')
 })
-test('未持斧不能砍树，未持武器和采集工具不能近战，旧闪步输入失效',()=>{
+test('未持斧不能砍树，水桶和引火束不能近战，拒绝闪步输入',()=>{
   const s=setup(),h=s.player,n=nearest(s)
   Object.assign(h,at(n.x-1,n.z));s.visit()
   useTree(s,n.key)
   assert(!active(s))
   const stamina=h.stamina
-  for(const item of [undefined,'hatchet','bucket','tinder'] as const){
+  for(const item of [undefined,'bucket','tinder'] as const){
     h.pack.gear.mainHand=item?s.make(item):null
     manual(s,{k:'attack',x:1,z:0})
     assert(!active(s));assert.equal(h.stamina,stamina)

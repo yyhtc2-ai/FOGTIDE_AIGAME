@@ -5,11 +5,6 @@ import {canEat,wearSlot} from '../../packages/core/items'
 import type {Hover} from './scene'
 import type {UI} from './layout'
 
-/** Queue acceptance alone is not a result. A new tick must have consumed the input. */
-export function processedInput(before:Frame,current:Frame,seq:number){
-  return current.t>before.t&&current.seq>=seq
-}
-
 export type Modifiers={ctrlKey:boolean;altKey:boolean;shiftKey:boolean}
 type Local={k:'info'|'warning'|'recall'|'salvage'|'commit'|'cancelPlan';key?:string}
 type Mode='work'|'rescue'|'repeat'|'attack'|'drag'
@@ -23,7 +18,7 @@ const pair=(left?:Choice,right?:Choice):Choices=>({left,right:same(left,right)?u
 const carried=(item:Stack)=>C.items[item.id].name+(item.n>1?' ×'+item.n:'')
 export function pick(f:Frame,p:Position,hit:Hover|undefined,mods:Modifiers,validGround:boolean,validSite:boolean):Choices{
   const h=f.me,item=h.pack.cursor,tool=h.pack.gear.mainHand
-  const weapon=!!tool?.uses&&(tool.id==='spear'||tool.id==='hammer')
+  const weapon=!!tool?.uses&&(tool.id==='hatchet'||tool.id==='spear'||tool.id==='hammer')
   const id=hit?.id||'',n=hit?.kind==='resource'?f.resources.find(q=>q.key===id):undefined
   const actor=hit?.kind==='actor'?f.actors.find(q=>q.id===id):undefined
   const station=hit?.kind==='station'?f.stations.find(q=>q.key===id):undefined
@@ -38,9 +33,8 @@ export function pick(f:Frame,p:Position,hit:Hover|undefined,mods:Modifiers,valid
       if(canEat(item,f.t))return pair(point('吃 '+carried(item),'eat','repeat'),recall)
       if(item.id==='bandage')return pair(point('包扎 '+carried(item),'heal','repeat'),recall)
     }
-    if(actor&&!actor.down&&!f.solo)return pair(point('交给 '+actor.name,'give','repeat'),recall)
     if(id==='lamp'&&item.id==='bundle'&&!item.wet)return pair(point('添柴 1 捆','fuel','repeat'),recall)
-    if(id==='camp'||station?.kind==='pot'||station?.kind==='locker'||station?.kind==='cooler')return pair(point('存入 1 件','stow','repeat'),recall)
+    if(id==='camp'||id==='east'||station?.kind==='pot'||station?.kind==='locker'||station?.kind==='cooler')return pair(point('存入 1 件','stow','repeat'),recall)
     if(station?.kind==='rack'&&item.id==='bundle'&&item.wet)return pair(point('挂湿柴','hang','repeat'),recall)
     if(n?.planted===false&&item.id==='twig')return pair(point('补栽树根','sow'),recall)
     if(hit||!validGround)return pair(undefined,recall)
@@ -51,18 +45,14 @@ export function pick(f:Frame,p:Position,hit:Hover|undefined,mods:Modifiers,valid
   }
   if(!hit){
     if(mods.ctrlKey)return pair(weapon?{label:'向这里挥击',action:{k:'attack',x:p.x-h.x,z:p.z-h.z}}:
-      local('需要潮叉或碎岩锤','warning','攻击需要装备潮叉或碎岩锤。'))
+      local('需要片石斧、潮叉或碎岩锤','warning','攻击需要装备片石斧、潮叉或碎岩锤。'))
     return pair({label:'走到这里',mode:'drag',action:{k:'walkTo',x:p.x,z:p.z}})
   }
   const beast=hit.kind==='threat'&&f.threats.some(q=>q.key===id&&q.active&&q.hp>0)
-  const legal=beast||actor&&actor.side!==h.side&&!actor.surrendered&&!actor.down
-  const attack=weapon?point('攻击 '+hit.name,'attack','attack'):local('先装备武器','warning','攻击需要装备潮叉或碎岩锤。')
+  const legal=beast
+  const attack=weapon?point('攻击 '+hit.name,'attack','attack'):local('先装备武器','warning','攻击需要装备片石斧、潮叉或碎岩锤。')
   let left:Choice|undefined,right:Choice|undefined
-  if(actor){
-    if(actor.down)left=point('按住施救','rescue','rescue')
-    else if(actor.hostile&&legal)left=attack
-    else right=left=point('交谈 '+actor.name,'talk')
-  }else if(beast)left=attack
+  if(beast)left=attack
   else if(n){
     if(n.count){
       if(n.item==='brush'&&(tool?.id!=='hatchet'||!tool.uses))left=local('先装备片石斧','warning','先在行囊装备片石斧。')
@@ -74,7 +64,7 @@ export function pick(f:Frame,p:Position,hit:Hover|undefined,mods:Modifiers,valid
     const d=f.drops.find(q=>q.key===id)
     if(d)left=point('拾取 '+carried(d.stack),'take')
   }else if(id==='rope'&&f.ropeHits)left=point('修补绳桥','repair')
-  else if(id==='camp'||id==='lamp'||station&&station.kind!=='pillar'){
+  else if(id==='camp'||id==='east'||id==='lamp'||station&&station.kind!=='pillar'){
     left=point('查看 '+hit.name,'use')
     if(station?.kind==='pot'&&tool?.water)right=point('倒入淡水','water')
     const dried=station?.dry?.findIndex(t=>t<=0)

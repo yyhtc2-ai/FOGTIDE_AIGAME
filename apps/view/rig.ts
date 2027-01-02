@@ -37,7 +37,7 @@ export const phase=(a:PublicActor,t:number,reduce:boolean)=>{
   const rising=a.risen!==undefined&&t-a.risen<9&&!a.moving&&a.pose==='idle'
   const contact=t-(a.contact??-100),hit=toFrame(t-a.hit)
   const clip=a.clip??a.pose
-  const armed=a.gear.mainHand==='spear'||a.gear.mainHand==='hammer'
+  const armed=a.gear.mainHand==='hatchet'||a.gear.mainHand==='spear'||a.gear.mainHand==='hammer'
   const pose:Pose=a.down||rising?'down':hit>=0&&hit<schedule.hit.end&&!a.moving&&a.pose==='idle'?'hurt':
     armed&&(clip==='strike'||contact>=0&&contact<4&&!a.moving&&a.pose==='idle')?'strike':
     clip==='fit'||clip==='pour'||clip==='throw'?clip:clip==='drop'?'gather':

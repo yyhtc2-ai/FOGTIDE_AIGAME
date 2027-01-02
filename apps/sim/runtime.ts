@@ -3,8 +3,7 @@ import {basis} from '../../packages/contracts/interaction'
 import {identity} from '../../packages/contracts/roster'
 import {Saves,branchOK,recover,type SaveIO} from '../../packages/core/saves'
 import {Session,newWorld,still} from '../../packages/core/world'
-import {Interpreter,type Engine} from '../../packages/orders/interpret'
-import {tick,latchInput,legal,manual} from '../../packages/core/simulation'
+import {tick,enqueue,legal,manual} from '../../packages/core/simulation'
 import {project} from '../../packages/core/project'
 import {hash32} from '../../packages/core/terrain'
 
@@ -17,11 +16,9 @@ export class Runtime {
   private clockAt=0
   private accumulator=0
   private browsing=false
-  private textMode=false
   private viewport=16/9
   private lastSave=0
   private serial=0
-  private helper?:Interpreter
   private saveFailed=false
   private active=false
   private faulted=false
@@ -40,26 +37,13 @@ export class Runtime {
     while(taken.has(seed))
     return seed
   }
-  connect(engine:Engine){
-    if(this.solo)return
-    this.helper?.clear()
-    this.helper=new Interpreter(engine,this.now)
-    if(this.s){const s=this.s;s.onPhrase=d=>this.helper?.submit(s,d)??false}
-    this.post({event:'language',info:{name:engine.language,status:engine.state}})
-  }
   private view(s:Session){
     const frame=project(s)
-    if(this.helper)frame.assistant=this.helper.view(s)
     return frame
   }
   private welcome(){
-    this.helper?.clear()
     const meta=this.saves.meta()
     this.post({event:'welcome',solo:this.solo,save:meta,earlier:this.saves.history()})
-    if(this.helper){
-      const engine=this.helper.engine
-      this.post({event:'language',info:{name:engine.language,status:engine.state}})
-    }
   }
   private frame(){
     if(!this.s)return
@@ -67,11 +51,9 @@ export class Runtime {
   }
   start(s:Session,fresh:boolean){
     if(!!s.w.solo!==this.solo)throw Error('旅程模式不匹配。')
-    this.helper?.clear()
-    if(this.helper)s.onPhrase=d=>this.helper?.submit(s,d)??false
     s.ticket=this.id()
     s.paused=true;s.ratio=this.viewport
-    this.browsing=false;this.textMode=false;this.saveFailed=false
+    this.browsing=false;this.saveFailed=false
     if(fresh){
       this.saves.save(s,true)
       this.saves.save(s,true)
@@ -95,7 +77,7 @@ export class Runtime {
       if(explicit)this.post({event:'saved',text:'已保存 · 第 '+s.clock.day+' 日 '+mmss(s.clock.local/HZ)})
       return true
     }catch(e){
-      this.saveFailed=true;this.helper?.clear();s.paused=true;s.clearInputs()
+      this.saveFailed=true;s.paused=true;s.clearInputs()
       if(throwError)throw e
       this.post({event:'alert',message:'存档失败，旅程已暂停。请检查磁盘后重试。'+msg(e)})
       return false
@@ -159,15 +141,13 @@ export class Runtime {
           const paused=!!(req.paused||req.blurred||s.w.diedAt!==null||this.saveFailed)
           if(paused!==s.paused){
             this.clockAt=this.now();this.accumulator=0
-            if(paused){s.clearInputs();this.helper?.clear()}
+            if(paused){s.clearInputs()}
             s.paused=paused
           }
-          if(req.chatting&&!this.textMode)s.clearInputs()
           if(!!req.browsing!==this.browsing){
             this.browsing=!!req.browsing;this.clockAt=this.now();this.accumulator=0
             if(this.browsing)s.clearInputs()
           }
-          this.textMode=!!req.chatting
           this.frame()
           break
         }
@@ -179,7 +159,7 @@ export class Runtime {
             }
             break
           }
-          if(this.s&&req.session===this.s.ticket&&latchInput(this.s,req.seq,req.data))this.frame()
+          if(this.s&&req.session===this.s.ticket)enqueue(this.s,req.seq,req.data)
           break
       }
     }catch(e){this.post({event:'alert',message:msg(e),fatal:!this.s})}
@@ -190,11 +170,11 @@ export class Runtime {
     if(!s||this.browsing||s.paused||s.w.diedAt!==null||this.active)return
     if(elapsed>2000){
       // Sleeping computers never catch up a long unattended interval.
-      this.helper?.clear();s.paused=true;s.clearInputs();this.accumulator=0
+      s.paused=true;s.clearInputs();this.accumulator=0
       this.post({event:'alert',message:'检测到系统长时间挂起，旅程已暂停。'})
       this.frame();return
     }
-    this.accumulator+=elapsed*(this.textMode?.25:1)
+    this.accumulator+=elapsed
     if(this.accumulator<1000/HZ)return
     this.active=true
     try{
@@ -202,7 +182,6 @@ export class Runtime {
       while(this.accumulator>=1000/HZ&&steps<5){
         this.accumulator-=1000/HZ;steps++
         tick(s)
-        this.helper?.poll(s)
         if(s.critical||s.dawn||s.t-this.lastSave>=30*HZ){
           if(!this.persist())break
         }
@@ -215,7 +194,6 @@ export class Runtime {
     }finally{this.active=false}
   }
   close(){
-    this.helper?.clear()
     return this.faulted||this.persist()
   }
 }

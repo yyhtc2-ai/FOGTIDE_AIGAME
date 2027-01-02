@@ -18,6 +18,7 @@ function memory():SaveIO{
 const samples=Number(process.env.FOG_MAPS||10000)
 const results=[]
 for(const size of keys(C.sizes)){
+  if(process.env.FOG_SIZE&&process.env.FOG_SIZE!==size)continue
   const seen=new Set<string>(),start=Date.now(),hash=createHash('sha256')
   let minDry=Infinity,maxDry=0,wood=Infinity,west=Infinity,repaired=0
   for(let i=0;i<samples;i++){
@@ -96,8 +97,10 @@ for(const size of keys(C.sizes)){
       {
         assert(s.w.structures.every(q=>high.seen[land.index(q.x,q.z)]),'structure is unreachable')
         assert(s.w.humans.every(h=>invariant(h)&&high.seen[land.index(h.x,h.z)]))
-        assert.equal(s.w.humans.length,C.sizes[size].npc+1)
-        assert.equal(s.w.humans.filter(h=>h.side==='camp').length,3)
+        assert.equal(s.w.humans.length,1)
+      assert.equal(region.marks.filter(m=>m.id.startsWith('wild-')).length,land.n/32)
+      assert(s.w.beasts.every(b=>!b.key.startsWith('den-')||Math.hypot(b.x,b.z)>20))
+        assert.equal(s.w.humans.filter(h=>h.side==='camp').length,1)
         if(i<3||i%200===0){
           const again=newWorld(init,'maptest')
           assert.equal(JSON.stringify(again.w),JSON.stringify(s.w),'same seed and settings must replay')

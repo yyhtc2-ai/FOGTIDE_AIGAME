@@ -178,7 +178,7 @@ export class Coast{
     if(!inside){
       prop(lamp,'lamp',f.fuel?'flame':'lamp','风箱灯',2.05,true,.94,f.fuel?'余火 '+Math.ceil(f.fuel/HZ)+' 秒':'每捆干柴燃烧 20 秒')
       prop(box,'camp','crate','营地木箱',1.47,false,.89,f.chestWood!==null?'干柴 '+f.chestWood+' 捆':'靠近后查看')
-      prop(east,'east','eastCrate','东堤箱',1.46)
+      prop(east,'east','eastCrate','旧哨遗箱',1.46)
       if(f.ropeHits&&v.within(rope.x,rope.z))this.thing('rope',rope,'西桥桩',1,1.4,'station','草绳 ×1 补桥')
       for(const m of this.island!.region.marks){
         this.landmark(f,m,c.season.id)
@@ -365,7 +365,7 @@ export class Coast{
     for(const a of names){
       const main=a.id===f.me.id,working=bigJob(a.pose)
       if(!main&&!a.down)continue
-      const text=a.down?'待援  '+a.name+' · '+Math.ceil((a.rescueLeft||0)/HZ)+' 秒':a.name
+      const text=a.down?'倒地  '+a.name+' · '+Math.ceil((a.rescueLeft||0)/HZ)+' 秒':a.name
       const scale=a.down?.41:.345
       const label=place(v.sx(a),v.sy(a)-r*(a.down?1.48:working?2.05:1.88),text,scale,working?r*.19:0,true)!
       messages.set(a.id,{...label,text,scale})
@@ -399,9 +399,9 @@ export class Coast{
       const x=v.sx(b),y=v.sy(b)-r*(animals[b.kind][0]*.85+.43)
       if(b.wind)u.aim(b.wind,true,t,reduce,b.kind)
       const def=C.enemies[b.kind],hurt=t-b.hit<52
-      if(hurt||b.wind||this.options.names||this.hover?.id===b.key){
+      if(hurt||b.wind||b.target===f.me.id||(b.counterUntil??0)>t||this.options.names||this.hover?.id===b.key){
         const seconds=b.wind?(b.wind.tied?'  咬绳 ':'  ')+(Math.ceil(Math.max(0,b.wind.at-t)*10/HZ)/10).toFixed(1)+' 秒':''
-        const title=def.name+'  '+b.hp+seconds
+        const title=def.name+'  '+b.hp+seconds+((b.counterUntil??0)>t?'  反击':'')
         const tag=place(x,y,title,.34,r*.18,!!b.wind)
         if(tag){
           u.caption(tag.x,tag.y,title,'#ffd5b3',.34)

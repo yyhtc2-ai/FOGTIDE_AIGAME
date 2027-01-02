@@ -5,8 +5,8 @@ export const C = data
 export const P = data.values
 export const HZ = P.tickHz
 export const DAY = P.daySec * HZ
-export const MAP_VERSION = 1
-export const FORMAT = 3
+export const MAP_VERSION = 2
+export const FORMAT = 4
 export const BAG_SLOTS = 15
 // Keep the two frame cargo addresses outside normal pockets.
 export const DRY_CARGO = BAG_SLOTS
@@ -127,7 +127,7 @@ export type Human = Position & {
 }
 export type Beast = Position & {
   key:string; kind:Species; nest:Position; hp:number; active:boolean; spawnDay:number; generation:number
-  facing:Vec; moving:boolean; hit:number; target:string; lost:number; recovering:number; wind:Aim|null; bites:number; retreat:boolean
+  facing:Vec; moving:boolean; hit:number; target:string; lost:number; recovering:number; counterUntil?:number; wind:Aim|null; bites:number; retreat:boolean
 }
 export type Fauna = Position & {key:string; home:Position; facing:Vec; moving:boolean; flee:number; nextDrop:number}
 export type Speech = {no:number; speaker:string; name:string; tick:number; text:string; kind:'self'|'npc'|'info'|'alert'|'good'}

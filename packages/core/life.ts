@@ -18,11 +18,11 @@ export function damage(s:Session,h:Human,n:number,source:string){
   if(h===s.player)s.alarm=s.t+7
   if(h.hp>0)return
   stopJob(s,h);h.down=s.t;h.moving=h.running=false
-  h.mindState=still(s.t,'等待救援')
+  h.mindState=still(s.t,'倒地')
   s.release(h)
   if(h===s.player){
     s.w.auto=false;s.clearInputs()
-    s.note(s.w.solo?'你倒下了。单人旅程中无人施救。':'你倒下了。按 Enter 向同屏伙伴求救。','alert')
+    s.note('你倒下了。可从晨档重试。','alert')
   }else if(s.revealed(h))s.note(h.name+' 倒下了，需要一卷苔布！','alert')
   s.event('down',h.id,source,true)
 }
@@ -184,6 +184,7 @@ export function dayStart(s:Session){
     }
   }
   w.ground=w.ground.filter(d=>d.stack.n>0)
+  w.beasts=w.beasts.filter(b=>!b.key.startsWith('hunt-'))
   for(const b of w.beasts){
     if(!b.active&&day>=b.spawnDay&&!s.canSee(b.nest)){
       const tile=s.land.get(b.nest.x,b.nest.z)
@@ -192,25 +193,33 @@ export function dayStart(s:Session){
       b.x=b.nest.x;b.z=b.nest.z;b.hit=-1000;b.retreat=false;b.bites=0;b.moving=false
     }
   }
-  const residents=w.humans.filter(h=>h.side==='east'&&!h.dead)
-  const stock=residents.reduce((n,h)=>n+estimateMealValue(h,s.t),0)+s.outpost.bag.reduce((n,x)=>n+(x?(food[x.id]||0)*valid(x,s.t):0),0)
-  const o=w.outpost
-  o.short=residents.length&&stock/residents.length<P.ration?o.short+1:0
-  if(o.short>=2&&o.refused&&o.knows&&!o.raid)o.raid=day
-  if(!o.short){o.raid=0;o.refused=false}
   s.dawn=true;s.event('dawn','',w.lastNight,true)
+}
+// A flight follows the player every third dusk. Attacks use the normal wind-up and collision rules.
+function nightFlight(s:Session){
+  const day=s.clock.day
+  if(day%3!==0||s.w.beasts.some(b=>b.key.startsWith('hunt-')))return
+  const count=Math.min(3,1+Math.floor(day/9)),h=s.player
+  for(let i=0;i<count;i++){
+    const a=day*2.4+i*Math.PI*2/count
+    const land=s.land.nearest(at(h.x+10*Math.cos(a),h.z+10*Math.sin(a)),true,8,q=>dist2(h,q)>=64&&dist2(h,q)<196)
+    if(!land)continue
+    s.w.beasts.push({...pos(land),nest:pos(land),key:'hunt-'+day+'-'+i,kind:'fogCrow',
+      hp:C.enemies.fogCrow.hp,active:true,spawnDay:day,generation:1,facing:at(1,0),moving:false,hit:-500,
+      target:'',lost:0,recovering:s.t+HZ*(2+i*3),wind:null,bites:0,retreat:false})
+  }
+  s.event('flight',h.id,String(day))
 }
 export function beginHazards(s:Session){
   const {local,warning,flood,night}=s.clock,w=s.w
   for(const h of w.humans){
-    if(!h.dead&&h.down!==null&&s.t>=h.down+P.down*HZ)die(s,h)
+    if(!h.dead&&h.down!==null&&s.t>=h.down+HZ*2)die(s,h)
   }
   if(w.diedAt!==null)return
   // Physical camp warning only. Neither names nor dialogue can travel through a bell.
   if(s.t%5===0)for(const q of w.structures){
     if(q.kind!=='chime'||(q.ringUntil??0)>s.t||!s.revealed(q)||dist2(q,s.player)>36)continue
-    const threat=w.beasts.some(b=>b.active&&b.wind&&dist2(q,b)<=36&&s.revealed(b))||
-      w.humans.some(h=>h.side==='east'&&standing(h)&&!h.surrendered&&h.fightUntil>s.t&&dist2(q,h)<=36&&s.revealed(h))
+    const threat=w.beasts.some(b=>b.active&&b.wind&&dist2(q,b)<=36&&s.revealed(b))
     const dying=s.clock.dark&&w.fuel>0&&w.fuel<=10*HZ&&w.fuel<DAY-local&&dist2(q,lamp)<49&&s.revealed(lamp)
     if(threat||dying){
       q.ringUntil=s.t+12*HZ
@@ -222,7 +231,8 @@ export function beginHazards(s:Session){
     for(const h of w.humans)if(!h.dead&&!s.land.ok(h.x,h.z,true))floodRetreat(s,h)
     s.note('潮水封住浅滩。走西侧高路。','alert');s.event('tide','','high')
   }
-  if(local===night){s.note(w.fuel?'入夜了，注意灯膛余量。':'夜雾来了，主灯未点。',w.fuel?'info':'alert');s.event('night','','')}
+  if(s.clock.day%3===0&&local===night-30*HZ)s.note('鸦群逼近，30 秒后入夜。备好光源和武器。','alert')
+  if(local===night){nightFlight(s);s.note(w.fuel?'入夜了，注意灯膛余量。':'夜雾来了，主灯未点。',w.fuel?'info':'alert');s.event('night','','')}
 }
 /** Consume one interval [t,t+1). Damage accumulated over it goes first on the next boundary. */
 export function advanceNeeds(s:Session,h:Human){

@@ -4,7 +4,7 @@ import {
   type Beast,type Deposit,type Mark,type Box,type Station,type Create,type Input,type Speech,type Proposal,type Slot,type Order,type Lease
 } from '../contracts'
 import {basis,inView,type Building,type Point} from '../contracts/interaction'
-import {identity,personAt,residents,type Identity} from '../contracts/roster'
+import {identity,personAt,type Identity} from '../contracts/roster'
 import {Land,Tile,generate,rng} from './terrain'
 import {plantTrees} from './forest'
 import {blank,empty,insert,stack,lights,lampDistance,food,amount,valid} from './items'
@@ -260,6 +260,14 @@ export function populate(region:Region,land:Land){
   for(let i=0;i<11;i++)here(3.6+i%5*1.05,4.3+Math.floor(i/5)*1.22,'tideleaf',1)
   for(let i=0;i<3;i++)here(4+i*1.53,7.4,'clam',1,'浅滩 · 贝肉')
   for(const m of region.marks){
+    if(m.id.startsWith('wild-')){
+      const resources:Item[]=m.kind==='forest'?['brush','resin','twig','hemp']:m.kind==='hill'?['flake','copper','ironSand','sulfur']:m.kind==='cove'?['clam','salt','kelpGel','tideleaf']:['berry','moss','rush','clay']
+      const patch=rng(region.seed+'|'+m.id)
+      for(let i=0;i<12;i++){
+        const a=i*2.4,r=2+patch()*7
+        here(m.x+Math.cos(a)*r,m.z+Math.sin(a)*r,resources[i%4],2+Math.floor(patch()*3),undefined,undefined,4)
+      }
+    }
     if(m.kind==='salt'){
       here(m.x,m.z,'lensShard',2,m.name+' · 镜片','lens-'+m.id,3,m.id)
       here(m.x-2,m.z+1,'sulfur',3);here(m.x+2,m.z,'ironSand',4);here(m.x,m.z+2,'salt',3)
@@ -382,49 +390,22 @@ export function newWorld(init:Create,branch:string):Session{
   const here=(x:number,z:number)=>land.nearest(at(x,z),true,40)??origin
   const nextTo=(id:string,x=0,z=0)=>here(get(id).x+x,get(id).z+z)
   const spots=residences(land)
-  const cast=residents(init.size)
   const player=spawnResident(lead,spots[0],t)
   player.side='camp'
   player.slotCarry=true
   humans.push(player)
-  if(!solo){
-    for(let i=1;i<cast.length;i++){
-      const post=cast[i],who=identity(personAt(lead.id,post.id))!
-      const h=spawnResident(who,spots[i],t,post)
-      if(i===2)h.home=at(2.85,2.25)
-      humans.push(h)
-    }
-  }
   const place=(key:string,kind:Station['kind'],p:Position)=>structures.push({key,kind,...pos(p)})
   place('camp-pot','pot',homePot)
   place('lean-to','tent',at(-4.4,-.3))
   place('east-tent','tent',at(east.x+2,east.z-1))
   place('west-tent','tent',here(-19,-14))
   place('field-tent','tent',here(14,10))
-  // Tents are part of the seeded settlement, even on an unoccupied coast.
-  for(let i=3;i<cast.length;i++){
-    const home=spots[i]
-    if(structures.some(a=>a.kind==='tent'&&dist2(a,home)<8**2))continue
-    const p=land.nearest(home,true,6,q=>land.get(q.x,q.z)!==Tile.Gallery&&dist2(q,home)>1.5)
-    if(p)place('tent-'+cast[i].id,'tent',p)
-  }
   for(const m of region.marks)if(m.kind==='light'){
     place(m.id,'beacon',m)
     if(m.id==='light3'){
       place('pillar-1','pillar',nextTo('light3',2,2))
       place('pillar-2','pillar',nextTo('light3',-2,-2))
     }
-  }
-  // Shared shelter stock. No consumption of terrain or loot RNG.
-  const shelters:Position[]=[]
-  for(const [index,who] of cast.entries()){
-    const home=spots[index]
-    if(who.side==='camp'||shelters.some(q=>dist2(q,home)<=9&&land.direct(q,home,true)))continue
-    shelters.push(home)
-    const h=solo?humans[0]:humans[index]
-    if(solo&&h.id!==who.id)continue
-    for(let i=1;i<Math.ceil(calendar(t).season.night/P.tinderSec);i++)
-      insert(h.pack.bag,stack('tinder',1,'shelter-'+h.id+'-'+i,t))
   }
   const nests=[at(10.5,3),nextTo('light3',3,-2),here(7,6),here(3,-14),at(0,-6),here(-15,-5),here(-22,12),here(5,3)]
   function beast(i:number,p:Position,key:string){
@@ -435,16 +416,21 @@ export function newWorld(init:Create,branch:string):Session{
   }
   nests.forEach((p,i)=>beast(i,p,'beast-'+i))
   const R=rng(init.seed+'|den')
-  for(let i=0;i<3+6*C.sizes[init.size].size/256;i++){
-    const j=[2,3,5,6,7][i%5]
+  // Each outer district has a resident species. The inner shore stays clear of extra dens.
+  for(const m of region.marks.filter(q=>q.id.startsWith('wild-'))){
+    const j=m.kind==='forest'?5:m.kind==='hill'?3:m.kind==='cove'?2:6
+    beast(j,here(m.x+3,m.z+1),'den-'+m.id)
+  }
+  for(let i=0;i<land.n/32;i++){
     const theta=R()*2*Math.PI,r=(.26+R()*.5)*land.h
     const p=here(Math.round(Math.cos(theta)*r),Math.round(Math.sin(theta)*r))
-    if(dist2(p,origin)<550)continue
-    beast(j,p,'den-'+i)
+    if(dist2(p,origin)<550||beasts.some(b=>dist2(b.nest,p)<49))continue
+    const tile=land.get(p.x,p.z)
+    beast(tile===Tile.PineFloor?5:tile===Tile.Moor?6:tile===Tile.Beach?2:3,p,'roost-'+i)
   }
   const crates:Box[]=[
     {...box,id:'camp',name:'营地木箱',bag:empty(20),rev:0,faction:'camp'},
-    {...east,id:'east',name:'东堤箱',bag:empty(20),rev:0,faction:'east'},
+    {...east,id:'east',name:'旧哨遗箱',bag:empty(20),rev:0,faction:'camp'},
     {...homePot,id:'camp-pot',name:'锅边餐盘',bag:empty(6),rev:0,faction:'camp'}
   ]
   insert(crates[1].bag,stack('bundle',4,'eastlogs',t),true)
@@ -454,14 +440,14 @@ export function newWorld(init:Create,branch:string):Session{
     schema:FORMAT,config:C.fingerprint,branch,region,t,tutorial:init.tutorial,seq:0,serial:0,nextOrder:17,humans,beasts,
     fauna:[at(-6.3,-6.5),here(-8.1,-11.3),here(11,9)].map((p,i)=>({...p,home:pos(p),key:'sail-'+i,facing:at(-1,0),moving:false,flee:0,nextDrop:t+HZ*(12+i*12)})),
     nodes:populate(region,land),crates,structures,ground:[],chat:[],diary:[],locks:[],offers:[],orders:[],history:[],receipts:[],explored:[],
-    known:['home','north','well','herb','beach','gate','east'],fuel:0,lanternStreak:true,goodNights:0,signal:0,diedAt:null,ropeHits:0,bait:[],
+    known:['home','well','gate'],fuel:0,lanternStreak:true,goodNights:0,signal:0,diedAt:null,ropeHits:0,bait:[],
     auto:false,strategy:'guard',lastNight:'',tutorialDone:[],outpost:{short:0,refused:false,knows:false,raid:0,warned:0,guest:false,guestSafe:false,promised:false,hired:false}
   }
   if(solo)w.solo=true
   plantTrees(w,land)
   const s=new Session(w,land)
   if(solo)s.note('单人 Debug · '+s.player.name+'。F2 查看数值，F3 检查动作与音效。','good')
-  else s.note(init.tutorial?'暮潮将至。按 Enter 请'+s.resident('cen')!.name+'备柴，让'+s.resident('he')!.name+'守灯。':'这是盐脊营地。先找食物和干柴；按 M 查看岛图。','good')
+  else s.note(init.tutorial?'暮潮将至。砍树备柴，回到风箱灯添柴。':'拾枝条和石片做斧头。趁天亮探索，入夜前备好火。','good')
   s.event('open',s.player.id,init.size+' / '+init.seed)
   return s
 }

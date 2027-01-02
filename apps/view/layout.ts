@@ -4,14 +4,14 @@ import type {Look} from './scene'
 import type {Level} from './sounds'
 import type {Papers} from './papers'
 import {bagName} from '../../packages/contracts'
-export type Screen=''|'new'|'log'|'settings'|'pause'|'help'|'bag'|'make'|'box'|'lamp'|'stand'|'map'|'duty'|'death'|'guest'|'attack'|'reset'|'salvage'|'specimen'
-export type Preferences=Look&Level&{large:boolean;guide:boolean;classic:boolean}
-export const defaults:Preferences={large:false,music:51,fx:57,mute:false,reduced:false,names:false,soft:false,guide:true,classic:false}
+export type Screen=''|'new'|'log'|'settings'|'pause'|'help'|'bag'|'make'|'box'|'lamp'|'stand'|'map'|'death'|'reset'|'salvage'|'specimen'
+export type Preferences=Look&Level&{large:boolean;guide:boolean}
+export const defaults:Preferences={large:false,music:51,fx:57,mute:false,reduced:false,names:false,soft:false,guide:true}
 export function preferences(){
   const current={...defaults}
   if(__PAGE_SESSION__||window.foamPreview)return current
   try{
-    const saved=JSON.parse(localStorage.getItem('coast.preferences.1')||'{}')
+    const saved=JSON.parse(localStorage.getItem('tidebound.controls.4')||'{}')
     for(const k of keys(current)){
       if(k==='fx'||k==='music'){
         if(typeof saved[k]==='number')current[k]=clamp(saved[k])
@@ -90,22 +90,19 @@ export type Selection={area:'bag'|'gear'|'self'|'box'|'overflow';index:number;sl
 export class UI{
   screen:Screen=''
   prior:Screen=''
-  classic=false
-  get actionKey(){return this.classic?'J':'E'}
-  get cycleKey(){return this.classic?'G':'Q'}
-  get bagKey(){return this.classic?'I':'Tab'}
+  readonly actionKey='J'
+  readonly cycleKey='G'
+  readonly bagKey='I'
   solo=false
   soloActor='keeper'
   playerActor:Person='keeper'
   monitor=true
   busy=false
-  talk=false
-  draft=''
   msg=''
   user:SaveMeta={ready:false,dawn:false}
   archive:SaveMeta[]=[]
   size:Size='medium'
-  teaching=true
+  teaching=false
   seed=''
   step=0
   reduce:boolean=false
@@ -113,22 +110,16 @@ export class UI{
   sel:Selection={area:'bag',index:0,slot:'mainHand'}
   qty=1
   move?:number
-  recipient=''
   recipe:Recipe='tinder'
   site=''
   tab=0
   zoom=0
-  policy:Policy='guard'
-  along=''
+  foraging=false
   pickedSource=false
   feed:'box'|'self'='box'
   amount=5
-  lastCode=''
-  marked=''
-  more=false
-  pointing?:{x:number;z:number;id:string;name:string}
   get held(){
-    return ['pause','settings','help','attack','reset','salvage','death','specimen'].includes(this.screen)
+    return ['pause','settings','help','reset','salvage','death','specimen'].includes(this.screen)
   }
   get locked(){return this.held||this.busy}
   get selBag(){return this.sel.area==='bag'||this.sel.area==='self'}
@@ -146,7 +137,7 @@ export function home(ui:UI,native:boolean){
   ].join('')
   const current=identity(u.soloActor??u.playerActor)
   const hint=u.ready?`${current?safe(current.name)+' · ':''}${u.size?C.sizes[u.size].name+'海岸 · ':''}${stamp(u.tick||0)}${u.dead?' · 已结束':''}`:''
-  return `<div class="brand"><div class="nameplate"><span>${ui.solo?'单人 DEBUG':'盐脊'}</span><b>FOGTIDE</b><em></em></div>${slogan}</div>
+  return `<div class="brand"><div class="nameplate"><span>${ui.solo?'单人 DEBUG':'独行'}</span><b>FOGTIDE</b><em></em></div>${slogan}</div>
   ${btn('workspace:'+(ui.solo?'normal':'solo'),ui.solo?'返回正常模式':'单人 Debug','workspaceSwitch')}
   <nav id="choices" aria-label="主菜单">${actions}</nav>
   ${hint?'<p class="recent">'+hint+'</p>':''}
@@ -156,7 +147,7 @@ export function home(ui:UI,native:boolean){
 export function soloSetup(ui:UI,cast:string){
   const buttons=keys(C.sizes).map(k=>{
     const d=C.sizes[k]
-    return btn('size:'+k,`${d.name}<b>${d.size} m</b><span>${ui.solo?'单人':d.npc+' 名 NPC'}</span>`,'tile'+(ui.size===k?' on':''))
+    return btn('size:'+k,`${d.name}<b>${d.size} m</b><span>独行</span>`,'tile'+(ui.size===k?' on':''))
   }).join('')
   return boxPanel(`<p class="folio">FOGTIDE　 /　SOLO DEBUG</p>
    ${head('单人 Debug','仅生成所选角色，保留敌兽与野生动物。')}
@@ -181,8 +172,8 @@ export function options(pref:Preferences,native:boolean,gpu:boolean){
   return boxPanel(head('声音与画面')+
     volume('music','音乐')+volume('fx','音效')+hr+
     '<div class="grid2">'+toggle('mute','静音')+toggle('reduced','减弱动效')+
-    toggle('names','显示名称')+toggle('guide','行动提示')+toggle('large','文字 125%')+toggle('soft','兼容画面')+toggle('classic','Q / E 转视角 · Tab 地图')+'</div>'+
-    row(`<span class="hint">当前　${gpu?'立体纸景':'兼容纸景'} · 本机保存</span>`+btn('fullscreen','切换全屏 '+kbd('F11')),'spread')+
+    toggle('names','显示名称')+toggle('guide','行动提示')+toggle('large','文字 125%')+toggle('soft','简化画面')+'</div>'+
+    row(`<span class="hint">当前　${gpu?'立体纸景':'平面纸景'} · 本机保存</span>`+btn('fullscreen','切换全屏 '+kbd('F11')),'spread')+
     '<p class="hint smaller">音乐《潮汐之间》　·　雾潮守灯人</p>','regular options')
 }
 
@@ -199,13 +190,6 @@ export function death(f:Frame,r:Region,ui:UI){
   return boxPanel(`<p class="folio coral">GAME OVER</p><h2>${safe(f.me.name)}已逝</h2>
     <p>第 ${day.day} 日 ${brief(f)}　·　${reason}</p>
     ${hr}<p>${safe(r.seed)}　·　守住 ${f.nights} 夜　·　副灯 ${f.beacons} / 3</p>
-    <p class="hint note">${f.solo?'单人旅程中无人施救。':'倒地后未能及时获救。'}这段旅程已结束。可以用同一张海图从${f.tutorial&&day.day===1?'教学起点':'最近的晨档'}另开分支；原记录保留。</p>
+    <p class="hint note">这段旅程已结束。可以用同一张海图从${f.tutorial&&day.day===1?'教学起点':'最近的晨档'}另开分支；原记录保留。</p>
     <footer>${btn('menu','回到标题')}${btn('retry','重开这一日　→','gold')}</footer>`,'death regular')
-}
-export function duty(f:Frame){
-  const notes:Record<Policy,string>={guard:f.solo?'优先补给和照料营灯。':'优先补给、照料营灯和救人。',forage:'寻找食物与附近物资。',roam:'沿海岸主动前往路标。'}
-  return boxPanel(head('把'+safe(f.me.name)+'交给'+(f.solo?'托管':'同伴 AI'),f.solo?'只控制当前角色，使用内置规则。':'委托给别人的任务不受影响。')+
-    keys(policies).map(k=>btn('autopilot:'+k,`<b>${policies[k]}</b>　${notes[k]}`,'duty'+(f.auto&&f.policy===k?' on':''))).join('')+
-    '<p class="hint note">交还控制：移动、攻击或交互。只看背包、地图不会中断托管。</p>'+
-    (f.auto?btn('manual','立即接管','gold'):''),'regular')
 }

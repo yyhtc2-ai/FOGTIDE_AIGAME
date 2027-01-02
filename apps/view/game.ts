@@ -5,7 +5,7 @@ import {
 } from '../../packages/contracts'
 import {building,controls,clearForTorch} from '../../packages/contracts/interaction'
 import {Tile} from '../../packages/core/terrain'
-import {HeldPointer,processedInput,pick,spot,stillBusy,tileAt,type Modifiers,type Choice} from './controls'
+import {HeldPointer,pick,spot,stillBusy,tileAt,type Modifiers,type Choice} from './controls'
 import {identity,soloCast} from '../../packages/contracts/roster'
 import {journey,drawCrew} from './journey'
 import {castCard,drawPortrait,monitor,Specimen} from './solo'
@@ -13,14 +13,13 @@ import {Papers} from './papers'
 import {Coast} from './scene'
 import {Soundscape} from './sounds'
 import {
-  UI,preferences,defaults,el,safe,btn,head,back,hr,boxPanel,patch,home,soloSetup,logbook,options,paused,death,duty,
+  UI,preferences,defaults,el,safe,btn,head,back,hr,boxPanel,patch,home,soloSetup,logbook,options,paused,death,
   type Preferences,type Screen
 } from './layout'
-import {hud,emergency,talk,examples,exampleFor,manual,quickBait} from './messages'
+import {hud,emergency,manual,quickBait} from './messages'
 import {Chart,mapPanel,survey} from './chart'
-import {categories,icon,quickSlots,pocket,packPanel,otherPanel,actionFor,pickBox,pickCell,lampPanel,quote,makes,gift,stationPanel,dress,chosenRecipes,materialSite} from './inventory'
+import {categories,icon,quickSlots,pocket,packPanel,otherPanel,actionFor,pickBox,pickCell,lampPanel,quote,makes,stationPanel,dress,chosenRecipes,materialSite} from './inventory'
 
-const fName=(text:string,f:Frame)=>f.visible.find(n=>text.includes(n))||keys(C.people).map(id=>C.people[id].name).find(n=>text.includes(n))
 type Special={k:'fullscreen'|'exit'}
 type Output=Packet|{event:'suspend'}
 type Channel={send:(p:Request|Special)=>void;listen:(cb:(p:Output)=>void)=>void}
@@ -35,7 +34,7 @@ function webChannel():Channel{
     }
   }
 }
-const busy=el('wait'),loading=el('loading'),splash=el('title'),startPanel=el('harbour'),board=el('board'),heads=el('hud'),chat=el('chat'),danger=el('emergency'),notice=el('notice'),host=el('coast')
+const busy=el('wait'),loading=el('loading'),splash=el('title'),startPanel=el('harbour'),board=el('board'),heads=el('hud'),danger=el('emergency'),notice=el('notice'),host=el('coast')
 const hint=el('gestureHint'),cursorItem=el('cursorItem')
 const now=()=>performance.now()/1000
 const timer=(cb:()=>void,n:number)=>window.setTimeout(cb,n)
@@ -49,7 +48,7 @@ window.addEventListener('error',e=>{
   if(e.message)onError(e.message.slice(0,230))
 })
 window.addEventListener('unhandledrejection',e=>onError(String(e.reason).slice(0,230)))
-const helpTabs=['bag','make','map','box','lamp','stand','duty','guest']
+const helpTabs=['bag','make','map','box','lamp','stand']
 const moveKeys=['KeyW','KeyA','KeyS','KeyD','ArrowRight','ArrowLeft','ArrowUp','ArrowDown']
 const controlKeys=['ShiftLeft','ShiftRight',...moveKeys]
 
@@ -94,13 +93,13 @@ class Game{
   private suppressPin=false
   private craftOpen?:number
   private craftConfirm=''
-  private batch?:{id:Recipe;at:number;held:boolean;pendingSeq:number}
+  private batch?:{id:Recipe;at:number;held:boolean;pending:boolean;running:boolean;seq:number}
   private menuPress=false
   private lastLayout=''
   private dirty=true
-  private pendingCraftSeq=0
-  private readonly stamp='coast.preferences.1'
-  private get ready(){return !!this.current&&!this.ui.busy&&!this.ui.held&&!this.ui.talk&&!this.ui.screen}
+  private pendingCraft=0
+  private readonly stamp='tidebound.controls.4'
+  private get ready(){return !!this.current&&!this.ui.busy&&!this.ui.held&&!this.ui.screen}
   constructor(private art:Papers){
     this.coast=new Coast(host,art,this.pref)
     document.documentElement.style.setProperty('--keeper','url("'+art.get('keeper-bust').toDataURL()+'")')
@@ -125,10 +124,8 @@ class Game{
   send(r:Request|Special){this.wire.send(r)}
   input(data:Input){
     const f=this.current
-    if(!f||this.ui.locked||f.diedAt!==null)return 0
-    const seq=++this.seq
-    this.send({k:'input',session:f.session,seq,data})
-    return seq
+    if(!f||this.ui.locked||f.diedAt!==null)return
+    this.send({k:'input',session:f.session,seq:++this.seq,data})
   }
   toast(message:string,alert=false,seconds=3.2){
     notice.textContent=message;notice.className=alert?'bad':''
@@ -151,7 +148,7 @@ class Game{
       btn(native?'exit':'reload',native?'保存并退出':'重新载入试玩','gold'),'regular'),true)
   }
   mode(suspended=false){
-    if(this.current)this.send({k:'mode',paused:this.ui.held||this.locked,chatting:this.ui.talk,blurred:suspended,browsing:['bag','map'].includes(this.ui.screen)})
+    if(this.current)this.send({k:'mode',paused:this.ui.held||this.locked,chatting:false,blurred:suspended,browsing:['bag','map'].includes(this.ui.screen)})
   }
   resize(){
     const v=el('window'),w=innerWidth,h=innerHeight
@@ -164,18 +161,13 @@ class Game{
     this.dirty=true
   }
   receive(p:Output){
-    if(p.event==='language'){
-      const info=p.info
-      el('dialect').textContent=info.status==='ready'?'本机 '+info.name+' 语意辅助':info.status==='starting'?'规范聊天 · 本机模型准备中':'规范聊天 · 模型不可用'
-      return
-    }
     if(p.event==='welcome'){
       this.load();this.coast.close();this.current=undefined;this.region=undefined
-      this.ui=new UI();this.ui.classic=this.pref.classic;this.ui.user=p.save;this.ui.archive=p.earlier||[]
+      this.ui=new UI();this.ui.user=p.save;this.ui.archive=p.earlier||[]
       this.ui.solo=!!p.solo
       this.ui.soloActor=identity(p.save.soloActor)?.id??'keeper'
       this.ui.playerActor=identity(p.save.playerActor)?.id??'keeper'
-      el('dialect').textContent=this.ui.solo?'单人 Debug · 本地模型关闭':'规范聊天'
+      el('dialect').textContent=this.ui.solo?'单人 Debug':'独行海岸'
       if(this.configureSolo&&this.ui.solo&&!p.save.ready&&!p.save.dawn)this.ui.screen='new'
       this.configureSolo=false
       this.music.reset()
@@ -185,20 +177,18 @@ class Game{
       return
     }
     if(p.event==='start'){
-      this.ui=new UI();this.ui.classic=this.pref.classic;this.region=p.region
+      this.ui=new UI();this.region=p.region
       this.ui.solo=!!p.frame.solo
       if(this.ui.solo)this.ui.soloActor=p.frame.me.id
       else this.ui.playerActor=p.frame.me.base
       this.music.reset()
       this.current=p.frame;this.seq=p.frame.seq;this.target=''
       this.lastLayout='';this.locked=false
-      this.batch=undefined;this.pendingCraftSeq=0
+      this.batch=undefined;this.pendingCraft=0
       this.stop(false)
       this.chart.reset();this.cave=false;this.rotation=0
       this.coast.open(p.region,p.frame)
-      this.coast.chat=false
       if(p.frame.diedAt!==null)this.ui.screen='death'
-      this.ui.policy=p.frame.policy
       this.load();this.redraw(true);this.mode();this.dirty=true
       const tip=p.frame.chat.at(-1)
       if(tip&&tip.no>1&&tip.kind==='alert'&&p.frame.t-tip.tick<HZ)this.toast(tip.text,true)
@@ -217,49 +207,40 @@ class Game{
       this.toast(p.message,true,6)
       return
     }
+    if(p.event!=='frame')return
     const f=p.frame,last=this.current
     if(!last||last.session!==f.session||this.locked)return
     this.current=f
     this.coast.accept(f);this.dirty=true
     this.music.transition(f,last,this.coast.v.angle)
-    if(this.ui.talk&&f.me.hit>last.me.hit){
-      const draft=el<HTMLInputElement>('say')?.value||''
-      this.closeTalk();this.ui.draft=draft
-    }
     if(f.diedAt!==null&&this.ui.screen!=='death'){
-      this.closeTalk(false)
       this.panel('death')
       return
     }
     if(f.me.down!==null&&last.me.down===null){
-      this.closeTalk(false);this.stop(false)
+      this.stop(false)
       this.panel('')
     }
-    if(f.me.down===null&&last.me.down!==null){this.closeTalk(false);this.mode();this.toast(f.me.name+'重新站起来了。')}
     if(this.target&&!f.targets.some(q=>q.key===this.target))this.target=''
     if(f.opened)this.openTarget(f.opened)
     if(this.ui.screen==='box'&&this.ui.site.startsWith('kettle-')&&f.stations.some(q=>'kettle-'+q.key===this.ui.site&&q.batch)){
       this.ui.site=this.ui.site.slice(7);this.panel('stand')
     }
-    // A frame already in transit may advance the clock without our craft input.
-    // Keep its materials reserved until a new tick acknowledges the command.
-    const craftAdvanced=processedInput(last,f,this.pendingCraftSeq)
-    if(f.openBox&&!this.ui.screen&&!f.me.action&&!f.opened&&(!this.pendingCraftSeq||craftAdvanced))
+    if(f.openBox&&!this.ui.screen&&!f.me.action&&!f.opened&&!this.pendingCraft)
       this.input({k:'access',key:''})
-    if(f.challenge&&this.ready){
-      const q=f.actors.find(a=>a.id===f.challenge&&!a.down&&!a.surrendered&&a.side!==f.me.side)
-      if(q){this.ui.pointing={x:q.x-f.me.x,z:q.z-f.me.z,id:q.id,name:q.name};this.panel('attack')}
-    }
-    if(this.batch&&processedInput(last,f,this.batch.pendingSeq)){
+    if(this.batch&&f.seq>=this.batch.seq&&f.t>last.t){
       const b=this.batch
-      if(f.me.action?.kind==='craft')b.pendingSeq=0
-      else if(b.pendingSeq){this.batch=undefined;this.mode()}
-      else if(b.held&&this.ui.screen==='make'&&f.craft.some(q=>q.id===b.id&&!q.reason&&q.delivery!=='ground')){
-        b.pendingSeq=this.input({k:'craft',id:b.id})
-      }else this.panel('')
+      if(f.me.action?.kind==='craft'){b.pending=false;b.running=true}
+      else if(b.pending){this.batch=undefined;this.mode()}
+      else if(b.running){
+        b.running=false
+        if(b.held&&this.ui.screen==='make'&&f.craft.some(q=>q.id===b.id&&!q.reason&&q.delivery!=='ground')){
+          b.seq=this.seq+1;b.pending=true;this.input({k:'craft',id:b.id})
+        }else this.panel('')
+      }
     }
-    if(this.pendingCraftSeq&&craftAdvanced){
-      this.pendingCraftSeq=0
+    if(this.pendingCraft&&f.seq>=this.pendingCraft&&f.t>last.t){
+      this.pendingCraft=0
       if(f.me.action?.kind==='craft')this.panel('',false,true)
     }
     // The bag pauses world time. Let an accepted timed action run immediately.
@@ -267,9 +248,8 @@ class Game{
     if(this.ui.screen&&helpTabs.includes(this.ui.screen)&&f.me.hit>last.me.hit)this.panel('')
     if(f.chat.at(-1)?.no!==last.chat.at(-1)?.no){
       const q=f.chat.at(-1)
-      if(q&&!this.ui.talk&&this.ui.screen&&(q.kind==='alert'||q.kind==='good'))this.toast(q.text,q.kind==='alert')
+      if(q&&this.ui.screen&&(q.kind==='alert'||q.kind==='good'))this.toast(q.text,q.kind==='alert')
     }
-    if(this.ui.screen==='guest'&&!pickCell(f,this.ui))this.panel('bag')
     this.redraw()
   }
   private loop=(time:number)=>{
@@ -292,7 +272,6 @@ class Game{
     if(this.locked)return
     const ui=this.ui,f=this.current,r=this.region,name=ui.screen
     show(splash,!f);show(host,!!f);show(heads,!!f&&(!name||name==='make'));show(board,!!name)
-    show(chat,ui.talk&&!!f&&!name)
     const fresh=this.lastLayout!==name||force
     this.lastLayout=name
     if(!f){
@@ -305,15 +284,8 @@ class Game{
       if(emergencyText)patch(danger,emergencyText)
       if(!name||name==='make'){
         this.coast.focused=this.target
-        patch(heads,hud(ui,f,this.pref,this.choose())+(!ui.talk&&f.me.down===null?quickSlots(f,this.art,name==='make'):'')+
+        patch(heads,hud(ui,f,this.pref,this.choose())+(f.me.down===null?quickSlots(f,this.art,name==='make'):'')+
           (f.solo?monitor(f,this.music.lastEffect,ui.monitor,this.pref.reduced,this.pref.mute||!this.pref.fx,this.coast.debugActor(f)):''))
-        if(ui.talk){
-          const before=el('messages')
-          const bottom=!before||before.scrollTop+before.clientHeight>before.scrollHeight-16
-          patch(chat,talk(f,ui))
-          const after=el('messages')
-          if(after&&bottom)after.scrollTop=after.scrollHeight
-        }
       }
     }else show(danger,false)
     if(!name){
@@ -331,17 +303,12 @@ class Game{
       if(name==='specimen'&&f.solo)html=this.specimen.panel(f)
       if(name==='pause')html=paused(f,r,native)
       if(name==='death')html=death(f,r,ui)
-      if(name==='duty')html=duty(f)
       if(name==='bag')html=packPanel(ui,this.art,f)
       if(name==='make')html=makes(ui,this.art,f,this.batch?.id)
       if(name==='box')html=otherPanel(ui,this.art,f)
-      if(name==='guest')html=gift(ui,this.art,f)
       if(name==='lamp')html=lampPanel(ui,this.art,f)
       if(name==='stand')html=stationPanel(ui,this.art,f)
       if(name==='map')html=mapPanel(ui,this.coast,f)
-      if(name==='attack')html=boxPanel(head('确定对'+safe(ui.pointing?.name||'非敌对者')+'动手？')+
-        '<p>一旦命中，伤者和目击者会记住这件事，可能引发冲突。</p>'+hr+
-        btn('attack','确认出手','warn')+btn('back','放下武器','gold'),'regular')
       if(name==='salvage'){
         const site=f.stations.find(q=>q.key===ui.site&&q.built==='camp')
         const name=f.targets.find(q=>q.key===ui.site)?.title||'设施'
@@ -365,7 +332,6 @@ class Game{
   }
   panel(name:Screen,remember=false,keepBox=false){
     if(this.locked)return
-    if(this.ui.talk)this.closeTalk(false)
     if(this.batch&&name!=='make')this.batch=undefined
     if(name||this.ui.screen)this.stop(!!name)
     const ui=this.ui,prev=ui.screen
@@ -377,7 +343,7 @@ class Game{
     if(remember)ui.prior=prev
     else if(!name)ui.prior=''
     ui.screen=name
-    if(name==='bag'&&prev!=='guest'||name==='box'){
+    if(name==='bag'||name==='box'){
       ui.sel={...ui.sel,area:'bag',index:0,slot:'mainHand'};ui.move=undefined;ui.qty=1
     }
     if(name==='box'){
@@ -401,9 +367,7 @@ class Game{
   back(){
     const ui=this.ui
     if(this.locked||ui.busy)return
-    if(ui.talk){this.closeTalk();return}
     if(ui.screen==='death')return
-    if(ui.screen==='guest'){this.panel('bag');return}
     if(ui.screen==='salvage'){this.panel('stand');return}
     if(['help','settings'].includes(ui.screen)){
       const dest=ui.prior;ui.prior='';this.panel(dest);return
@@ -423,73 +387,25 @@ class Game{
     const f=this.current
     if(!f||!this.ready||f.me.down!==null)return
     const q=key?f.targets.find(a=>a.key===key):this.choose()
-    if(!q){this.toast((f.solo?'靠近地物':'靠近地物或同伴')+'后再按 '+this.ui.actionKey+'。');return}
+    if(!q){this.toast('靠近地物'+'后再按 '+this.ui.actionKey+'。');return}
     if(!q.allowed){this.toast(q.sub,true);return}
-    if(q.type==='npc'){this.openTalk(q.title+'，',q.title);return}
     if(uproot&&f.resources.some(n=>n.key===q.key&&n.item==='brush'&&n.count===1)){
       this.ui.site=q.key;this.panel('reset');return
     }
     this.stop()
-    if(continuous&&q.verb==='pluck'||q.verb==='rescue')this.hold(continuous?'KeyE':'ui',true)
+    if(continuous&&q.verb==='pluck'||q.verb==='rescue')this.hold(continuous?'KeyJ':'ui',true)
     this.input({k:'use',verb:q.verb,key:q.key,idx:stem})
   }
   openTarget(key:string){
-    if(this.ui.held||this.ui.talk)return
-    const actor=this.current?.actors.find(q=>q.id===key)
-    if(actor){this.openTalk(actor.name+'，',actor.name);return}
+    if(this.ui.held)return
     this.ui.site=key
     if(key==='lamp')this.panel('lamp')
-    else if(key==='camp')this.panel('box')
+    else if(key==='camp'||key==='east')this.panel('box')
     else this.panel('stand')
-  }
-  openTalk(text?:string,who?:string){
-    if(this.current?.solo)return
-    if(!this.current||this.current.diedAt!==null||this.locked)return
-    this.stop()
-    const ui=this.ui
-    ui.screen='';ui.more=false
-    ui.talk=true;this.coast.chat=true
-    if(who)ui.recipient=who
-    if(text!==undefined)ui.draft=text
-    this.mode()
-    patch(chat,'',true)
-    this.redraw(true)
-    const input=el<HTMLInputElement>('say')
-    input.value=ui.draft;input.focus();input.setSelectionRange(input.value.length,input.value.length)
-    const log=el('messages')
-    if(log)log.scrollTop=log.scrollHeight
-  }
-  closeTalk(redraw=true){
-    if(!this.ui.talk)return
-    this.composing=false;this.ui.talk=false;this.coast.chat=false
-    this.ui.draft='';patch(chat,'');show(chat,false)
-    if(redraw){this.redraw(true);this.mode()}
-  }
-  write(s:string){
-    const input=el<HTMLInputElement>('say')
-    if(!input)return
-    input.value=this.ui.draft=s
-    input.focus();input.setSelectionRange(s.length,s.length)
-  }
-  speak(){
-    const input=el<HTMLInputElement>('say')
-    if(!input||this.composing)return
-    const raw=input.value.trim()
-    if(!raw){input.focus();return}
-    const named=fName(raw,this.current!)
-    const who=named||this.ui.recipient
-    if(who&&!this.current!.visible.includes(who)&&!named&&!/^(全体|大家|求救|确认)/.test(raw)){this.toast('对方听不到，草稿已保留。',true);return}
-    const text=!named&&who&&!/^(全体|大家|求救|确认|所有人|大伙|救命)/.test(raw)?who+'，'+raw:raw
-    if(text.length>120){this.toast('加上称呼后超过 120 字。',true);return}
-    if(named)this.ui.recipient=named
-    this.input({k:'chat',text});if(!named||this.current!.visible.includes(named))this.write('')
-    el('messages').scrollTop=el('messages').scrollHeight
-    this.music.tap()
   }
   attack(x:number,z:number,confirmed=''){this.input({k:'attack',x,z,confirm:confirmed})}
   applyPreferences(){
     const p=this.pref
-    this.ui.classic=p.classic
     document.body.classList.toggle('large',p.large)
     document.body.classList.toggle('reduce',p.reduced)
     if(!__PAGE_SESSION__&&!window.foamPreview)try{localStorage.setItem(this.stamp,JSON.stringify(p))}catch{}
@@ -605,7 +521,7 @@ class Game{
   }
   private tile(code:string,button:number,digit=false){
     const f=this.current,ui=this.ui
-    if(!f||ui.talk||ui.busy||ui.held||digit&&f.preview||f.me.down!==null||ui.screen&&ui.screen!=='bag'&&ui.screen!=='box')return false
+    if(!f||ui.busy||ui.held||digit&&f.preview||f.me.down!==null||ui.screen&&ui.screen!=='bag'&&ui.screen!=='box')return false
     const t=tileAt(f,ui,code,this.mods,button,digit)
     if(!t)return false
     const {data,inspect,title,n,detail}=t
@@ -640,10 +556,8 @@ class Game{
     if(!r)return
     if(r.reason){this.toast(r.reason,true);return}
     if(mouse&&!building(r.id)){
-      this.mode()
-      const pendingSeq=this.input({k:'craft',id:r.id})
-      if(pendingSeq)this.batch={id:r.id,at:now(),held:false,pendingSeq}
-      return
+      this.batch={id:r.id,seq:this.seq+1,at:now(),held:false,pending:true,running:false}
+      this.input({k:'craft',id:r.id});return
     }
     this.dispatch('makeBatch:'+r.id)
   }
@@ -683,8 +597,8 @@ class Game{
       else if(action)this.input(action)
     }
     for(const [code,next] of this.retry)if(t>next){
-      if(['KeyZ','KeyC','KeyQ','KeyE'].includes(code)){
-        this.turn(code==='KeyZ'||code==='KeyQ'?-1:1);this.retry.set(code,t+controls.turn)
+      if(['KeyQ','KeyE'].includes(code)){
+        this.turn(code==='KeyQ'?-1:1);this.retry.set(code,t+controls.turn)
       }else{
         if(!p?.drag&&!(code==='KeyF'&&this.retry.has('Space')))this.seek(code==='Space'?'action':'attack',true)
         this.retry.set(code,t+controls.repeat)
@@ -694,7 +608,7 @@ class Game{
 
   private overlay(){
     const f=this.current!,ui=this.ui,p=f.me.pack,q=this.mouse
-    const drawer=!ui.talk&&['','bag','box','make'].includes(ui.screen)&&f.me.down===null&&!ui.busy
+    const drawer=['','bag','box','make'].includes(ui.screen)&&f.me.down===null&&!ui.busy
     const cursor=p.cursor,visible=!!(drawer&&cursor&&q.x>=0)
     show(cursorItem,visible)
     if(cursor&&visible){
@@ -917,15 +831,12 @@ class Game{
           this.toast('音效已关闭或设备未就绪。请检查声音设置。')
         return
       case 'back':this.back();return
-      case 'new':case 'log':case 'duty':case 'pause':case 'guest':case 'map':
+      case 'new':case 'log':case 'pause':case 'map':
         this.panel(cmd);return
       case 'settings':case 'help':
         this.panel(cmd,true);return
       case 'page':
         ui.tab=Number(arg);this.redraw(true);return
-      case 'sample':
-        if(f&&isKey(C.intents,arg))this.openTalk(exampleFor(f.me.base,arg))
-        return
       case 'size':case 'tutorial':
         if(cmd==='size'&&isKey(C.sizes,arg))ui.size=arg
         if(cmd==='tutorial')ui.teaching=arg==='yes'
@@ -960,14 +871,6 @@ class Game{
     }
     if(!f)return
     switch(cmd){
-      case 'control':this.input({k:'control'});return
-      case 'autopilot':
-        if(isKey(policies,arg)){
-          this.panel('')
-          this.input({k:'control',policy:arg,enabled:true})
-        }
-        return
-      case 'manual':this.panel('');this.input({k:'control',enabled:false});return
       case 'pocket':{
         if(!this.ready||!f||f.me.down!==null)return
         const idx=Number(arg),stack=f.me.pack.bag[idx],p=pocket(f,idx)
@@ -976,16 +879,6 @@ class Game{
         this.input({k:'use',key:f.me.id,verb:p.verb,idx,uid:stack.uid,selfRev:f.me.pack.rev})
         return
       }
-      case 'chat':this.openTalk();return
-      case 'mayday':this.openTalk('全体，快救我！');return
-      case 'who':{
-        const prior=el<HTMLInputElement>('say').value.replace(/^(大家|全体|大伙|所有人)[，,]?/,'')
-        const from=fName(prior,f)
-        ui.recipient=arg;this.redraw();this.write(arg+'，'+(from?prior.replace(from,'').replace(/^[，,]/,''):prior));return
-      }
-      case 'write':this.write(arg);return
-      case 'speak':this.speak();return
-      case 'more':ui.more=!ui.more;this.redraw();el('say')?.focus();return
       case 'switch':this.switchTarget();return
       case 'use':this.interact(arg);return
       case 'stop':this.stop();this.input({k:'cancel'});return
@@ -999,10 +892,6 @@ class Game{
         if(!n||!f.hopper)return
         this.input({k:'use',key:'lamp',verb:'fuel',source:ui.feed,n,rev:f.hopper.rev,selfRev:f.me.pack.rev})
         return
-      }
-      case 'attack':{
-        const p=ui.pointing
-        this.panel('');if(p)this.input({k:'point',verb:'attack',key:p.id,confirm:p.id});return
       }
       case 'uproot':
         this.panel('');this.input({k:'use',verb:'pluck',key:ui.site,n:2});return
@@ -1042,8 +931,6 @@ class Game{
         ui.qty=cmd==='all'?n:clamp(Math.min(n,ui.qty)+(cmd==='minus'?-1:1),1,n)
         break
       }
-      case 'give':case 'treat':
-        this.input(actionFor(f,ui,cmd==='give'?'give':'aid',arg));return
       case 'item':
         this.input(actionFor(f,ui,arg as Verb));return
       case 'drawer':
@@ -1070,20 +957,22 @@ class Game{
         if(isKey(C.recipes,arg))ui.recipe=arg
         break
       case 'makeBatch':
-        if(isKey(C.recipes,arg)&&!this.pendingCraftSeq){
+        if(isKey(C.recipes,arg)&&!this.pendingCraft){
           this.panel('',false,true)
           if(building(arg)){
             this.rotation=0
             this.input({k:'prepare',id:arg})
             this.input({k:'access',key:''})
           }else{
-            this.pendingCraftSeq=this.input({k:'craft',id:arg})
+            this.pendingCraft=this.seq+1
+            this.input({k:'craft',id:arg})
           }
         }
         return
       case 'turn':this.turn(arg==='left'?-1:1);return
+      case 'forage':ui.foraging=!ui.foraging;ui.zoom=0;this.chart.reset();break
       case 'recenter':this.chart.reset();this.turn(-this.coast.v.heading);return
-      case 'near':case 'overview':case 'survey':this.chart.reset();ui.zoom=cmd==='survey'?2:Number(cmd==='overview');break
+      case 'near':case 'overview':case 'survey':this.chart.reset();ui.foraging=false;ui.zoom=cmd==='survey'?2:Number(cmd==='overview');break
       case 'clue':{
         if(ui.zoom!==2||!this.region||f.me.mist>=P.mapFade)break
         const p=survey(this.region,f).find(a=>a.id===arg&&a.rough)
@@ -1094,6 +983,11 @@ class Game{
         break
       }
       case 'pin':{
+        if(arg.startsWith('patch-')&&ui.foraging&&f.me.mist<P.mapFade){
+          const site=f.resources.find(q=>'patch-'+q.key===arg&&q.count>0)
+          if(site){this.coast.pin={x:site.x,z:site.z,name:site.name,id:arg};this.toast('已标记 · '+site.name)}
+          break
+        }
         const a=this.region?.marks.find(q=>q.id===arg)
         if(a&&f.known.includes(a.id)){
           this.coast.pin={x:a.x,z:a.z,name:a.name}
@@ -1125,7 +1019,7 @@ class Game{
     choices[current<0?(next>0?0:choices.length-1):(current+next+choices.length)%choices.length].focus()
     return true
   }
-  private mapKey(k:string){return k==='KeyM'||this.pref.classic&&k==='Tab'}
+  private mapKey(k:string){return k==='KeyM'||k==='Tab'}
   private craftKey(k:string){return k==='KeyB'||k==='CapsLock'}
   private key=(e:KeyboardEvent)=>{
     this.modifiers(e)
@@ -1148,10 +1042,6 @@ class Game{
     if(k==='F11'){consume();if(!e.repeat)this.fullscreen();return}
     if(this.current?.solo&&(k==='F2'||k==='F3')){
       consume();if(!e.repeat)this.dispatch(k==='F2'?'monitor':'specimen')
-      return
-    }
-    if(ui.talk){
-      if(enter){consume();if(!e.repeat)this.speak()}
       return
     }
     if(text){
@@ -1205,14 +1095,13 @@ class Game{
       return
     }
     if(f.me.down!==null){
-      if(enter&&!e.repeat){consume();this.openTalk('全体，快救我！')}
       return
     }
     if(!e.ctrlKey&&this.mapKey(k)){
       consume();if(!e.repeat)this.mapScreen=ui.screen
       return
     }
-    if(!e.ctrlKey&&(k==='Tab'||k==='KeyI')){
+    if(!e.ctrlKey&&(k==='KeyI')){
       consume()
       if(!e.repeat){if(ui.screen==='bag')this.back();else this.panel('bag')}
       return
@@ -1262,16 +1151,15 @@ class Game{
       this.retry.set(k,now()+controls.repeat)
       return
     }
-    if(k==='KeyZ'||k==='KeyC'||this.pref.classic&&(k==='KeyQ'||k==='KeyE')){
+    if((k==='KeyQ'||k==='KeyE')){
       consume()
       if(!e.repeat){
-        this.turn(k==='KeyZ'||k==='KeyQ'?-1:1)
+        this.turn(k==='KeyQ'?-1:1)
         this.retry.set(k,now()+controls.turn)
       }
       return
     }
     if(e.repeat)return
-    if(enter){consume();this.openTalk();return}
     if(/^(Digit|Numpad)[0-9]$/.test(k)){
       consume();this.tile('pocket:'+((Number(k.slice(-1))+9)%10),2,true);return
     }
@@ -1283,17 +1171,16 @@ class Game{
       this.input({k:'use',verb:'bait',idx,key:f.me.id,selfRev:p.rev,uid:p.bag[idx]!.uid})
       return
     }
-    if(k==='KeyE'||k==='KeyJ'){consume();this.interact(undefined,e.shiftKey,true);return}
-    if(k==='KeyQ'||k==='KeyG'){consume();this.switchTarget();return}
+    if(k==='KeyJ'){consume();this.interact(undefined,e.shiftKey,true);return}
+    if(k==='KeyG'){consume();this.switchTarget();return}
     if(k==='KeyX'){consume();this.dispatch('stop');return}
-    if(k==='KeyT'){consume();this.input({k:'control'});return}
   }
   private release=(e:KeyboardEvent)=>{
     this.modifiers(e)
     const key=e.code,screen=this.ui.screen
     this.retry.delete(key)
     if(this.active.delete(key)&&this.ready&&(moveKeys.includes(key)||this.direct()))this.move()
-    if(key==='KeyE'||key==='KeyJ')this.hold('KeyE',false)
+    if(key==='KeyJ')this.hold('KeyJ',false)
     if(key==='Space')this.hold(key,false)
     if(this.composing||e.isComposing||this.ui.busy||this.locked)return
     if(key==='Escape'||e.key==='Escape'){
@@ -1367,7 +1254,6 @@ class Game{
     document.addEventListener('input',e=>{
       const t=e.target
       if(!(t instanceof HTMLInputElement))return
-      if(t.id==='say')this.ui.draft=t.value
       if(t.id==='seed')this.ui.seed=t.value
       const k=t.dataset.level
       if(k==='music'||k==='fx'){
@@ -1383,7 +1269,7 @@ class Game{
       if(this.pref.soft)return
       this.pref.soft=true;this.applyPreferences()
       this.coast.switchRenderer();this.panel('pause')
-      this.toast('图形设备已切换，现使用兼容纸景。',true)
+      this.toast('图形设备已切换，现使用平面纸景。',true)
     },true)
   }
 }

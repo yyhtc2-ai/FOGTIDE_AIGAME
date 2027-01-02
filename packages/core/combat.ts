@@ -17,27 +17,18 @@ export function inAim(a:Aim,p:Position){
 export function weapon(h:Human){
   const id=h.pack.gear.mainHand?.id
   if(!h.pack.gear.mainHand?.uses)return undefined
-  return id==='spear'?C.weapons.spear:id==='hammer'?C.weapons.hammer:undefined
+  return id==='spear'||id==='hammer'||id==='hatchet'?C.weapons[id]:undefined
 }
 function targets(s:Session,h:Human,a:Aim,confirm:string){
   const candidates:{id:string;d:number;beast?:Beast;person?:Human}[]=[]
   for(const b of s.w.beasts)if(b.active&&inAim(a,b)&&s.sight(a.p,b))candidates.push({id:b.key,d:dist2(a.p,b),beast:b})
-  for(const p of s.w.humans){
-    if(h===p||!standing(p)||p.side===h.side||p.surrendered||!inAim(a,p)||!s.sight(a.p,p))continue
-    const defending=p.fightUntil>s.t&&p.side==='east'&&h.side==='camp'
-    const attacking=h.fightUntil>s.t&&h.side==='east'&&p.side==='camp'
-    if(defending||attacking||h===s.player&&confirm===p.id&&s.revealed(p))candidates.push({id:p.id,d:dist2(a.p,p),person:p})
-  }
   return candidates.sort((a,b)=>a.d-b.d||a.id.localeCompare(b.id,'en'))
 }
 export function strike(s:Session,h:Human,direction:Position,confirm='',requested=''){
   if(h.action||h.recovery>s.t||(h.freeAt??0)>s.t||!standing(h))return '先等动作结束。'
-  if(confirm){
-    const q=s.byId.get(confirm)
-    if(h!==s.player||!q||q===h||q.side===h.side||!s.hears(q)||q.surrendered)return '对方已离开视野、停战或成为同伴。'
-  }
+  if(confirm)return '请选择野兽。'
   const weaponInfo=weapon(h)
-  if(!weaponInfo)return '先装备潮叉或碎岩锤。'
+  if(!weaponInfo)return '先装备片石斧、潮叉或碎岩锤。'
   if(h.stamina<P.swing)return '耐力不足。'
   const d=direction.x||direction.z?unit(direction.x,direction.z):pos(h.facing)
   h.facing=d;h.moving=h.running=false
@@ -70,7 +61,13 @@ export function humanHit(s:Session,h:Human,j:Job){
   s.activity.end(s,h,j,selected?'命中':'落空',!!selected,selected?sound:undefined)
   h.action=null
   if(!selected)return false
-  const damageN=w.damage
+  // A dodge opens a short, visible retaliation window. A hammer cracks a guarded shell.
+  const prey=selected.beast!
+  const counter=prey.recovering>s.t&&prey.counterUntil!==undefined&&prey.counterUntil>s.t
+  const guarded=prey.kind==='saltCrab'&&!!prey.wind&&j.item!=='hammer'
+  const damageN=Math.round(w.damage*(counter?1.5:guarded?.65:1))
+  if(counter){s.note('反击 · '+damageN+' 伤害','good');delete prey.counterUntil}
+  s.lastEnemy=prey.key
   if(selected.beast){
     const b=selected.beast
     b.hp=Math.max(0,b.hp-damageN);b.hit=s.t
@@ -78,16 +75,6 @@ export function humanHit(s:Session,h:Human,j:Job){
     else if(b.wind&&(h.pack.gear.mainHand?.id==='hammer'||b.kind==='lampMoth'||b.kind==='saltCrab'&&b.wind.at-s.t>=7)){
       b.wind=null;b.recovering=s.t+12
     }
-  }else if(selected.person){
-    const p=selected.person
-    if(h===s.player&&p.fightUntil<=s.t){
-      s.record(p,'hit:'+s.t,'被'+s.player.name+'袭击',-25)
-      for(const witness of s.w.humans)if(witness!==h&&witness!==p&&standing(witness)&&dist(witness,h)<7&&s.sight(witness,h))
-        s.record(witness,'saw:'+s.t,'目击袭击',-8)
-    }
-    if(p.side!=='camp'){p.side='east';p.fightUntil=s.t+HZ*35;s.w.outpost.refused=true}
-    damage(s,p,damageN,h.name+'的攻击')
-    if(p.side==='east'&&p.hp>0&&p.hp<=P.retreat){p.surrendered=true;p.fightUntil=0;stopJob(s,p);s.reply(p,'我不打了。留我一条路。')}
   }
   if(useTool(h))s.for(h,'武器耐久耗尽。','alert')
   s.event('hit',h.id,selected.id+' -'+damageN)
@@ -96,8 +83,9 @@ export function humanHit(s:Session,h:Human,j:Job){
 export function killBeast(s:Session,b:Beast,killer?:Human){
   if(!b.active)return
   const def=C.enemies[b.kind]
-  b.wind=null;b.active=false;b.hp=0;b.target='';b.spawnDay=s.clock.day+def.returnDays
-  const drop:Item|undefined=b.kind==='saltCrab'?'crabShell':b.kind==='lampMoth'?'mothDust':b.kind==='mossBoar'?'hide':undefined
+  delete b.counterUntil;b.wind=null;b.active=false;b.hp=0;b.target='';b.spawnDay=s.clock.day+def.returnDays
+  const loot:Record<Beast['kind'],Item>={saltCrab:'crabShell',lampMoth:'mothDust',mossBoar:'hide',ropeOtter:'cord',rootVine:'hemp',finEel:'kelpGel',fogCrow:'resin',bellBeast:'copper'}
+  const drop=loot[b.kind]
   if(drop)scatter(s,b,b.key,{fixed:[{id:drop}]})
   if(s.revealed(b))s.note(def.name+' 已被击退。'+(drop?C.items[drop].name+'落在脚边。':''),'good')
   s.event('beast',killer?.id??'',b.key+':'+b.generation,true)
@@ -124,6 +112,7 @@ export function beastHit(s:Session,b:Beast){
     }
     return
   }
+  b.counterUntil=b.recovering
   // Only the charge path, not the entire fan, can collide with a pillar.
   for(const h of s.w.humans){
     if(!standing(h)||!inAim(a,h)||!clearLine(s,a.p,h,b.kind==='finEel'))continue
@@ -148,7 +137,8 @@ function choose(s:Session,b:Beast):Prize|undefined{
   const list:Prize[]=[]
   const add=(key:string,p:Position,rank:number)=>{
     const distance=dist2(p,b)
-    if(distance<=def.acquireM**2&&dist2(p,b.nest)<=def.leashM**2&&s.sight(b,p))list.push({key,p,rank,distance})
+    const hunt=b.key.startsWith('hunt-')
+    if(distance<=(hunt?16:def.acquireM)**2&&dist2(p,b.nest)<=(hunt?24:def.leashM)**2&&s.sight(b,p))list.push({key,p,rank,distance})
   }
   if(b.kind==='ropeOtter'){
     for(const bait of s.w.bait)if(bait.until>s.t)add(bait.key,bait,0)
@@ -191,6 +181,7 @@ function travel(s:Session,b:Beast,p:Position,speed:number){
 }
 export function beastThink(s:Session,b:Beast){
   b.moving=false
+  if(b.kind==='saltCrab'&&s.clock.closed&&!b.wind)b.retreat=true
   if(!b.active||s.w.tutorial&&s.clock.day===1&&!s.clock.dark)return
   if(b.wind&&b.kind==='ropeOtter'&&s.w.bait.length){
     // A lure thrown before the bite removes the locked wedge now, never retroactively.
@@ -212,8 +203,9 @@ export function beastThink(s:Session,b:Beast){
   // Dormant nests only scan at 4 Hz when nobody is in immediate combat.
   if(!b.target&&s.t%5)return
   const prize=choose(s,b)
-  if(!prize||dist2(b,b.nest)>def.leashM**2){
-    if(++b.lost>=HZ*2||dist2(b,b.nest)>def.leashM**2||b.target==='rope'&&s.w.ropeHits===2){
+  const leash=b.key.startsWith('hunt-')?24:def.leashM
+  if(!prize||dist2(b,b.nest)>leash**2){
+    if(++b.lost>=HZ*2||dist2(b,b.nest)>leash**2||b.target==='rope'&&s.w.ropeHits===2){
       b.target='';b.retreat=true;b.bites=0
     }
     return

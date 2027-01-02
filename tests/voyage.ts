@@ -9,7 +9,7 @@ import path from 'node:path'
 import assert from 'node:assert/strict'
 import {DAY,HZ,C,at,dist,dist2,pos,lamp,well,mmss,origin,type Item,type Input,type Position,type Recipe,type Size} from '../packages/contracts'
 import {newWorld} from '../packages/core/world'
-import {latchInput,tick} from '../packages/core/simulation'
+import {enqueue,tick} from '../packages/core/simulation'
 import {amount,weight,cap} from '../packages/core/items'
 import {craftCheck,listTargets} from '../packages/core/work'
 import {Saves,recover,validateSave} from '../packages/core/saves'
@@ -42,7 +42,7 @@ function step(){
 function issue(data:Input){
   const seq=actions.length+1
   actions.push({at:s.t,data})
-  latchInput(s,seq,data)
+  enqueue(s,seq,data)
   assert.equal(s.acknowledged,seq,'Rejected: '+JSON.stringify(data))
   step()
 }
@@ -104,88 +104,31 @@ function save(){
   const page=new Saves(disk(path.join(profile,'Voyages'))).read(branch)!
   assert.equal(page.world.t,w.t)
 }
-function night(){
-  go(origin)
-  const dawn=s.clock.day*DAY
-  if(!w.auto)issue({k:'control',enabled:true,policy:'guard'})
-  later(dawn+1)
-  issue({k:'control',enabled:false})
-  here('morning '+w.goodNights)
+function wood(target=5){
+  if(h.pack.gear.mainHand?.id!=='hatchet')equip('hatchet')
+  while(h.pack.dry<target){
+    const n=w.nodes.find(q=>q.key==='brush-north')!
+    go(n)
+    issue({k:'use',verb:'pluck',key:n.key});complete()
+  }
 }
-function pact(){
-  const yan=s.byId.get('yan')!
-  const greet=()=>{
-    go(yan,3.8)
-    assert(s.hears(yan),'Out of screen')
-    issue({k:'chat',text:C.intents.recruit.sample})
-  }
-  greet();assert(w.outpost.guest,explain())
-  collect('moss',2);collect('rush',1);make('bandage')
-  go(well)
-  assert.equal(held('bandage'),2)
-  issue({k:'use',key:'guest',verb:'aid'})
-  assert(w.outpost.guestSafe);assert.equal(held('bandage'),1);here('medicine')
-  for(let i=0;i<2;i++){
-    collect('rush',6);make('cord')
-    go(at(i?2:-3,3));make('bed')
-  }
-  assert.equal(w.structures.filter(q=>q.kind==='bed'&&!q.owner&&dist(q,origin)<=9).length,2)
-  go(yan,3.5);save();here('invitation')
-  greet()
-  const offer=w.offers.find(v=>v.by===yan.id)
-  assert(offer?.code,explain())
-  const offeredPack=yan.pack.rev
-  later(s.t+10)
-  issue({k:'chat',text:'确认 '+offer.code})
-  // An autonomous inventory change can invalidate the terms while we type.
-  // Follow the on-screen prompt once, and verify the rejected code did not reserve a bed.
-  if(!w.outpost.hired&&yan.pack.rev!==offeredPack){
-    assert(w.chat.at(-1)?.text.includes('条款或物资已变'),explain())
-    assert(!w.offers.some(q=>q.code===offer.code))
-    assert(!w.structures.some(q=>q.kind==='bed'&&q.owner===yan.id))
-    here('supplies changed, no reservation')
-    greet()
-    const next=w.offers.find(q=>q.by===yan.id)
-    assert(next?.code&&next.code!==offer.code,explain())
-    later(s.t+10)
-    issue({k:'chat',text:'确认 '+next.code})
-  }
-  assert(w.outpost.hired,explain())
-  assert.equal(w.diary.filter(q=>q.type==='recruit'&&q.who===yan.id).length,1)
-  assert.equal(s.byId.size,5)
-  assert.equal(w.structures.filter(q=>q.kind==='bed'&&q.owner===yan.id).length,2)
-  here('two beds reserved')
-  go(origin)
-  const deadline=s.t+32*HZ
-  while(s.t<deadline&&!yan.settling)step()
-  later(s.t+HZ)
-  for(const npc of [yan]){
-    assert(npc.side==='camp'&&npc.hp>0&&!npc.dead)
-    assert(w.structures.some(q=>q.kind==='bed'&&q.owner===npc.id))
-    assert.equal(w.diary.filter(q=>q.type==='arrived'&&q.who===npc.id).length,1,
-      JSON.stringify([npc.name,npc.settling,npc.home,pos(npc),npc.mindState,s.clock.rain]))
-    assert(dist(npc,origin)<9,'Traveller stayed away: '+npc.name+' '+JSON.stringify(npc.mindState))
-  }
-  here('mechanic reached camp')
+function night(){
+  wood();go(lamp)
+  const dawn=s.clock.day*DAY
+  assert(s.t<=dawn-92*HZ,explain())
+  later(dawn-95*HZ)
+  issue({k:'use',key:'lamp',verb:'fuel',n:5,source:'self'})
+  later(dawn+1)
+  here('morning '+w.goodNights)
 }
 function run(){
   console.log('No world edits:',size,seed,profile);here('landed')
-  issue({k:'chat',text:C.intents.gather.sample})
-  assert.equal(w.orders[0]?.wanted,6)
-  if(!process.env.FOG_PACT){
-    collect('rush',4);make('cord');make('cord')
-    collect('twig',6);collect('flake',4)
-    go(origin);make('bench')
-  }
-  go(lamp)
-  assert(s.t<386*HZ)
-  later(384*HZ)
-  assert.equal(amount(s.camp.bag,'bundle'),6)
-  issue({k:'use',key:'lamp',verb:'fuel',n:5,source:'box'})
-  assert(w.fuel>98*HZ)
-  later(DAY+1);assert.equal(w.goodNights,1);here('first dawn');save()
-  if(process.env.FOG_PACT)pact()
-  else lamps()
+  night()
+  assert.equal(w.goodNights,1);save()
+  collect('rush',2);make('cord')
+  collect('twig',4);collect('flake',2)
+  go(origin);make('bench')
+  lamps()
   verify()
 }
 function lamps(){
@@ -207,26 +150,15 @@ function lamps(){
       }
     }
     assert(light.fixed,explain());here('beacon '+light.key);save()
-    night()
+  go(origin)
   }
   here('home with three beacons')
   assert.equal(w.structures.filter(q=>q.kind==='beacon'&&q.fixed).length,3)
   assert.equal(w.nodes.filter(q=>q.item==='lensShard').reduce((x,y)=>x+y.count,0),0)
   assert.equal(held('lensShard'),0);assert.equal(held('lens'),0)
   assert(!w.signal)
-  if(!process.env.FOG_SHORT){
-    issue({k:'control',enabled:true,policy:'guard'})
-    later(28*DAY-8*HZ)
-    here('pre-signal');save()
-    const resume=recover(new Saves(disk(path.join(profile,'Voyages'))).read(branch)!.world)
-    assert(!resume.w.auto)
-    later(28*DAY+1)
-    assert.equal(w.signal,28);assert.equal(w.diedAt,null)
-    assert.equal(w.diary.filter(e=>e.type==='signal').length,1)
-    later(28*DAY+HZ*5)
-    assert.equal(s.clock.day,29)
-    here('signal received; still playing')
-  }
+  save()
+  assert.equal(recover(db.read(branch)!.world).w.structures.filter(q=>q.kind==='beacon'&&q.fixed).length,3)
 }
 function verify(){
   validateSave(w,branch)
@@ -238,7 +170,7 @@ function verify(){
     while(replay.t<s.t){
       const at=replay.t
       if(actions[i]?.at===at){
-        latchInput(replay,i+1,actions[i].data)
+        enqueue(replay,i+1,actions[i].data)
         i++
       }
       tick(replay)

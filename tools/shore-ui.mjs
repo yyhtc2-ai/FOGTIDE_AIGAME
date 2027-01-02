@@ -1,20 +1,28 @@
 import assert from 'node:assert/strict'
 import {openGame} from './play.mjs'
-if(!process.argv.includes('--web'))process.argv.push('--web')
+if(!process.argv.some(a=>a.startsWith('--exe='))&&!process.argv.includes('--web')&&!process.argv.includes('--offline'))process.argv.push('--web')
 const g=await openGame()
 const {page,click,key,shot,wait,resize}=g
 const act=id=>page.locator('[data-act="'+id+'"]:visible').first()
 try{
  page.setDefaultTimeout(9000)
  await resize(1440,810)
- await click('workspace:solo')
- await wait('#soloCast')
+ await click('new')
+ await wait('.survivor')
+ await shot('select')
  await click('size:small')
  await click('tutorial:no')
  await page.fill('#seed','FOG-01')
  await click('embark')
- await wait('.soloWatch')
- await key('F2')
+ await wait('.pockets')
+ await key('Enter');await key('t')
+ assert.equal(await page.locator('#say,#chat,[data-act="control"],[data-act="chat"]').count(),0)
+ await key('Tab');await wait('#chart')
+ await click('forage')
+ await wait('[data-act^="pin:patch-"]')
+ await page.locator('[data-act^="pin:patch-"]').first().click()
+ await shot('forage')
+ await click('survey');await shot('survey');await key('Escape')
  await shot('field')
  await click('drawer:1')
  await wait('.forge')
@@ -23,11 +31,23 @@ try{
  await click('material:twig')
  await page.waitForSelector('#board[hidden]',{state:'attached'})
  const gather=async(x,y,item,slot)=>{
-    await page.mouse.move(x,y)
-    await page.waitForTimeout(220)
-    const hint=await page.locator('#gestureHint').innerText()
-    console.log(item,x,y,hint)
-    assert(hint.includes(item))
+    // Camera damping continues after pickup. Click only once the actual prompt agrees.
+    let found=false
+    for(const [dx,dy] of [[0,0],[0,0],[-15,0],[15,0],[0,-15],[0,15],[-30,0],[30,0],[0,-30],[0,30],[-15,-15],[15,-15],[-15,15],[15,15]]){
+      if(await page.locator('.pause.panel').isVisible()){
+        await page.bringToFront()
+        await click('back')
+        await page.locator('.pause.panel').waitFor({state:'hidden'})
+      }
+      await page.mouse.move(x+dx,y+dy)
+      await page.waitForTimeout(280)
+      const hint=page.locator('#gestureHint')
+      if(await hint.isVisible()&&(await hint.innerText()).includes('采集 '+item)){
+        x+=dx;y+=dy;found=true;break
+      }
+    }
+    assert(found,'Missing harvest prompt for '+item)
+    console.log(item,x,y)
     await page.mouse.click(x,y)
     await page.waitForFunction(([slot,item])=>document.querySelector('[data-act="pocket:'+slot+'"]')?.title.includes(item),[slot,item])
     await page.waitForTimeout(600)
@@ -54,7 +74,7 @@ try{
  await key('d')
  await shot('keys')
  await key('Escape')
- await key('Tab')
+ await key('i')
  await wait('.inventory')
  await shot('bag')
  await key('Escape')
@@ -63,7 +83,7 @@ try{
  await act('recipe:bench').hover()
  await shot('small')
  await key('Escape')
- await key('Tab');await wait('.inventory');await shot('smallbag')
+ await key('i');await wait('.inventory');await shot('smallbag')
  assert.deepEqual(g.errors,[])
  console.log('OK',g.out)
 } catch(e){await shot('failure');console.log(g.errors);throw e} finally {await g.close(false)}

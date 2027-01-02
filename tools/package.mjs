@@ -78,21 +78,9 @@ await text('开始游戏.txt',notes)
 const guide=await readFile('docs/guide.pdf')
 assert.equal(guide.subarray(0,5).toString(),'%PDF-')
 await writeFile(path.join(target,'守灯手册.pdf'),guide)
-const opt='可选语意辅助/'
-const extras=solo?['启动单人Debug.cmd']:[opt+'Install-Language.ps1',opt+'language-pack.json',opt+'说明.txt',opt+'2B.cmd',opt+'4B.cmd']
+const extras=solo?['启动单人Debug.cmd']:[]
 if(solo){
   await writeFile(path.join(target,extras[0]),'@echo off\r\nstart "" "%~dp0FOGTIDE.exe" --solo-debug\r\n','ascii')
-}else{
-  await mkdir(path.join(target,opt))
-  await text(opt+'说明.txt',await readFile('docs/language.txt','utf8'))
-  await text(opt+'Install-Language.ps1',await readFile('tools/Install-Language.ps1','utf8'))
-  await writeFile(path.join(target,opt+'language-pack.json'),await readFile('apps/desktop/language-pack.json'))
-  for(const variant of ['2B','4B']){
-    const cli=['@echo off','setlocal','cd /d "%~dp0.."',
-      'if exist "..\\Language\\Qwen3.5-'+variant+'-Q4_K_M.gguf" for %%i in ("..\\Language") do set "FOGTIDE_LANGUAGE_HOME=%%~fi"',
-      'start "" "%CD%\\FOGTIDE.exe" --language='+variant,'endlocal','']
-    await writeFile(path.join(target,opt+variant+'.cmd'),cli.join('\r\n'),'ascii')
-  }
 }
 const three=await readFile('node_modules/three/LICENSE','utf8')
 const notice='FOGTIDE v'+pkg.version+'\n\nRuntime: Electron '+electronVersion+' (see LICENSE, LICENSES.chromium.html).\nThe engine and browser components remain under their respective notices.\n\nThree.js r'+pkg.devDependencies.three.split('.')[1]+'\n'+three

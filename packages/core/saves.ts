@@ -31,17 +31,13 @@ export function validateSave(w:World,branch:string,solo=false){
   if(!isKey(C.sizes,w.region.size)||w.branch!==branch||!Number.isSafeInteger(w.t)||w.t<0)throw Error('旅程标识或时间错误。')
   if(!Array.isArray(w.humans)||w.solo!==(solo?true:undefined))throw Error('旅程模式与存档目录不符。')
   const player=w.humans[0]
-  if(solo){
+  {
     const who=identity(player?.id)
     if(!who||w.humans.length!==1||player.base!==who.base||player.name!==who.name||player.role!==who.role||player.side!=='camp'||
       w.outpost.hired||w.outpost.guest||w.outpost.guestSafe||w.outpost.promised||w.outpost.raid||
       w.orders.length||w.offers.length||w.history.length||w.receipts.length||w.chat.some(m=>m.kind==='npc')||
       player.order!==null||player.rescue||player.action?.kind==='rescue'||player.action?.order||
-      w.locks.some(l=>l.owner!==player.id))throw Error('单人测试角色或委托记录异常。')
-  }else{
-    const posts=residents(w.region.size)
-    if(!identity(player?.id)||player.side!=='camp'||w.humans.length!==posts.length||
-      posts.some((post,i)=>w.humans[i]?.id!==personAt(player.base,post.base)))throw Error('队伍资料不完整。')
+    w.locks.some(l=>l.owner!==player.id)||w.auto)throw Error('独行旅程状态异常。')
   }
   if(!player.slotCarry||w.humans.some((h,i)=>i===0?h.slotCarry!==true:h.slotCarry!==undefined))throw Error('行囊规则与当前旅程不一致。')
   if(!Number.isSafeInteger(w.serial)||w.serial<0)throw Error('物品序列异常。')
@@ -82,8 +78,6 @@ export function validateSave(w:World,branch:string,solo=false){
     }
     ids.add(h.id)
   }
-  if(!solo&&w.outpost.hired&&(!w.outpost.guestSafe||!w.outpost.promised||w.humans.find(h=>h.id===personAt(player.base,'yan'))?.side!=='camp'))
-    throw Error('安置记录不完整。')
   if(!!w.humans[0].dead!==(w.diedAt!==null)||!Number.isInteger(w.fuel)||w.fuel<0||w.fuel>3200)throw Error('生存状态损坏。')
   if(w.crates[0]?.id!=='camp'||w.crates[1]?.id!=='east'||new Set(w.crates.map(b=>b.id)).size!==w.crates.length)throw Error('营箱记录损坏。')
   for(const b of w.crates){
@@ -148,7 +142,7 @@ export function recover(w:World){
   w.auto=false;w.offers=[]
   for(const h of w.humans){
     delete h.gait
-    if(h.action?.kind==='strike'&&!['spear','hammer'].includes(h.pack.gear.mainHand?.id??''))h.action=null
+    if(h.action?.kind==='strike'&&!['hatchet','spear','hammer'].includes(h.pack.gear.mainHand?.id??''))throw Error('武器与出手记录不符。')
     h.moving=false;h.running=false;h.aidConsent=-1;delete h.aidTarget}
   const s=new Session(w,land)
   s.paused=true

@@ -309,15 +309,10 @@ export function listTargets(s:Session,h=s.player,onlyNear=true):Target[]{
   make(lamp,'lamp','light','查看风箱灯','风箱灯',s.w.fuel?'余火 '+Math.ceil(s.w.fuel/HZ)+' 秒':'未点燃 · 每捆 20 秒','use',2)
   for(const b of s.w.crates)if(b.id==='camp'||b.id==='east')make(b,b.id,'crate','查看'+b.name,b.name,
     b.faction===h.side?'整理物资 · 20 格':'有主的木箱，不能擅取','use',2,b.faction===h.side)
-  for(const p of s.w.humans){
-    if(p===h||p.dead)continue
-    if(p.down!==null)make(p,p.id,'rescue','按住救起'+p.name,p.name,'苔布 ×1 · 需连续 3 秒','rescue',-5)
-    else make(p,p.id,'npc','与'+p.name+'交谈',p.name,p.role,'use',6)
-  }
   for(const n of s.localNodes(h,onlyNear?1:2)){
     if(dist2(h,n)>600)continue
     if(n.count)make(treeStem(n,pickStem(s,h,n)),n.key,'resource',n.item==='brush'?'砍树':n.item==='water'?'打水':'采集'+C.items[n.item].name,n.name,
-      n.item==='brush'?(h.pack.gear.mainHand?.id!=='hatchet'?'先装备片石斧':n.count===1?'留根可再生 · Shift + E 连根砍下':'还剩 '+n.count+' 棵 · 每棵 '+gatherSeconds(h,n.item)+' 秒'):
+      n.item==='brush'?(h.pack.gear.mainHand?.id!=='hatchet'?'先装备片石斧':n.count===1?'留根可再生 · Shift + J 连根砍下':'还剩 '+n.count+' 棵 · 每棵 '+gatherSeconds(h,n.item)+' 秒'):
         '还可取 '+n.count+' 份 · '+gatherSeconds(h,n.item)+' 秒','pluck',3)
     else if(n.item==='brush'&&n.planted===undefined)make(n,n.key,'resource','挖树桩','树桩','挖出再得 1 捆干柴 · 需要补栽','dig',5)
     else if(n.planted===false)make(n,n.key,'resource','补栽树根','空树穴','需要枝条 ×1','sow',3)
@@ -392,8 +387,8 @@ export function playerUse(s:Session,x:Use):string{
     d.planted=true;d.next=s.clock.day+2;p.rev++;s.note('已经补栽，两晨后恢复。')
   }
   if(x.verb==='take'&&!s.w.ground.some(d=>d.key===k&&s.revealed(d)))return '看不见那件物品。'
-  if(x.verb==='take'||x.verb==='eat'||x.verb==='heal'||x.verb==='aid'||x.verb==='dig'){
-    const kind=x.verb==='aid'?'heal':x.verb
+  if(x.verb==='take'||x.verb==='eat'||x.verb==='heal'||x.verb==='dig'){
+    const kind=x.verb
     const key=x.verb==='heal'?h.id:k
     const why=kind==='take'?pickup(s,h,key,false):kind==='dig'?dig(s,h,key,false):kind==='heal'?tend(s,h,key,false,carried?g?.uid:undefined):
       !g||!food[g.id]?'这件物品不能直接吃。':!valid(g,s.t)?'食物已坏，只能当诱饵。':h.food>=99.9999?'已经吃饱了。':''
@@ -516,37 +511,10 @@ export function playerUse(s:Session,x:Use):string{
     h.action={kind:'repair',target:k,start:s.t,end:s.t+HZ*3,p:pos(h),before:p.rev}
     return ''
   }
-  if(x.verb==='rescue'){
-    const patient=s.byId.get(k)
-    if(!patient||patient.down===null||patient.dead)return '没有可施救的目标。'
-    if(amount(p.bag,'bandage')===1&&(h.aidConsent<=s.t||h.aidTarget!==patient.id)){
-      const code='C'+(++s.w.serial+6)
-      s.w.offers=s.w.offers.filter(a=>a.by!==h.id)
-      s.w.offers.push({by:h.id,code,until:s.t+P.confirm*HZ,version:p.rev+':'+patient.down,draft:{who:k,intent:'rescue',n:1,raw:'亲手施救'}})
-      s.note('给'+patient.name+'用最后一卷苔布？按 Enter 发送“确认 '+code+'”，再按住施救。','alert')
-      return ''
-    }
-    const reason=beginAid(s,h,patient,true)
-    if(!reason){s.holding=true;h.aidConsent=-1}
-    return reason
-  }
   if(x.verb==='rest'){
     const q=s.w.structures.find(q=>q.key===k&&(q.kind==='bed'||q.kind==='tent'))
     if(!q||!s.near(h,q))return '请靠近草铺或篷。'
     s.note('这里能遮风，世界仍在继续。可按 Esc 暂停并保存。')
-  }
-  if(x.verb==='give'){
-    const other=s.byId.get(k)
-    if(!other||other===h||!standing(other)||!s.near(h,other)||!g||!s.hears(other))return '对方不在近处。'
-    if(g.id==='bandage'&&amount(p.bag,'bandage')+(carried?g.n:0)<=n)return '保留最后一卷，用于紧急施救。'
-    const a=fork(p),b=fork(other.pack),part=carried?fromCursor(a,n,s.uid(),s.t):takeAt(a.bag,i,n,s.uid(),s.t)
-    if(!part)return '没有足够的新鲜物资。'
-    const err=receive(other,b,part)
-    if(err)return '对方装不下这件东西。'
-    a.rev++;b.rev++;h.pack=a;other.pack=b
-    const useful=!!food[part.id]||part.id==='bandage'
-    if(useful)s.record(other,'gift'+s.clock.day,'收下了'+h.name+'送的'+nameOf(part.id),4)
-    s.reply(other,'收到了，谢谢你。')
   }
   s.event('use',h.id,x.verb,true)
   return ''

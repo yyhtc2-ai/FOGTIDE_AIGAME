@@ -64,8 +64,7 @@ function setup(){
   win.on('close',e=>{if(!closing){e.preventDefault();closeSafely()}})
   win.once('ready-to-show',()=>{win?.show();win?.focus()})
   const solo=app.commandLine.hasSwitch('solo-debug')
-  const language=solo?'':app.commandLine.getSwitchValue('language').toUpperCase()
-  child=utilityProcess.fork(path.join(__dirname,'simulation.cjs'),[path.join(profile,'Voyages'),language==='2B'||language==='4B'?language:'rules',solo?'solo':'normal'],{serviceName:'FOGTIDE · World',stdio:'pipe'})
+  child=utilityProcess.fork(path.join(__dirname,'simulation.cjs'),[path.join(profile,'Tidebound-4'),solo?'solo':'normal'],{serviceName:'FOGTIDE'})
   child.on('message',(data:any)=>{
     if(data?.event==='listening'){ready=true;for(const input of backlog)child?.postMessage(input);backlog=[];return}
     if(data?.event==='closed'){if(requested)finish();return}

@@ -9,7 +9,7 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {newWorld} from '../packages/core/world'
 import {project} from '../packages/core/project'
-import {tick,latchInput} from '../packages/core/simulation'
+import {tick,enqueue} from '../packages/core/simulation'
 import {Saves,validateSave,recover} from '../packages/core/saves'
 import {amount,valid} from '../packages/core/items'
 import {DAY,HZ,C,isKey,type Input} from '../packages/contracts'
@@ -36,7 +36,7 @@ assert(!(tidy&&rearm),'Use just one intervention per run')
 let discarded=0,controls=0
 function press(data:Input){
   const seq=s.acknowledged+1
-  latchInput(s,seq,data)
+  enqueue(s,seq,data)
   assert.equal(s.acknowledged,seq)
   appendFileSync(path.join(dir,'controls.ndjson'),JSON.stringify({t:s.t,seq,data})+'\n')
   if(data.k==='control')controls++
@@ -47,7 +47,6 @@ function press(data:Input){
 function pilot(){
   if(!(tidy||rearm)||s.t<=start||s.t%HZ||s.player.down!==null)return false
   const h=s.player
-  if(!w.auto){press({k:'control',enabled:true,policy:'guard'});return false}
   if(!tidy||s.clock.local<tidyAfter*HZ||s.clock.local>=30*HZ||h.action||s.t<h.recovery)return false
   const p=h.pack,idx=p.bag.findIndex(g=>g?.fresh&&g.n>valid(g,s.t))
   if(idx<0)return false
@@ -76,10 +75,9 @@ function checkpoint(){
   appendFileSync(path.join(dir,'history.ndjson'),JSON.stringify(row)+'\n')
   console.log('CHECK',JSON.stringify(row))
 }
-console.log(tidy?'Active T/R pilot, no world edits:':rearm?'Rearm T, no world edits:':'Natural guard, no world edits:',size,seed,days,'nights',dir)
+console.log('Unattended single survivor',size,seed,days,'nights',dir)
 validateSave(w,w.branch);checkpoint()
-press({k:'control',enabled:true,policy:'guard'})
-assert.equal(s.acknowledged,1)
+assert(!w.auto&&w.humans.length===1)
 let steps=0
 while(s.t<terminal&&w.diedAt===null){
   const before=s.t,bait=pilot()

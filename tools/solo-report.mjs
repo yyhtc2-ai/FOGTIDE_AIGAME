@@ -71,10 +71,9 @@ for(const [i,r] of rows.entries()){
     evidence=`<p>Windows 实机　·　干柴 +${row.wood} 捆　·　斧头耐久 24 → ${row.hatchet}　·　潮叉挥空 30 → ${row.spear}</p><details class="field"><summary>查看 6 张现场截图</summary>${pages.join('')}</details>`
   }
   sections.push(`<details class="role" id="${esc(r.id)}">
-    <summary><span>${String(i+1).padStart(2,'0')}</span><strong>${esc(r.name)}</strong><span>${esc(r.role)}</span><span>${r.hp}</span><span>${r.fitness} / ${r.mind}</span><span>${r.limit/1000} kg</span><span>${r.chop} s</span><b>通过</b></summary>
-    <article><p class="compact">生命 ${r.hp}　·　体能 ${r.fitness}　·　心智 ${r.mind}　·　同伴搬运上限 ${r.limit/1000} kg　·　砍树 ${r.chop} 秒</p><p>开局负重 ${(r.grams/1000).toFixed(2)} kg　·　${r.sessions} 个行为场景　·　${count(f.count)} 帧　·　${a.routed} 个音效　·　晨档重试通过</p>
+    <summary><span>${String(i+1).padStart(2,'0')}</span><strong>${esc(r.name)}</strong><span>${esc(r.role)}</span><span>${r.hp}</span><span>${r.fitness} / ${r.mind}</span><span>15 格</span><span>${r.chop} s</span><b>通过</b></summary>
+    <article><p class="compact">生命 ${r.hp}　·　体能 ${r.fitness}　·　心智 ${r.mind}　·　主栏 15 格　·　砍树 ${r.chop} 秒</p><p>开局负重 ${(r.grams/1000).toFixed(2)} kg　·　${r.sessions} 个行为场景　·　${count(f.count)} 帧　·　${a.routed} 个音效　·　晨档重试通过</p>
     <p>${r.strikes.map(w=>catalog.weapons[w.id].name+'伤害 '+w.damage+'，前摇 '+w.windup+' 秒，后摇 '+w.recovery+' 秒').join('。')}。</p>
-    ${r.party?`<p>普通旅程与单人对照　·　砍树 ${r.party.steps} 个模拟步采样，${r.party.cues} 次发声事件逐项一致。普通旅程模拟中，${esc(r.name)}救起${esc(r.party.patient)}，消耗一卷苔布，伤者恢复至 ${r.party.hp} 生命。</p>`:''}
     ${evidence}
     <h3>动作分解图</h3><p>每行展示一个动作的一组代表帧。全量检查覆盖左右两个方向和全部预览装束。</p>
     <img loading="lazy" width="1018" height="${116*Object.keys(manifest.motions).length}" alt="${esc(r.name)}逐帧动作图" src="data:image/png;base64,${sheet}">
@@ -99,12 +98,12 @@ td,th{border-bottom:1px solid #ccc4b1;padding:5px}.audio summary{cursor:pointer;
 </style><header><div><small>FOGTIDE　/　SOLO DEBUG　·　${esc(path.basename(out))}</small><h1>单人角色验收</h1>
 <p>${desktop?'Windows x64 离线客户端与浏览器预览均已通过。':'浏览器预览与模拟器已通过。'}每个旅程只生成所选角色，本地模型关闭。</p>
 <section><div><b>${n} / ${n}</b>可选角色</div><div><b>${n*comparisons.length}</b>开局组合</div><div><b>${total(r=>r.frames.count)}</b>动画采样帧</div><div><b>${total(r=>r.audio.routed)}</b>音效渲染</div></section></div></header>
-<main><h2>逐角色结果</h2><p>点击角色行查看对应的动作图、战斗数值和音效测量。体能和心智取自角色表，玩家按格位收纳，搬运上限仅在作为同伴时适用，砍树为手持片石斧砍倒一棵树的耗时。</p>
-<div class="cols"><span>序</span><span>角色</span><span>职业</span><span>生命</span><span>体能 / 心智</span><span>同伴搬运</span><span>砍树</span><b>结果</b></div>
+<main><h2>逐角色结果</h2><p>点击角色行查看对应的动作图、战斗数值和音效测量。体能和心智取自角色表，玩家按格位收纳，砍树为手持片石斧砍倒一棵树的耗时。</p>
+<div class="cols"><span>序</span><span>角色</span><span>职业</span><span>生命</span><span>体能 / 心智</span><span>行囊</span><span>砍树</span><b>结果</b></div>
 ${sections.join('\n')}
 <details class="samples"><summary>试听 ${manifest.cues.length} 个共用音效</summary><p>取自第一个角色的离线实测波形，保留原始声道和音量。每个角色均独立验证。</p><div class="clips">${clips}</div></details>
 <h2>怎样验证</h2><p><b>开局与存档</b>　按三种海岸和两种时间逐一比对正常模式的地形、资源、设施及生态。独立检查标题切换、模型停用、跨模式读档拒绝、倒地、死亡和晨档重开。</p>
-<p><b>行为与数值</b>　逐人执行 ${first.inputs.length} 类输入和 ${first.verbs.length} 项物品及场景操作，覆盖 ${first.resources.length} 种资源点、${first.recipes} 项配方、${first.gear} 件装备、潮叉与碎岩锤两种攻击和空手拦截、${first.enemies.length} 种敌兽攻击和四季影响。测试脚本会准备位置、材料、时刻和攻击条件，正式客户端没有这些测试指令。</p>
+<p><b>行为与数值</b>　逐人执行 ${first.inputs.length} 类输入和 ${first.verbs.length} 项物品及场景操作，覆盖 ${first.resources.length} 种资源点、${first.recipes} 项配方、${first.gear} 件装备、片石斧、潮叉与碎岩锤三种攻击和空手拦截、${first.enemies.length} 种敌兽攻击和四季影响。测试脚本会准备位置、材料、时刻和攻击条件，正式客户端没有这些测试指令。</p>
 <p><b>动画</b>　${Object.keys(manifest.motions).length} 项动作，${Object.keys(manifest.poses).length} 套基础姿态，左右两个方向，${Object.keys(manifest.outfits).length} 种预览装束。检查空帧、裁边、整组静止、火把与腰灯挂点。施救时腾出双手。</p>
 <p><b>音效</b>　检查 ${manifest.cues.length} 个共用音效的触发条件、静音、后台禁音、音量为零、波形和峰值。以 24 kHz 双声道离线渲染两秒，尾音位置取高于 0.00001 的末次采样。结果不评价音色或设备听感。</p>
 ${live?`<p><b>实机复核</b>　Windows x64 离线运行。中型海岸 FOG-01，使用独立临时存档，将片石斧和潮叉放入快捷格 9 和 0，其余属性与外观按人保留。键鼠操作并读取 F2、F3 和保存后的世界数据。${live.muted?'客户端输出静音，通过事件记录与离线波形核验声音。':''}</p>`:''}

@@ -48,7 +48,7 @@ function choices(ui:UI){
 export function journey(ui:UI){
   const size=keys(C.sizes).map(k=>btn('size:'+k,C.sizes[k].name+' <b>'+C.sizes[k].size+' m</b>',ui.size===k?'on':'',false,coasts[k])).join('')
   const selected=C.people[ui.playerActor]
-  return boxPanel(`<header><div class="journeyTitle">${crest()}<h2>选择角色</h2><span>新的旅程</span></div>
+  return boxPanel(`<header><div class="journeyTitle">${crest()}<h2>选择角色</h2><span>独行旅程</span></div>
     <span class="pickHint hint">点击角色，或按 1–${soloCast.length} 选择</span>${back()}</header>
     <div class="party" role="group" aria-label="选择你的角色">${choices(ui)}</div>
     <div class="journeyOptions">
@@ -56,7 +56,7 @@ export function journey(ui:UI){
       <section><h3>开始时间</h3><div class="modes">${btn('tutorial:yes','教学首夜 <b>05:00</b>',ui.teaching?'on':'')}${btn('tutorial:no','自由生存 <b>00:00</b>',ui.teaching?'':'on')}</div></section>
       <label for="seed">地图种子<input id="seed" value="${safe(ui.seed)}" maxlength="40" autocomplete="off" spellcheck="false" placeholder="${ui.teaching?'FOG-01':'留空随机生成'}"></label>
     </div>
-    <footer><div><div class="lead" aria-live="polite">你将扮演 <b>${safe(selected.name)}</b>　·　其余 ${soloCast.length-1} 人留在岛上</div>
+    <footer><div><div class="lead" aria-live="polite">你将扮演 <b>${safe(selected.name)}</b>　·　独自探索海岸</div>
       <p class="hint">${ui.teaching?'06:30 入夜，主灯至少需要 5 捆干柴。':coasts[ui.size]}${ui.user.ready?'已有旅程会保留。':''}</p></div>
       ${btn('embark','进入营地　→','gold')}</footer>`,'newgame')
 }

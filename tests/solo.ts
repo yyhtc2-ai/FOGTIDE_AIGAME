@@ -11,7 +11,6 @@ import {validateSave,Saves} from '../packages/core/saves'
 import {damage} from '../packages/core/life'
 import {Workspace,previewStorage} from '../apps/sim/workspace'
 import {exercise} from './solo-actions'
-import {checkParty} from './party-motion'
 
 const hash=(s:string)=>createHash('sha256').update(s).digest('hex')
 const setup:Create={size:'small',tutorial:false,seed:'FOG-01'}
@@ -42,7 +41,7 @@ function checkWorlds(){
     const init={size,tutorial,seed:'FOG-01'}
     const base=newWorld(init,'normal-1')
     validateSave(base.w,base.w.branch)
-    assert.equal(base.w.humans.length,1+C.sizes[size].npc)
+    assert.equal(base.w.humans.length,1)
     assert.equal(base.w.solo,undefined)
     assert.equal(base.player.id,'keeper')
     for(const h of base.w.humans)assert.ok(identity(h.id),'missing solo candidate '+h.id)
@@ -60,8 +59,9 @@ function checkWorlds(){
         [who.name,who.base,d.fitness,d.mind,100,P.startFood,0,0])
       assert.equal(cap(h),(10+Math.floor(d.fitness/10))*1000)
       assert.equal(carryLimit(h),Infinity)
-   const original=base.byId.get(h.id)
-      if(original)assert.deepEqual(h,{...original,slotCarry:true,side:'camp',...pos(base.player),home:pos(base.player)},'initial actor '+h.id)
+      const actor=newWorld({...init,playerActor:who.id},'regular-one')
+      assert.deepEqual(h,actor.player)
+      validateSave(actor.w,actor.w.branch)
     }
     comparisons.push({size,tutorial,cast:soloCast.length,normal:base.byId.size,terrain:base.w.region.hash})
   }
@@ -73,20 +73,12 @@ function memory(){
 }
 async function isolation(){
   const {storage,cache}=memory()
-  let created=0,started=0,stopped=0,calls=0,finish!:(v:boolean)=>void
-  const create=()=>{
-    created++
-    return {language:'4B' as const,state:'starting' as const,
-      start:()=>{started++;return new Promise<boolean>(resolve=>{finish=resolve})},
-      stop:()=>{stopped++},infer:async()=>{calls++;return 'unsure' as const}}
-  }
   const packets:Packet[]=[]
-  const host=new Workspace(storage,p=>packets.push(p),true,create)
+  const host=new Workspace(storage,p=>packets.push(p),true)
   const open=(soloActor?:string)=>host.handle({k:'enter',init:{...setup,soloActor}})
   const change=(solo:boolean)=>host.handle({k:'workspace',solo})
   const session=()=>host.runtime.s
   host.handle({k:'boot'})
-  assert.equal(created,0)
   for(const id of [undefined,'unknown','__proto__','extra0','extra1','yan-family','shao','shi','bai','jiao','du','pu','chi','wen','']){
     open(id)
     assert.equal(session(),null);assert.equal(packets.at(-1)?.event,'alert')
@@ -96,7 +88,7 @@ async function isolation(){
   change(false);open('cen')
   assert.equal(session(),null);assert.equal(packets.at(-1)?.event,'alert')
   open()
-  assert.equal(created,1);assert.equal(started,1)
+  assert.equal(session()!.w.humans.length,1)
   const original=session()!
   assert.equal(original.ratio,1.37)
   assert.equal(original.player.id,'keeper')
@@ -106,9 +98,7 @@ async function isolation(){
   const normalFiles=[...cache]
   assert.ok(normalFiles.length>=5)
   packets.length=0
-  change(true);finish(true)
-  await Promise.resolve()
-  assert.equal(stopped,1)
+  change(true)
   assert.equal(host.runtime.solo,true)
   host.handle({k:'resume',branch:normalId})
   assert.equal(session(),null);assert.equal(packets.at(-1)?.event,'alert')
@@ -117,8 +107,6 @@ async function isolation(){
   assert.equal(s.ratio,1.37)
   assert.equal(s.onPhrase,undefined)
   assert.throws(()=>host.runtime.start(original,false))
-  host.runtime.connect({state:'ready',language:'4B',infer:async()=>{calls++;return 'unsure' as const}})
-  assert.equal(s.onPhrase,undefined)
   change(false);assert.equal(session(),s)
   host.handle({k:'mode',paused:false,blurred:false,chatting:false})
   host.handle({k:'input',seq:1,session:s.ticket,data:{k:'chat',text:'阿岑，跟我走'}})
@@ -138,16 +126,13 @@ async function isolation(){
   host.handle({k:'menu'})
   assert.ok([...cache.keys()].some(k=>k.startsWith('!solo/')))
   assert.deepEqual([...cache].filter(([k])=>!k.startsWith('!solo/')),normalFiles)
-  assert.equal(created,1);assert.equal(calls,0)
   assert.ok(packets.every(p=>p.event!=='language'&&(!('frame'in p)||!p.frame.assistant)))
   assert.deepEqual(storage(false).branches(),[normalId])
   assert.deepEqual(storage(true).branches(),[s.w.branch])
   change(false)
   host.handle({k:'resume',branch:s.w.branch});assert.equal(session(),null)
   host.handle({k:'resume'});assert.equal(session()!.w.branch,normalId)
-  assert.equal(created,2);assert.equal(started,2)
   assert.ok(host.close())
-  assert.equal(stopped,2);assert.equal(calls,0)
   // A copied or edited page must fail even if a same-named branch exists.
   const wrong=storage(false)
   wrong.replace(s.w.branch,'a',storage(true).read(s.w.branch,'a')!)
@@ -161,7 +146,7 @@ async function isolation(){
 }
 function saveCycle(who:Identity){
   const {storage}=memory()
-  const host=new Workspace(storage,p=>{if(p.event==='alert')throw Error(p.message)},true,()=>{throw Error('Solo started the language engine')})
+  const host=new Workspace(storage,p=>{if(p.event==='alert')throw Error(p.message)},true)
   host.handle({k:'enter',init:{...setup,soloActor:who.id}})
   const s=host.runtime.s!
   alone(s,who)
@@ -176,11 +161,11 @@ function saveCycle(who:Identity){
   restored.paused=false
   damage(restored,restored.player,100,'受伤')
   assert.equal(restored.player.down,DAY);assert.equal(restored.w.auto,false)
-  assert.match(project(restored).guide,/无人施救/)
-  advance(restored,P.down*HZ)
+  assert.match(project(restored).guide,/晨档/)
+  advance(restored,2*HZ)
   assert.equal(restored.w.diedAt,null)
   tick(restored)
-  assert.equal(restored.w.diedAt,DAY+P.down*HZ)
+  assert.equal(restored.w.diedAt,DAY+2*HZ)
   host.handle({k:'save'})
   assert.ok(host.runtime.saves.meta().dead)
   host.handle({k:'retry'})
@@ -191,7 +176,7 @@ function saveCycle(who:Identity){
   assert.equal(retried.w.diedAt,null)
   assert.deepEqual(host.runtime.saves.history().map(r=>[r.branch,r.dead,r.soloActor]),[[branch,true,who.id]])
   alone(retried,who);assert.ok(host.close())
-  return {dawn:retried.t,downSeconds:P.down,retry:true}
+  return {dawn:retried.t,downSeconds:2,retry:true}
 }
 
 async function main(){
@@ -203,7 +188,7 @@ async function main(){
     const h=newWorld({...setup,soloActor:who.id},'character').player
     console.log('Checking',h.id,h.name)
     rows.push({id:h.id,name:h.name,role:h.role,hp:h.hp,fitness:h.fitness,mind:h.mind,grams:weight(h.pack),
-      limit:cap(h),save:saveCycle(who),party:checkParty(who),...exercise(who)})
+      save:saveCycle(who),...exercise(who)})
   }
   if(process.argv[2])writeFileSync(process.argv[2],JSON.stringify({comparisons,rows},null,2)+'\n')
   console.log('PASS',rows.length,'solo characters',comparisons.length,'world settings')

@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "tuning": {
     "fuelSec": 20,
     "capacity": 160,
@@ -133,21 +133,18 @@
       "name": "小型",
       "size": 256,
       "chunk": 32,
-      "npc": 4,
       "chunks": 64
     },
     "medium": {
       "name": "中型",
       "size": 384,
       "chunk": 32,
-      "npc": 4,
       "chunks": 144
     },
     "large": {
       "name": "大型",
       "size": 512,
       "chunk": 32,
-      "npc": 4,
       "chunks": 256
     }
   },
@@ -160,7 +157,6 @@
       "mind": 70,
       "trust": null,
       "loyalty": null,
-      "rule": "守灯人。守营时优先照料灯火与伤员",
       "intro": "随身带斧和潮叉，砍树迎敌两不误。"
     },
     "cen": {
@@ -171,7 +167,6 @@
       "mind": 45,
       "trust": 60,
       "loyalty": null,
-      "rule": "优先运柴，拒走已淹没浅滩",
       "intro": "手持片石斧，体能最高，五秒砍一棵树。"
     },
     "he": {
@@ -182,8 +177,7 @@
       "mind": 90,
       "trust": 55,
       "loyalty": null,
-      "rule": "先救伤员，拒绝处决投降者",
-      "intro": "带两卷苔布和潮菜，方便救人、备餐。"
+      "intro": "带两卷苔布和潮菜，方便疗伤、备餐。"
     },
     "lu": {
       "name": "陆栖",
@@ -193,7 +187,6 @@
       "mind": 85,
       "trust": 35,
       "loyalty": null,
-      "rule": "中立。先探路，见险留标记",
       "intro": "带潮叉、盐渍果和引火束，适合远行。"
     },
     "yan": {
@@ -204,7 +197,6 @@
       "mind": 80,
       "trust": 25,
       "loyalty": 30,
-      "rule": "东堤修械师。先备好风井药物和两个铺位，确认后才搬家",
       "intro": "带三份废铜和两根草绳，便于制作。"
     }
   },
@@ -1589,7 +1581,17 @@
       "recovery": 0.75,
       "stamina": 8,
       "durability": 25
+    },
+    "hatchet": {
+      "name": "片石斧",
+      "damage": 13,
+      "rangeM": 1.65,
+      "angleDeg": 65,
+      "windup": 0.3,
+      "recovery": 0.55,
+      "stamina": 8,
+      "durability": 24
     }
   },
-  "fingerprint": "4a0d4359aba409a1bb41d7a239b2e21eeb444ea408cc4bbf3c567a3a88623f87"
+  "fingerprint": "c948f578e7d00886f300197019559b9fac5912b80d17d89c744eb3ff55322e87"
 }

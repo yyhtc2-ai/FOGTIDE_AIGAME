@@ -16,7 +16,7 @@ assert.deepEqual(actors,['老汀','阿岑','禾青','陆栖','砚九'])
 const result={binary:opt('exe')?await identify(opt('exe')):null,seed:'FOG-01',size:'medium',offline:true,
   muted:flag('mute-audio'),kit:{9:'hatchet',0:'spear'},rows:[]}
 
-for(const {id,name} of fieldCast){
+for(const {id,name} of fieldCast)for(let attempt=0;attempt<4;attempt++){
   const trial=makeSoloField(run,id),initial=trial.snapshot().humans[0],g=await openGame(trial.profile)
   const {page,resize,key,click,shot,wait,verify,out}=g
   const watch=page.locator('.soloWatch'),frames={}
@@ -43,7 +43,10 @@ for(const {id,name} of fieldCast){
   try{
     page.setDefaultTimeout(13500)
     await resize(1440,810)
-    assert.match(await page.locator('#dialect').innerText(),/本地模型关闭/)
+    assert.match(await page.locator('#dialect').innerText(),/单人 Debug/)
+    await page.bringToFront()
+    await page.waitForFunction(()=>document.hasFocus())
+    await page.evaluate(()=>{window.blurCount=0;window.addEventListener('blur',()=>window.blurCount++)})
     await click('resume');await wait('.soloWatch[data-actor="'+id+'"]')
     await page.waitForSelector('#wait[hidden]',{state:'attached'})
     await read('空手')
@@ -59,7 +62,7 @@ for(const {id,name} of fieldCast){
     })
     await page.keyboard.down('Control')
     try{await page.mouse.click(940,434)}finally{await page.keyboard.up('Control')}
-    await page.getByText('攻击需要装备潮叉或碎岩锤。',{exact:false}).first().waitFor()
+    await page.getByText('攻击需要装备片石斧、潮叉或碎岩锤。',{exact:false}).first().waitFor()
     assert.equal(await watch.getAttribute('data-state'),'idle')
     const covered=await page.evaluate(()=>{
       const box=document.querySelector('#notice').getBoundingClientRect()
@@ -70,13 +73,13 @@ for(const {id,name} of fieldCast){
     })
     assert.deepEqual(covered,[],'Warning overlaps HUD')
     await record('blocked')
-    await key('9');await read('片石斧 × 24')
+    await read('空手');await key('9');await read('片石斧 × 24')
     await page.mouse.click(623,297)
     await wait('.soloWatch[data-state="fell"]')
     await read('15 f')
     await record('impact')
     assert.match(frames.impact.field,/砍树 · 向左/)
-    for(let k=0;k<4;k++)await key('c')
+    for(let k=0;k<4;k++)await key('e')
     await read('砍树 · 向右',1800)
     await record('rotated')
     await key('F3');await wait('.specimen')
@@ -84,10 +87,12 @@ for(const {id,name} of fieldCast){
     assert.equal(await page.inputValue('#soloCue'),'chop')
     assert(await page.locator('.specimenSides [data-act="view:E"].on').isVisible())
     await click('audition');await shot(id+'-sample')
+    await page.bringToFront()
+    await page.waitForFunction(()=>document.hasFocus())
     await key('F3');await wait('.soloWatch')
-    for(let k=0;k<4;k++)await key('c')
+    for(let k=0;k<4;k++)await key('e')
     await read('片石斧 × 23',18000)
-    await read('倒木落地')
+    await page.waitForFunction(()=>window.fieldSounds.some(q=>q.sound==='倒木落地'),null,{timeout:6000})
     await record('land')
     await wait('.soloWatch[data-state="idle"]')
     await key('0');await read('潮叉 × 30')
@@ -123,8 +128,14 @@ for(const {id,name} of fieldCast){
       contact:h.contact,hit:h.impact,trees:n.count,errors:g.errors,external:g.external})
     await writeFile(path.join(out,'field.json'),JSON.stringify(result,null,2)+'\n')
     console.log('PASS',name,'solo, empty hand, left and right tree, F3, landing, miss, persistence',p.dry,p.bag[9].uses,p.gear.mainHand.uses)
-    done=true
+    done=true;break
   }catch(e){
+    if(attempt<3&&await page.evaluate(()=>window.blurCount>0)&&!g.errors.length&&
+      (e.name==='TimeoutError'||await page.locator('.pause.panel').isVisible())){
+      console.warn('Interrupted by blur, restarting isolated character trial',name,attempt+1)
+      continue
+    }
+    console.log('Recorded',await page.evaluate(()=>window.fieldSounds))
     console.log('Failed',name,(await g.text().catch(()=>'')).slice(-530))
     await shot(id+'-failure').catch(()=>{})
     throw e

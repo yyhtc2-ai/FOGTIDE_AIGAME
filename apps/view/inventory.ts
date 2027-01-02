@@ -167,8 +167,6 @@ export function packPanel(ui:UI,k:Papers,f:Frame){
       if(canStow&&!s.contents)choices.push(use('stow','存入营箱',!choices.length))
       if(area==='bag'){
         choices.push(btn('move','移格'))
-        const npcs=f.targets.filter(q=>q.type==='npc')
-        if(npcs.length)choices.push(btn('guest','交给同伴'))
       }
       choices.push(use('drop','放下'))
     }
@@ -203,17 +201,6 @@ export function otherPanel(ui:UI,k:Papers,f:Frame){
     ${hr}<div class="actionline"><div>${chosen}${latest(f)}</div>${row(controls)}</div>
     <footer>${btn('bag','行囊 '+kbd(ui.bagKey),'text')}<p class="hint">${note}</p>${action}</footer>`,'inventory container')
 }
-export function gift(ui:UI,k:Papers,f:Frame){
-  const s=pickCell(f,ui)
-  const people=f.targets.filter(q=>q.type==='npc'&&q.allowed)
-  let info=''
-  if(s)info=itemDetails(s,f)+quantity(ui,s)
-  if(!people.length)info+='对方不在近处。'
-  return boxPanel(head('当面递送')+info+hr+people.map(q=>row(`<b>${safe(q.title)}</b>`+
-    (s?.id==='bandage'?btn('treat:'+q.key,'为其敷药'):'')+
-    btn('give:'+q.key,'送给'+q.title,'gold',!s),'spread')).join('')+latest(f),'regular')
-}
-
 export function pocket(f:Frame,i:number){
   const s=f.me.pack.bag[i]
   if(!s)return {label:'',title:'空位'}

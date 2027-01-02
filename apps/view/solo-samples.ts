@@ -51,7 +51,7 @@ export function sampleFrame(actor:PublicActor,motion:Motion,side:Side,frame:numb
     a.gear.back='frame'
     a.carries=a.carries||3
   }
-  if(motion==='strike'&&a.gear.mainHand!=='spear'&&a.gear.mainHand!=='hammer')a.gear.mainHand='spear'
+  if(motion==='strike'&&a.gear.mainHand!=='hatchet'&&a.gear.mainHand!=='spear'&&a.gear.mainHand!=='hammer')a.gear.mainHand='spear'
   const pose=actions[motion][1],i=frame%poses[pose]
   if(motion==='fell'){
     a.gear.mainHand='hatchet'

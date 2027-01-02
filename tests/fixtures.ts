@@ -22,7 +22,7 @@ export function makeSoloField(run:string,actor:string){
   assert(/^[\w-]+$/.test(run)&&fieldCast.some(q=>q.id===actor))
   const root=path.resolve('build','proof',run)
   mkdirSync(root,{recursive:true})
-  const profile=mkdtempSync(path.join(root,'solo-'+actor+'-')),files=path.join(profile,'SoloDebug')
+  const profile=mkdtempSync(path.join(root,'solo-'+actor+'-')),files=path.join(profile,'Tidebound-4','Debug')
   const id='field-'+actor,s=newWorld({size:'medium',seed,tutorial:true,soloActor:actor},id)
   const h=s.player,p=h.pack
   p.gear.mainHand=null
@@ -41,7 +41,7 @@ export function signalSample(run:string,source:string,pact=false){
   assert(/^[\w-]+$/.test(run)&&/^sailing-[\w-]+$/.test(source))
   const root=path.resolve('build','proof',run)
   mkdirSync(root,{recursive:true})
-  const profile=mkdtempSync(path.join(root,pact?'pact-':'signal-')),files=path.join(profile,'Voyages')
+  const profile=mkdtempSync(path.join(root,pact?'pact-':'signal-')),files=path.join(profile,'Tidebound-4','Runs')
   cpSync(path.resolve('build','tests',source,'Voyages'),files,{recursive:true,errorOnExist:true})
   const snapshot=()=>{
     const db=new Saves(disk(files))
@@ -64,7 +64,7 @@ export function makeFixture(run:string,kind:Sample,size:Size='medium',prepare?:(
   const root=path.resolve('build','proof',run)
   mkdirSync(root,{recursive:true})
   const profile=mkdtempSync(path.join(root,'fixture-'+kind+'-'))
-  const files=path.join(profile,'Voyages')
+  const files=path.join(profile,'Tidebound-4','Runs')
   const id='voyage-'+kind
   const db=new Saves(disk(files))
   const s=newWorld({size,seed,tutorial:true},id)
@@ -167,9 +167,7 @@ export function makeFixture(run:string,kind:Sample,size:Size='medium',prepare?:(
   return {profile,id,snapshot,files}
 }
 
-/** Preserve the actual terrain and population of the specified size. For the
- * concentrated contrast only, have everyone arrive together in mixed gear.
- * This does not run on the user's saves and does not patch the desktop app. */
+/** Compare quiet camps with active beasts. No extra survivors. */
 export function makeMapCase(run:string,size:Size,site:'forest'|'camp'|'ford',arrival:boolean){
   const atSite=site==='camp'?origin:site==='forest'?north:at(0,-4.3)
   const tools:Gear[]=['hatchet','bucket','spear','hammer']
@@ -178,23 +176,12 @@ export function makeMapCase(run:string,size:Size,site:'forest'|'camp'|'ford',arr
     const h=s.player
     if(site!=='camp')Object.assign(h,atSite)
     if(arrival){
-      for(const [i,a] of s.w.humans.slice(1).entries()){
-        const x=h.x+((i%6)-2.5)*(site==='ford'?.48:1.48),z=h.z+(Math.floor(i/6)-1.5)*1.72
-        const p=s.land.nearest(at(x,z),false,5)!
-        Object.assign(a,p)
-        const tool=tools[i%4]
-        if(a.pack.gear.mainHand?.id!==tool){
-          a.pack.bag[9]=s.make(tool,1)
-          assert(swapGear(a,tool))
-        }
-        if(tool!=='hammer'&&i%3){
-          a.pack.bag[8]=s.make('tinder',1)
-          assert(swapGear(a,'tinder'))
-        }
-        assert(invariant(a))
-        const path=Array.from({length:46},(_,j)=>at(p.x+(j%2?.36:-.36),p.z))
-        a.mindState={mode:'patrol',next:s.t+1,path,score:60,label:'列队巡岸'}
+      for(const [i,b] of s.w.beasts.slice(0,6).entries()){
+        const a=i*Math.PI/3
+        const nest=s.land.nearest(at(h.x+6*Math.cos(a),h.z+6*Math.sin(a)),true,5)!
+        Object.assign(b,{...nest,nest,active:true})
       }
+      s.w.tutorial=false
     }
     const initial=project(s)
     if(arrival)assert.equal(initial.actors.length,s.w.humans.length)
@@ -206,15 +193,20 @@ export function profileMap(size:Size,site:'forest'|'camp'|'ford',arrival:boolean
   const sheet=makeMapCase(run,size,site,arrival)
   const s=newWorld({size,seed,tutorial:true},'voyage-bench')
   const saved=sheet.snapshot()
-  const q=new Session(saved,s.land)
+  let q=new Session(structuredClone(saved),s.land),restarts=0
   q.ratio=16/9
   const step:number[]=[],frame:number[]=[],seen:number[]=[]
   for(let i=0;i<horizon*HZ;i++){
-    const a=performance.now()
+    if(q.w.diedAt!==null){
+      // A lethal encounter must be restarted rather than sampling idle ticks after death.
+      q=new Session(structuredClone(saved),s.land);q.ratio=16/9;restarts++
+    }
+    const before=q.t,a=performance.now()
     tick(q)
     const b=performance.now()
     const f=project(q)
     const c=performance.now()
+    assert(q.t===before+1||q.w.diedAt===before)
     step.push(b-a);frame.push(c-b);seen.push(f.actors.length)
   }
   const metrics=(a:number[])=>{
@@ -222,7 +214,6 @@ export function profileMap(size:Size,site:'forest'|'camp'|'ford',arrival:boolean
     const p=(v:number)=>+series[Math.ceil(v*series.length)-1].toFixed(4)
     return {p50:p(.5),p95:p(.95),p99:p(.99),max:p(1)}
   }
-  assert.equal(q.t,saved.t) // Session is the sole writer of this snapshot.
-  assert.equal(q.t,(sheet.measured.t as number)+horizon*HZ)
-  return {size,site,arrival,steps:step.length,...sheet.measured,tick:metrics(step),projection:metrics(frame),minShown:Math.min(...seen),maxShown:Math.max(...seen)}
+  assert.equal(step.length,horizon*HZ)
+  return {size,site,arrival,restarts,steps:step.length,...sheet.measured,tick:metrics(step),projection:metrics(frame),minShown:Math.min(...seen),maxShown:Math.max(...seen)}
 }

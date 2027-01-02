@@ -140,35 +140,33 @@ body:has(dialog[open]){overflow:hidden}
 <path d="M2 37Q8 31 14 37T26 37T38 37T48 37M9 44Q14 39 20 44T32 44T42 44" stroke="#84cec2"/>
 <path d="M14 34l2-8h17l2 8M18 25V14h13v11M13 14h23L25 6zM25 6V2M24 15v10M14 20h-5m26 0h6M13 10 9 7m27 3 4-3M12 25l-5 2m30-2 5 2"/>
 </svg>FOGTIDE</a>
-<nav aria-label="资料导航"><a href="#order">实机改令</a><a href="#design">设计档案</a><a href="#tests">测试记录</a><a href="https://github.com/yyhtc2-ai/FOGTIDE_AIGAME/releases/tag/v0.9.0">GitHub ↗</a></nav>
+<nav aria-label="资料导航"><a href="#order">制斧步骤</a><a href="#design">设计档案</a><a href="#tests">测试记录</a><a href="https://github.com/yyhtc2-ai/FOGTIDE_AIGAME/releases/tag/v0.10.0">GitHub ↗</a></nav>
 </header>
 <main>
 <section class="mast"><div class="wrap">
 <div>
-<div class="tag">WINDOWS x64　/　0.9.0 五人启程</div>
+<div class="tag">WINDOWS x64　/　0.10.0 独行海岸</div>
 <h1>雾潮守灯人</h1>
 <p class="feature-links"><a href="DesignPlan/潮滩与手图-美术与技术设计.html">潮位与手图 ↗</a><a href="SPEC.md">策划案</a><a href="docs/qa/地图美术优化回归报告.html">240 项对照 ↗</a></p>
 <p class="lead">守灯人、伐木工、药师、斥候、修械师，五人都能选。点「新的旅程」，读一读人物下方的特点，带上自己的行囊去守第一夜。</p>
-<div class="cta"><a class="button" href="docs/guide.html">翻开守灯手册 <span aria-hidden="true">→</span></a><a href="https://github.com/yyhtc2-ai/FOGTIDE_AIGAME/releases/download/v0.9.0/FOGTIDE-v0.9.0-win-x64.zip">下载 Windows 版 ↗</a></div>
+<div class="cta"><a class="button" href="docs/guide.html">翻开守灯手册 <span aria-hidden="true">→</span></a><a href="https://github.com/yyhtc2-ai/FOGTIDE_AIGAME/releases/download/v0.10.0/FOGTIDE-v0.10.0-win-x64.zip">下载 Windows 版 ↗</a></div>
 <p class="note">解压整个试玩包，双击 FOGTIDE.exe。<br>无需安装开发平台或模型。此版本未签名。</p>
 </div>
-<figure><a class="picture" data-enlarge href="docs/images/characters.jpg"><img src="docs/images/characters.jpg" width="1440" height="810" alt="普通旅程里五位角色的开局特点与物资"></a>
+<figure><a class="picture" data-enlarge href="docs/images/tide-select.jpg"><img src="docs/images/tide-select.jpg" width="1440" height="810" alt="普通旅程里五位角色的开局特点与物资"></a>
 <figcaption><span>选择角色　/　点击人物或按 1–5</span><span>点图放大　↗</span></figcaption></figure>
 </div></section>
 <div class="wrap">
 <section class="section" id="order">
-<div class="section-top"><div><div class="kicker"><b>01</b> WINDOWS 实机记录</div><h2>两次改令，他只听见一次</h2></div><p>同一趟北林任务 · 点击步骤看原图</p></div>
-<div class="story">
-<figure>
-<a class="picture" data-enlarge id="view" href="docs/qa/heard.jpg"><img id="frame" src="docs/qa/heard.jpg" width="1600" height="900" alt="同屏时阿岑听见了把六捆改为四捆的请求。"></a>
-<figcaption><span id="which" aria-live="polite">改令 1 / 3　·　仍在画面内</span><span>点图放大　↗</span></figcaption>
-</figure>
-<div class="steps" role="group" aria-label="切换派工实录">
-<button type="button" data-frame="heard" data-note="仍在画面内" aria-pressed="true"><strong><i>01</i>跟上他，六捆改四捆</strong><small>先让阿岑去北林砍六捆。跟着他一起走，趁他还在画面里，把总数改成四捆。</small></button>
-<button type="button" data-frame="missed" data-note="离屏，改令未送达" aria-pressed="false"><strong><i>02</i>走远了，再喊六捆</strong><small>阿岑离开画面。即使叫出他的名字，他也听不见。刚才那笔四捆的委托仍然有效。</small></button>
-<button type="button" data-frame="delivered" data-note="回营，四捆入箱" aria-pressed="false"><strong><i>03</i>回到营地，查木箱</strong><small>第 17 号委托只交了一次货：四捆。每捆能烧 20 秒，整夜有 90 秒。还得自己补一捆。</small></button>
+<div class="section-top"><div><div class="kicker"><b>01</b> 独行海岸</div><h2>出门前先做一把斧</h2></div><p>小型海岛 · FOG-01</p></div>
+<div class="story"><figure>
+<a class="picture" data-enlarge id="view" href="docs/images/tide-forage.jpg"><img id="frame" src="docs/images/tide-forage.jpg" width="1440" height="810" alt="手图采集页"></a>
+<figcaption><span id="which" aria-live="polite">制斧 1 / 3　·　标记物资</span><span>点图放大　↗</span></figcaption></figure>
+<div class="steps" role="group" aria-label="切换制斧步骤">
+<button type="button" data-frame="forage" data-note="标记物资" aria-pressed="true"><strong><i>01</i>找材料</strong><small>按 Tab，切到采集页。标记一处枝条和一处石片，沿小径靠近。</small></button>
+<button type="button" data-frame="ready" data-note="制作片石斧" aria-pressed="false"><strong><i>02</i>制作片石斧</strong><small>左键采集。按 B，选工具。枝条和石片各用一份。</small></button>
+<button type="button" data-frame="equipped" data-note="检查主手" aria-pressed="false"><strong><i>03</i>去林中备柴</strong><small>检查主手是否有斧，按住左键砍树。每捆干柴可点亮风箱灯 20 秒。</small></button>
 </div></div>
-<div class="measure"><span>新手路线：05:00 直接请他备五捆。06:20–06:30 到灯前按 E，选营箱添柴。</span><a href="docs/qa/order.json">核对这一单的回执 ↗</a></div>
+<div class="measure"><span>老汀自带斧子，可直接装备。先看夜长，再决定要砍几棵树。</span><a href="docs/guide.pdf">查看手册 ↗</a></div>
 </section>
 <section class="section" id="design">
 <div class="section-top"><div><div class="kicker"><b>02</b> 设计档案</div><h2>从纸上营地到可玩的海岸</h2></div><p>保留历史版本 · 地图以 0.8 修订为准</p></div>
@@ -187,7 +185,7 @@ body:has(dialog[open]){overflow:hidden}
 <div class="list"><strong>游戏视觉效果</strong><small>0.4</small><a href="DesignPlan/FOGTIDE_游戏视觉效果方案.html" aria-label="游戏视觉效果 · 网页">网页</a><a href="DesignPlan/FOGTIDE_游戏视觉效果方案.pdf" aria-label="游戏视觉效果 · PDF">PDF</a></div>
 <div class="list"><strong>美术与 UI 细化</strong><small>0.5</small><a href="DesignPlan/FOGTIDE_美术与UI细化.html" aria-label="美术与 UI 细化 · 网页">网页</a><a href="DesignPlan/FOGTIDE_美术与UI细化.pdf" aria-label="美术与 UI 细化 · PDF">PDF</a></div>
 <div class="list"><strong>九个独立情境</strong><small>0.5</small><a href="DesignPlan/FOGTIDE_界面交互样机.html" aria-label="九个独立情境 · 界面样机">界面样机</a></div>
-<div class="list"><strong>守灯手册</strong><small>0.9</small><a href="docs/guide.html" aria-label="守灯手册 · 网页">网页</a><a href="docs/guide.pdf" aria-label="守灯手册 · PDF">PDF</a></div>
+<div class="list"><strong>守灯手册</strong><small>0.10</small><a href="docs/guide.html" aria-label="守灯手册 · 网页">网页</a><a href="docs/guide.pdf" aria-label="守灯手册 · PDF">PDF</a></div>
 </div>
 <div><h3>工程与实测</h3>
 <div class="list"><strong>技术修订</strong><small>0.9</small><a href="docs/fieldbook.html#impl">手记</a><a href="DesignPlan/FOGTIDE_技术详细设计.md">原稿</a></div>
@@ -201,24 +199,17 @@ body:has(dialog[open]){overflow:hidden}
 </div>
 </section>
 <section class="section" id="tests">
-<div class="section-top"><div><div class="kicker"><b>03</b> 测试记录</div><h2>0.9 实测数据与实机截图</h2></div><a href="docs/fieldbook.html#qa">打开 0.9 实测记录 ↗</a></div>
+<div class="section-top"><div><div class="kicker"><b>03</b> 测试记录</div><h2>单人旅程与海岸生成</h2></div><a href="docs/qa/v0.10.0.md">查看验收记录</a></div>
 <div class="proof">
-<div><strong><b>30,000</b>张海岸</strong><p>小、中、大各一万张。逐格检查涨落潮、断绳与架桥后的通路，再写入并读回带全员的模拟晨档。这里测的是地图，不是三万局真人游戏。</p><a href="docs/qa/scenarios.json">地图与生存数据</a></div>
-<div><strong><b>15 + 7</b>格，每个人都一样</strong><p>每人有十五格行囊和七个装备位。换锤时要替副手的火把找一个空格，背架也不能替你装下所有东西。</p><a href="docs/images/pack.jpg">查看实机行囊</a><a href="docs/qa/measurements.json">窗口、场景与接管实测</a></div>
-<div><strong><b>28</b>夜之后，天还会亮</strong><p>四季走完，日期、库存和已失去的人不会重置。熄灯不是终点，你选择的角色死亡才会结束旅程。托管也要记得检查坏掉的食物。</p><a href="docs/images/signal.jpg">远航信号</a><a href="docs/qa/return.jpg">第 10,001 日读档</a><a href="docs/fieldbook.html#diary">逐日查看四季实测</a><a href="docs/qa/season.json">观测原始数据</a></div>
-<div><strong><b>2</b>代存档，先保住旧旅程</strong><p>短暂占用时程序会重试；持续占用时先暂停。确认磁盘可写后选择「保存旅程」。备份前请正常退出，复制整个 Voyages 目录。</p><a href="docs/qa/locked.jpg">占用提示</a><a href="docs/qa/storage.json">存档与独立构建核对</a></div>
-</div>
-<div class="season-lead"><strong>同一座营地，四次换季</strong><p class="note">中型海岸连续实机记录 · 季节循环，日期不归零</p></div>
-<div class="seasons">
-<figure><a class="picture" data-enlarge href="docs/qa/day-8.jpg"><img src="docs/qa/day-8.jpg" alt="第 8 日，旱雷季清晨，同一局 Windows 实机画面。"></a><figcaption><span>第 8 日 · 旱雷季</span><span>夜长 60 秒</span></figcaption></figure>
-<figure><a class="picture" data-enlarge href="docs/qa/day-15.jpg"><img src="docs/qa/day-15.jpg" alt="第 15 日，锈雨季清晨，同一局 Windows 实机画面。"></a><figcaption><span>第 15 日 · 锈雨季</span><span>夜长 120 秒</span></figcaption></figure>
-<figure><a class="picture" data-enlarge href="docs/qa/day-22.jpg"><img src="docs/qa/day-22.jpg" alt="第 22 日，封潮季清晨，同一局 Windows 实机画面。"></a><figcaption><span>第 22 日 · 封潮季</span><span>夜长 150 秒</span></figcaption></figure>
-<figure><a class="picture" data-enlarge href="docs/qa/day-29.jpg"><img src="docs/qa/day-29.jpg" alt="第 29 日，回青季清晨，同一局 Windows 实机画面。"></a><figcaption><span>第 29 日 · 回青季</span><span>夜长 90 秒</span></figcaption></figure>
+<div><strong><b>30,000</b> 张海岸</strong><p>小、中、大各一万张。检查潮水、断桥、资源通路和晨档读回。</p></div>
+<div><strong><b>15 + 7</b> 行囊与装备</strong><p>五名角色均有十五格行囊和七个装备位。穿挎包再加八格。</p><a href="docs/images/tide-bag.jpg">查看行囊</a></div>
+<div><strong><b>181</b> 条操作</strong><p>中型海岸修复三座副灯后，重放相同输入，世界状态一致。</p></div>
+<div><strong><b>5</b> 名守灯人</strong><p>逐人检查首夜、读档、死亡和晨档重试。本版只支持新建的旅程。</p></div>
 </div>
 </section>
 </div>
 </main>
-<footer><div class="fine"><span>FOGTIDE　/　0.9.0 · 此页与手册可离线阅读，下载与 GitHub 链接需要联网。</span><a href="#top">返回顶部 ↑</a></div></footer>
+<footer><div class="fine"><span>FOGTIDE　/　0.10.0 · 此页与手册可离线阅读，下载与 GitHub 链接需要联网。</span><a href="#top">返回顶部 ↑</a></div></footer>
 <dialog id="zoom" aria-label="实机原图"><img id="large" alt=""><div class="fine"><span id="caption"></span><button type="button" id="close">关闭　Esc</button></div></dialog>
 <script>
 'use strict'
@@ -228,10 +219,10 @@ const zoom=document.querySelector('#zoom'),large=document.querySelector('#large'
 for(const [i,button] of buttons.entries()){
   button.onclick=()=>{
     for(const item of buttons)item.setAttribute('aria-pressed',String(item===button))
-    const path='docs/qa/'+button.dataset.frame+'.jpg'
+    const path='docs/images/tide-'+button.dataset.frame+'.jpg'
     view.href=path;frame.src=path
     frame.alt=button.querySelector('small').textContent
-    document.querySelector('#which').textContent='改令 '+(i+1)+' / 3　·　'+button.dataset.note
+    document.querySelector('#which').textContent='制斧 '+(i+1)+' / 3　·　'+button.dataset.note
   }
   button.onkeydown=e=>{
     const delta=({ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1})[e.key]

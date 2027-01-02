@@ -20,6 +20,14 @@ for(const [k,file] of Object.entries({main:'main.cjs',preload:'preload.cjs',simu
 const g=await openGame()
 const {page,web,click,wait,key,verify,shot,text,check,resize,out,title,profile}=g
 const jump=async id=>page.selectOption('#soloCast',id)
+async function resumeTrial(){
+  if(web||!await page.locator('.pause.panel').isVisible())return
+  console.log('Resume isolated desktop after blur')
+  await page.bringToFront()
+  await page.waitForFunction(()=>document.hasFocus(),null,{timeout:6500})
+  await click('back')
+  await page.locator('.pause.panel').waitFor({state:'hidden'})
+}
 const watch='.soloWatch'
 const data=key=>page.locator(watch).getAttribute('data-'+key)
 const results=[]
@@ -85,12 +93,15 @@ async function inspect(who,index){
   {
     await layout('field-'+id)
     await shot(small?'small-field':large?'large-field':'field')
+    await resumeTrial()
     await key('F2');assert.ok(!await page.locator(watch).isVisible())
+    await resumeTrial()
     await key('F2');await wait(watch)
     await key('Enter');assert.equal(await page.locator('#say').isVisible(),false)
     assert.ok(!(await text()).includes('没有同伴'))
   }
-  await page.keyboard.down('d')
+  await resumeTrial()
+    await page.keyboard.down('d')
   try{await wait('.soloWatch[data-state="walk"]')}
   finally{await page.keyboard.up('d')}
   await wait('.soloWatch[data-state="idle"]')
@@ -150,9 +161,9 @@ async function inspect(who,index){
     await page.waitForFunction(t=>document.querySelector('.soloWatch').dataset.step!==t,beforeSpace)
     assert.match(await page.locator(watch).innerText(),/耐力\s*100.00/)
     await key('m');await wait('#chart')
-    assert.match(await text(),/开局 0 名 NPC/)
+    assert.match(await text(),/发现 \d+ \/ \d+/)
     await key('Escape')
-    await key('Tab');await wait('#fitting')
+    await key('i');await wait('#fitting')
     assert.ok((await page.locator('#board').innerText()).includes(name))
     if(!index)await shot('bag')
     await key('Escape')
@@ -171,7 +182,7 @@ async function inspect(who,index){
   console.log('OK',id,name)
 }
 async function desktopFiles(){
-  const root=path.join(profile,'SoloDebug')
+  const root=path.join(profile,'Tidebound-4','Debug')
   const files=await readdir(root,{withFileTypes:true})
   const branches=files.filter(f=>f.isDirectory()).map(f=>f.name)
   assert.equal(branches.length,results.length)
@@ -188,7 +199,7 @@ async function desktopFiles(){
     ids.push(world.humans[0].id)
   }
   assert.deepEqual(ids.sort(),results.map(q=>q.id).sort())
-  assert.deepEqual(await readdir(path.join(profile,'Voyages')),[])
+  assert.deepEqual(await readdir(path.join(profile,'Tidebound-4','Runs')).catch(e=>{if(e.code==='ENOENT')return [];throw e}),[])
 }
 try{
   page.setDefaultTimeout(14000)
@@ -196,7 +207,7 @@ try{
   await shot('title')
   if(direct){
     assert.ok(await exists('workspace:normal'))
-    assert.match(await page.locator('#dialect').textContent(),/本地模型关闭/)
+    assert.match(await page.locator('#dialect').textContent(),/单人 Debug/)
     await click('new')
   }else{
     assert.ok(await exists('workspace:solo'))

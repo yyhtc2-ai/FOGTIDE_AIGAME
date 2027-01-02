@@ -294,6 +294,14 @@ export function generate(init:Create){
   const {size,seed}=init,land=new Land(size),N=land.n,h=land.h,a=land.data
   const R=rng(seed+'|'+size+'|shore'), ph=R()*6.28,ph2=R()*6.28
   const marks=landMarks(N,rng(seed+'|points'))
+  const roll=rng(seed+'|districts'),offset=roll()*Math.PI*2
+  const districts=[['forest','杉脂林'],['hill','铜脊岭'],['grove','苔果泽'],['cove','潮壳湾']] as const
+  const total=4*(N/128)
+  for(let i=0;i<total;i++){
+    const a=offset+2*Math.PI*(i+roll()*.34)/total,r=h*(.57+roll()*.2)
+    const [kind,label]=districts[i%4]
+    marks.push({id:'wild-'+i,kind,name:label+' · '+(1+Math.floor(i/4)),x:Math.round(Math.cos(a)*r),z:Math.round(Math.sin(a)*r)})
+  }
   const put=(x:number,z:number,k:Tile)=>{
     if(x>1-h&&z>1-h&&x<h-2&&z<h-2)a[(z+h)*N+x+h]=k
   }
@@ -340,6 +348,16 @@ export function generate(init:Create){
         if(land.get(ix,iz)!==Tile.Sea)put(ix,iz,k===Tile.PineFloor||k===Tile.Meadow?Tile.Tree:Tile.Rock)
       }
     }
+  }
+  // Paint large coherent groves first, then cut permanent paths between them.
+  for(const m of marks)if(m.id.startsWith('wild-')){
+    const k=m.kind==='forest'?Tile.PineFloor:m.kind==='hill'?Tile.Shale:m.kind==='cove'?Tile.Beach:Tile.Moor
+    for(let n=0;n<6;n++){
+      const x=m.x+roll()*16-8,z=m.z+roll()*14-7
+      ellipse(x,z,8+roll()*7,7+roll()*7,k,true)
+      if(k===Tile.Shale||k===Tile.PineFloor)ellipse(x,z,1,1,k===Tile.Shale?Tile.Rock:Tile.Tree,true)
+    }
+    if(k===Tile.Beach){ellipse(m.x+7,m.z,6,9,Tile.Ford,true);ellipse(m.x+8,m.z,3,6,Tile.Sea)}
   }
   for(let i=0;i<marks.length;i++){
     const m=marks[i]

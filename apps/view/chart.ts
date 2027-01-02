@@ -16,14 +16,25 @@ export function survey(r:Region,f:Frame){
     return {...(found||clue),rough:!found}
   })
 }
+// Only dots within the current field of view are live. Grouping is for the list, not the map.
+function surveyed(f:Frame,size:number,q:Position){
+  return f.explored.includes(Math.floor((q.z+size/2)/8)*(size/8)+Math.floor((q.x+size/2)/8))
+}
+function patches(f:Frame,size:number){
+  return f.resources.filter(q=>q.count>0&&surveyed(f,size,q)).sort((a,b)=>dist(a,f.me)-dist(b,f.me))
+}
 export function mapPanel(ui:UI,c:Coast,f:Frame){
   const r=c.island!.region,s=C.sizes[r.size],t=calendar(f.t)
   const nearby=locate(r,f)
   const lost=f.me.mist>=P.mapFade
   const marks=lost?nearby.filter(m=>m.id===f.known.at(-1)):nearby
   const voyage=ui.zoom===2&&!lost
-  const title=lost?'雾中迷向':voyage?'远航旧图':'海岸手图'
-  const info=lost?'退回亮处，路线才会重新清晰。':voyage?'虚线圈是旧海图的估计范围。走近后，才会记下确切位置。':s.size+' m　·　开局 '+(f.solo?0:s.npc)+' 名 NPC　·　'+safe(r.seed)
+  const forage=ui.foraging&&!lost&&!ui.zoom
+  const found=patches(f,s.size)
+  const resources=found.filter((q,i)=>found.findIndex(n=>n.item===q.item)===i).map(a=>
+    btn('pin:patch-'+a.key,'<b>'+safe(C.items[a.item].name)+'</b><span>'+Math.ceil(dist(a,f.me))+' m</span>','place'+(c.pin?.id==='patch-'+a.key?' on':''))).join('')
+  const title=forage?'采集手图':lost?'雾中迷向':voyage?'远航旧图':'海岸手图'
+  const info=forage?'仅标出探明区域内可见的物资。点列表定位最近一处，红色三角代表野兽。':lost?'退回亮处，路线才会重新清晰。':voyage?'虚线圈是旧海图的估计范围。走近后，才会记下确切位置。':s.size+' m　·　发现 '+f.known.length+' / '+r.marks.length+'　·　'+safe(r.seed)
   const cross=t.closed?'潮道封闭，请走西岸高路。':(t.foam?'涨潮中，':'潮道可通，')+mmss((t.flood-t.local)/HZ)+' 后封闭。西岸高路常通。'
   const places=marks.map(a=>btn('pin:'+a.id,`<b>${safe(a.name)}</b><span>${Math.round(dist(f.me,a))} m</span>`,
     'place'+(c.pin?.name===a.name?' on':''))).join('')
@@ -36,8 +47,8 @@ export function mapPanel(ui:UI,c:Coast,f:Frame){
     `<div class="chartbody"><div class="chartpaper"><canvas id="chart" aria-label="仅显示已探索地形、个人位置与已知的地标"></canvas>
         <div class="chartTools">${btn('turn:left','↶','',false,'Q · 左转')+btn('recenter','回正','',false,'回正并居中')+btn('turn:right','↷','',false,'E · 右转')}</div></div>
       <div class="itinerary">
-        ${lost?'':row(btn('near','周边',ui.zoom?'':'on')+btn('overview','全岛',ui.zoom===1?'on':'')+btn('survey','远航',voyage?'on':''),'zoom')}
-        <b>${lost?'最后的路标':voyage?'巡灯路线':'标记方向'}</b><div class="scroller places">${voyage?route:places}</div>
+        ${lost?'':row(btn('near','周边',ui.zoom||forage?'':'on')+btn('forage','采集',forage?'on':'')+btn('overview','全岛',ui.zoom===1?'on':'')+btn('survey','远航',voyage?'on':''),'zoom')}
+        <b>${forage?'附近物资':lost?'最后的路标':voyage?'巡灯路线':'标记方向'}</b><div class="scroller places">${forage?resources||'周围没有可见资源':voyage?route:places}</div>
         ${btn('unpin','移除标记','text',!c.pin)}
       </div></div>
       <footer><span>${lost?'仅保留最后一个已记路标。':voyage?'每洞 2 片镜片 · 回铆钉台制潮棱镜':cross}</span><span class="hint">副灯 ${f.beacons} / 3　·　${f.signal?'第 '+f.signal+' 夜已发信号':'守夜 '+f.nights+' 次'}</span></footer>`,'map')
@@ -89,7 +100,7 @@ export class Chart{
     const a=this.basis=c.v?.angle??basis(0)
     this.extent=land.h
     const angle=Math.atan2(f.me.facing.z,f.me.facing.x)-a.radians
-    const now=[f.session,r.hash,f.relit.join('.'),w,h,ratio,large,ui.zoom,c.pin?.name,this.factor,this.offset.x,this.offset.z,a.radians,
+    const now=[ui.foraging,f.t,f.session,r.hash,f.relit.join('.'),w,h,ratio,large,ui.zoom,c.pin?.name,this.factor,this.offset.x,this.offset.z,a.radians,
       Math.round(f.me.x*16),Math.round(f.me.z*16),Math.round(angle*50),f.known.join('.'),lost,
       t.closed,t.foam,f.explored.join('.'),land.broken,[...land.extra].join('.'),[...land.clearings].join('.')].join('|')
     if(canvas.dataset.cache===now)return
@@ -154,9 +165,22 @@ export class Chart{
         if(!t.closed)reserve.push({x:X(0,z),y:Z(z,0),w:6,h:6})
       }
     }
+    const forage=ui.foraging&&!lost&&!over
+    if(forage){
+      const sites=patches(f,land.n)
+      for(const q of sites.reverse()){
+        const x=X(q.x,q.z),y=Z(q.z,q.x),id='patch-'+q.key
+        if(x<10||x>w-10||y<12||y>h-10)continue
+        this.hit.push({id,x,z:y,name:q.name})
+        const color=q.item==='brush'?'#26503b':q.item==='flake'||q.item==='copper'?'#425970':'#a76321'
+        disc(x,y,5,5,color,1.8,'#fff4d8')
+        if(c.pin?.id===id)disc(x,y,10,10,'',2.8,'#c23e27')
+      }
+      for(const b of f.threats)if(surveyed(f,land.n,b))group(X(b.x,b.z),Z(b.z,b.x),0,()=>path('M0-8L7 6L-7 6Z','#ac3027',2,'#fff4d8'))
+    }
     const chosen=(p:Mark)=>p.name===c.pin?.name
     const priority=(p:Mark)=>chosen(p)?0:p.id==='home'?1:p.kind==='light'?2:p.kind==='salt'?3:4
-    const known=(voyage?survey(r,f):locate(r,f)).filter(m=>!lost||m.id===f.known.at(-1))
+    const known=(forage?[]:voyage?survey(r,f):locate(r,f)).filter(m=>!lost||m.id===f.known.at(-1))
       .sort((a,b)=>priority(a)-priority(b)||dist(f.me,a)-dist(f.me,b))
     const points=known.map(m=>{
       const x=X(m.x,m.z),y=Z(m.z,m.x),selected=chosen(m)

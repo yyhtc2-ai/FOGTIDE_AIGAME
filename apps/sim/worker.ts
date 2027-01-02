@@ -16,7 +16,7 @@ function set(k:string,v:string){
 function init():Promise<void>{
   return new Promise(resolve=>{
     try{
-      const req=indexedDB.open('FOGTIDE-preview-v1',1)
+      const req=indexedDB.open('FOGTIDE-Tidebound-4',1)
       req.onupgradeneeded=()=>req.result.createObjectStore('state')
       req.onerror=()=>resolve()
       req.onsuccess=()=>{

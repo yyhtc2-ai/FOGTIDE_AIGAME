@@ -23,27 +23,20 @@ function test(name:string,run:(io:SaveIO,folder:string)=>void){
 }
 const pageAt=(dir:string,slot:FileName)=>path.join(dir,id,slot+'.json')
 const branchCopy=(dir:string,branch=id)=>readdirSync(path.join(dir,branch)).map(k=>readFileSync(path.join(dir,branch,k),'utf8'))
-test('disk: at order #17, close at each side of the delivery boundary, resume twice',io=>{
-  const s=sample()
-  assert(enqueue(s,1,{k:'chat',text:'阿岑，天黑前去北林砍6捆干柴，送回营地木箱。'}))
-  advance(s,7140-s.t)
-  assert.equal(s.w.humans[1].pack.dry,6)
-  assert.equal(amount(s.camp.bag,'bundle'),0)
-  const db=new Saves(io)
-  db.save(s)
+test('disk: save immediately before contact, resume twice without duplicating an item',io=>{
+  const s=sample(),h=s.player
+  h.pack.bag[8]=s.make('twig');h.pack.bag[9]=s.make('flake')
+  assert(enqueue(s,1,{k:'craft',id:'hatchet'}));tick(s)
+  advance(s,h.action!.end-s.t)
+  const db=new Saves(io);db.save(s)
   for(let i=0;i<2;i++){
-    const cur=recover(new Saves(io).read(id)!.world)
-    assert(cur.paused)
-    cur.paused=false;tick(cur)
-    assert.equal(amount(cur.camp.bag,'bundle'),6)
-    assert.equal(cur.w.humans[1].pack.dry,0)
-    assert.equal(cur.w.receipts.length,1)
-    assert.equal(cur.w.orders.length,0)
-    if(i===1)db.save(cur)
+    const cur=recover(db.read(id)!.world)
+    assert(cur.paused);cur.paused=false;tick(cur)
+    assert.equal(cur.player.pack.gear.mainHand?.id,'hatchet')
+    assert.equal(amount(cur.player.pack.bag,'hatchet'),1)
+    assert.equal(amount(cur.player.pack.bag,'twig'),0)
+    db.save(cur)
   }
-  const loaded=recover(new Saves(io).read(id)!.world)
-  loaded.paused=false;advance(loaded,80)
-  assert.equal(amount(loaded.camp.bag,'bundle'),6);assert.equal(loaded.w.receipts.length,1)
 })
 test('truncated newest generation falls back, then damaged bytes archived verbatim',(io,dir)=>{
   const s=sample(),db=new Saves(io)
@@ -78,12 +71,11 @@ test('both live files corrupt: boot does not overwrite; dawn retry changes branc
 test('death and dawn: keep terminal branch, twin dawn rollback, clear input and offers',(io,dir)=>{
   const s=sample()
   s.w.t=DAY-1;s.clock=calendar(s.t)
-  s.w.auto=true;tick(s)
+  tick(s)
   assert(s.dawn);const db=new Saves(io)
   db.save(s,true);db.save(s,true)
   damage(s,s.player,100,'试验受创')
-  for(const h of s.w.humans.slice(1))h.home.x=h.x=34
-  advance(s,HZ*45+1);assert.equal(s.w.diedAt,DAY+900)
+  advance(s,HZ*2+1);assert.equal(s.w.diedAt,DAY+40)
   db.save(s);assert.throws(()=>db.save(s,true))
   writeFileSync(pageAt(dir,'dawn-b'),'interrupted')
   const record=branchCopy(dir)
@@ -124,7 +116,7 @@ test('write error on quit leaves previous generation intact and a working retry 
   assert.equal(new Saves(io).read(id)?.world.fuel,431)
   assert(rt.close())
 })
-test('runtime: no old ticket injection, fixed/quarter time, blur, sleep detection, no offline catch-up',io=>{
+test('runtime: no old ticket injection, real time, blur, sleep detection, no offline catch-up',io=>{
   let ms=500
   const out:Packet[]=[]
   const rt=new Runtime(io,e=>out.push(e),()=>ms)
@@ -134,34 +126,20 @@ test('runtime: no old ticket injection, fixed/quarter time, blur, sleep detectio
   mode()
   rt.handle({k:'input',session:'stale',seq:1,data:{k:'control'}})
   ms+=200;rt.pump();assert.equal(s.t,6004);assert(!s.w.auto)
-  mode(false,true);ms+=400;rt.pump();assert.equal(s.t,6006)
-  mode(false,false,true);ms+=7200000;rt.pump();assert.equal(s.t,6006)
-  mode();ms+=50;rt.pump();assert.equal(s.t,6007)
-  ms+=8000;rt.pump();assert.equal(s.t,6007);assert(s.paused)
+  mode(false,true);ms+=200;rt.pump();ms+=200;rt.pump();assert.equal(s.t,6012)
+  mode(false,false,true);ms+=7200000;rt.pump();assert.equal(s.t,6012)
+  mode();ms+=50;rt.pump();assert.equal(s.t,6013)
+  ms+=8000;rt.pump();assert.equal(s.t,6013);assert(s.paused)
   assert(out.some(q=>q.event==='alert'&&q.message.includes('挂起')))
   rt.handle({k:'menu'});ms+=86400000;rt.handle({k:'resume'})
-  assert.equal(rt.s!.t,6007);assert(rt.s!.paused)
+  assert.equal(rt.s!.t,6013);assert(rt.s!.paused)
 })
-test('AT-02/12 runtime acknowledges handover immediately, without advancing world time or consuming a move twice',io=>{
-  let ms=0
-  const out:Packet[]=[]
-  const rt=new Runtime(io,e=>out.push(e),()=>ms)
-  rt.handle({k:'enter',init})
-  const s=rt.s!,session=s.ticket
-  rt.handle({k:'mode',paused:false,chatting:false,blurred:false})
-  rt.handle({k:'input',session,seq:1,data:{k:'control',enabled:true}})
-  ms+=50;rt.pump();assert.equal(s.w.auto,true)
-  const before=s.t,x=s.player.x,n=out.length
-  const input={k:'input',session,seq:2,data:{k:'move',x:1,z:0,sprint:false}} as const
-  rt.handle(input)
-  const p=out.at(-1)
-  assert(p?.event==='frame'&&p.frame.seq===2&&!p.frame.auto)
-  assert.equal(p.frame.t,before);assert.equal(p.frame.me.x,x)
-  rt.handle(input);assert.equal(out.length,n+1)
-  ms+=49;rt.pump();assert.equal(s.t,before)
-  ms+=1;rt.pump();assert.equal(s.t,before+1)
-  assert(s.player.x>x);assert(!s.w.auto)
-  assert.equal(s.w.diary.filter(q=>q.type==='manual').length,1)
+test('normal runtime rejects chat and delegated control even after load',io=>{
+  const rt=new Runtime(io,()=>{});rt.handle({k:'enter',init})
+  rt.handle({k:'menu'});rt.handle({k:'resume'})
+  const s=rt.s!;s.paused=false
+  assert(!enqueue(s,1,{k:'control'}));assert(!enqueue(s,1,{k:'chat',text:'x'}))
+  assert.equal(s.input.length,0)
 })
 test('date and identity retained for a random new island; launch does not reuse edited state',io=>{
   const rt=new Runtime(io,()=>{})
@@ -174,32 +152,15 @@ test('date and identity retained for a random new island; launch does not reuse 
   rt.handle({k:'resume',branch})
   assert.equal(rt.s!.w.region.seed,first)
 })
-test('AT-13/14 G32 save in transit: one bucket UID across two generations and one receipt; reject duplicate physical items',io=>{
-  const s=sample(),cen=s.w.humans[1]
-  const bucket=s.make('bucket')
-  cen.pack.bag[6]=bucket
-  assert(enqueue(s,1,{k:'chat',text:'阿岑，去风井打1桶淡水，送到石臼锅。'}))
-  for(let j=0;j<HZ*17&&!cen.pack.gear.mainHand?.water;j++)tick(s)
-  assert(cen.pack.gear.mainHand?.water)
-  assert.equal(s.w.orders[0].cargo,1)
-  const db=new Saves(io)
-  db.save(s)
-  const snapshot=()=>recover(new Saves(io).read(id)!.world)
-  const restored=snapshot()
-  restored.paused=false
-  const eta=restored.w.orders[0].eta
-  advance(restored,eta-restored.t+1)
-  assert(restored.w.structures.find(p=>p.key==='camp-pot')!.water)
-  db.save(restored)
-  const w=snapshot().w
-  assert.equal(w.receipts.length,1)
-  assert.equal(w.humans[1].pack.gear.mainHand!.uid,bucket.uid)
-  assert.equal(w.humans[1].pack.gear.mainHand!.water,false)
-  assert(w.structures.find(p=>p.key==='camp-pot')!.water)
-  assert.equal(w.orders.length,0)
-  w.humans[0].pack.bag[8]={...bucket,water:false}
-  assert.throws(()=>validateSave(w,w.branch),/实例/)
-  assert.equal(snapshot().w.receipts.length,1)
+test('water remains attached to the same bucket across two save generations',io=>{
+  const s=sample(),db=new Saves(io),bucket=s.make('bucket')
+  bucket.water=true;s.player.pack.gear.mainHand=bucket
+  db.save(s);db.save(s)
+  for(const name of ['a','b'] as const){
+    const data=JSON.parse(JSON.parse(io.read(id,name)!).json)
+    validateSave(data,id);assert.equal(data.humans[0].pack.gear.mainHand.uid,bucket.uid)
+    assert(data.humans[0].pack.gear.mainHand.water)
+  }
 })
 test('pending path blocked: no skipped generation, no absolute profile path in the alert',(io,dir)=>{
   const s=sample(),db=new Saves(io)
@@ -250,7 +211,7 @@ test('an unknown role cannot be rebound to a different survivor',(io,dir)=>{
   new Saves(io,true).save(s)
   editPage(io,'a',w=>{w.humans[0].id='retired-actor'})
   const original=branchCopy(dir)
-  assert.throws(()=>new Saves(io,true).read(id),/单人测试角色/)
+  assert.throws(()=>new Saves(io,true).read(id),/独行旅程/)
   assert.deepEqual(branchCopy(dir),original)
 })
 test('mismatched format, map or catalog blocks fallback to a different ruleset',(io,dir)=>{

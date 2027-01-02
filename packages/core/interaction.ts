@@ -44,13 +44,10 @@ export function findEnemy(s:Session,force=false):Point|undefined{
   if(!w)return
   const reach=w.rangeM+(walking(s)?0:controls.search)
   const within=(p:Position,r:number)=>dist2(h,p)<=(reach+.33+r+.1)**2
-  for(const b of s.w.beasts){
-    if(within(b,.45)&&enemy(s,b.key))return point('attack',b.key)
-  }
-  for(const p of s.w.humans){
-    if(!within(p,.33)||!enemy(s,p.id))continue
-    if(force||p.fightUntil>s.t||s.lastEnemy===p.id)return point('attack',p.id)
-  }
+  const targets=s.w.beasts.filter(b=>within(b,.45)&&enemy(s,b.key))
+  const rank=(b:typeof targets[number])=>dist2(h,b)-(b.key===s.lastEnemy?1.5:0)-(b.wind?1:0)
+  targets.sort((a,b)=>rank(a)-rank(b)||a.key.localeCompare(b.key))
+  if(targets.length)return point('attack',targets[0].key)
 }
 function resource(s:Session,m:Point,n:Deposit){
   if(m.verb==='dig')return n.item==='brush'&&!n.count&&n.planted===undefined?n:null
@@ -80,6 +77,7 @@ function locate(s:Session,m:Point):Position|undefined|null{
     case 'fuel':return m.key==='lamp'?lamp:null
     case 'stow':return s.w.crates.find(b=>b.id===m.key&&b.faction===h.side)
     case 'use':
+      if(m.key==='east')return s.outpost
       if(m.key==='camp')return box
       if(m.key==='lamp')return lamp
       return s.w.structures.find(q=>q.key===m.key&&q.kind!=='pillar')
@@ -92,7 +90,7 @@ function locate(s:Session,m:Point):Position|undefined|null{
 function reason(s:Session,m:Point){
   const h=s.player,hand=h.pack.gear.mainHand,item=h.pack.cursor
   if(m.verb==='put'&&!clearForTorch(at(m.x!,m.z!),s.w.structures,s.w.ground))return '附近有设施或火把，换个位置。'
-  if(m.verb==='attack'&&!weapon(h))return '攻击需要装备潮叉或碎岩锤。'
+  if(m.verb==='attack'&&!weapon(h))return '攻击需要装备片石斧、潮叉或碎岩锤。'
   if(m.verb==='pluck'){
     const n=s.nodes.get(m.key)
     if(n?.item==='brush'&&(hand?.id!=='hatchet'||!hand.uses))return '先装备片石斧。'
@@ -169,7 +167,7 @@ export function requestPoint(s:Session,input:Point|Seek){
   const search=input.k==='seek',attack=search?input.mode==='attack':input.verb==='attack'
   if(s.blueprint||busy(s)||search&&input.repeat&&(s.pursuit||attack&&walking(s)))return
   if(attack&&!weapon(h)){
-    if(!search||!input.repeat)s.note('攻击需要装备潮叉或碎岩锤。','alert')
+    if(!search||!input.repeat)s.note('攻击需要装备片石斧、潮叉或碎岩锤。','alert')
     return
   }
   if(attack&&s.t<h.recovery&&h.recovery-s.t>P.inputWindow)return

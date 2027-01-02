@@ -1,31 +1,18 @@
 import type {Packet,Request} from '../../packages/contracts'
 import type {SaveIO} from '../../packages/core/saves'
-import type {Engine} from '../../packages/orders/interpret'
 import {Runtime} from './runtime'
 
-type Assistant=Engine&{start():Promise<boolean>;stop():void}
-
-/** Only the title screen may exchange the save store and the optional language process. */
+/** Switch independent save stores only at the title screen. */
 export class Workspace{
   runtime:Runtime
-  private language?:Assistant
   private ratio=16/9
   constructor(private storage:(solo:boolean)=>SaveIO,private post:(p:Packet)=>void,
-              solo=false,private createAssistant?:()=>Assistant){
+              solo=false){
     this.runtime=this.open(solo)
   }
   private open(solo:boolean){
     const runtime=new Runtime(this.storage(solo),this.post,undefined,solo)
     runtime.handle({k:'viewport',ratio:this.ratio})
-    this.stop()
-    if(!solo&&this.createAssistant){
-      const model=this.language=this.createAssistant()
-      runtime.connect(model)
-      void model.start().then(()=>{
-        // A slow model startup can finish after switching to the separate solo profile.
-        if(this.language===model)runtime.connect(model)
-      })
-    }
     return runtime
   }
   handle(r:Request){
@@ -41,13 +28,8 @@ export class Workspace{
     this.runtime.handle(r)
   }
   pump(){this.runtime.pump()}
-  stop(){
-    this.language?.stop()
-    this.language=undefined
-  }
   close(){
     if(!this.runtime.close())return false
-    this.stop()
     return true
   }
 }
