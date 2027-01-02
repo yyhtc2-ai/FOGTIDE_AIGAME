@@ -1,22 +1,28 @@
 import {
   C,P,DAY,HZ,at,origin,lamp,east,dist,dist2,pos,mmss,clamp,slots,keys,type Position,type Human,type Stack,type Job,type Deposit,type Item,type Order
 } from '../contracts'
+import {atFrame,timing} from '../contracts/motion'
 import {Session,still,standing,stopJob,estimateMealValue} from './world'
 import {Tile} from './terrain'
-import {amount,consume,insert,empty,blank,weight,grams,food,valid,nextMeal,lights,lampDistance,pulseLight,burnStored} from './items'
+import {amount,consume,insert,empty,blank,weight,grams,food,valid,nextMeal,lights,lampDistance,pulseLight,burnStored,age} from './items'
 
 export function damage(s:Session,h:Human,n:number,source:string){
   if(!standing(h)||n<=0)return
   h.hp=Math.max(0,h.hp-n);h.hit=s.t;h.harm=source
-  if(h.action&&h.action.kind!=='strike')stopJob(s,h,'受伤中断了动作。')
+  if(h.action)stopJob(s,h,'受伤中断了动作。')
+  h.freeAt=Math.max(h.freeAt??0,s.t+atFrame(timing.hit.unlock))
+  h.busyUntil=Math.max(h.busyUntil??0,s.t+atFrame(timing.hit.unlock))
+  h.moving=h.running=false
+  if(h===s.player){s.pursuit=s.blueprint=s.pending=s.approach=s.harvest=undefined;s.walk=[]}
+  s.activity.hurt(s,h)
   if(h===s.player)s.alarm=s.t+7
   if(h.hp>0)return
-  stopJob(s,h);h.down=s.t;h.dashLeft=0;h.moving=h.running=false
+  stopJob(s,h);h.down=s.t;h.moving=h.running=false
   h.mindState=still(s.t,'等待救援')
   s.release(h)
   if(h===s.player){
     s.w.auto=false;s.clearInputs()
-    s.note('你倒下了。按 Enter 向同屏伙伴求救。','alert')
+    s.note(s.w.solo?'你倒下了。单人旅程中无人施救。':'你倒下了。按 Enter 向同屏伙伴求救。','alert')
   }else if(s.revealed(h))s.note(h.name+' 倒下了，需要一卷苔布！','alert')
   s.event('down',h.id,source,true)
 }
@@ -42,7 +48,7 @@ export function die(s:Session,h:Human){
     h.rescue=''
   }
   const p=h.pack
-  for(const item of [...slots.map(k=>p.gear[k]),...p.bag])if(item){
+  for(const item of [...slots.map(k=>p.gear[k]),...p.bag,p.cursor])if(item){
     if(item.id==='lantern')item.light=false
     if(item.id==='bucket'&&item.water){item.water=false;s.event('spill',h.id,item.uid)}
     s.dropped(h,item)
@@ -88,9 +94,9 @@ export function updateAid(s:Session,h:Human,j:Job){
   p.rescue='';p.down=null;p.risen=s.t;p.hp=P.aidHp;p.hit=-1000
   p.mindState=still(s.t+5,'刚刚恢复');p.hungerTicks=p.coldTicks=p.mistTicks=0
   if(p===s.player){s.w.auto=false;s.clearInputs();s.note(h.name+' 用一卷苔布救起了你。','good')}
-  if(h===s.player){p.talkUntil=0;s.record(p,'saved'+injury,'老汀伸出了手',15);s.note(p.name+' 已经醒来。','good')}
+  if(h===s.player){p.talkUntil=0;s.record(p,'saved'+injury,h.name+'伸出了手',15);s.note(p.name+' 已经醒来。','good')}
   s.event('rescue',h.id,p.id,true)
-  stopJob(s,h)
+  stopJob(s,h,'',true)
   if(j.order)retireOrder(s,h,'完成救援',4)
   if(h!==s.player)s.reply(h,p===s.player?'别急着走，先喘口气。':p.name+'醒了。')
 }
@@ -102,7 +108,9 @@ export function heaviest(s:Session,h:Human){
     if(score>g){i=j;g=score}
   }
   let loot:Stack|null=null
-  if(Math.max(p.dry,p.wet)*C.items.bundle.grams>g){
+  if(p.cursor&&grams(p.cursor)>Math.max(g,Math.max(p.dry,p.wet)*C.items.bundle.grams)){
+    loot=p.cursor;delete p.cursor
+  }else if(Math.max(p.dry,p.wet)*C.items.bundle.grams>g){
     const wet=p.wet>p.dry
     loot=s.make('bundle',wet?p.wet:p.dry,wet)
     if(wet)p.wet=0;else p.dry=0
@@ -140,12 +148,30 @@ export function dayStart(s:Session){
   w.lastNight=lit?'第 '+old+' 夜，灯火未断。':'第 '+old+' 夜，主灯曾熄灭。'
   if(!w.signal&&old>=28&&lit&&standing(s.player)&&w.structures.filter(a=>a.kind==='beacon'&&a.fixed).length===3){
     w.signal=old
-    s.note('三座副灯应答了远航信号。岛上的故事还在继续。','good');s.event('signal','keeper',String(old))
+    s.note('三座副灯应答了远航信号。岛上的故事还在继续。','good');s.event('signal',s.player.id,String(old))
   }
   w.lanternStreak=true
   s.note('第 '+day+' 日 · '+s.clock.season.name+'。'+w.lastNight,lit?'good':'info')
   for(const n of w.nodes){
     if(!n.next||n.next>day||n.count===n.cap||n.item==='lensShard'||n.planted===false)continue
+    if(n.item==='brush'){
+      if(n.trunk!==undefined){
+        // Don't let a tree grow through someone who slept, fought or saved on a stump.
+        const onRoot=(p:{x:number;z:number})=>s.land.index(p.x,p.z)===n.trunk
+        if(w.humans.some(h=>!h.dead&&onRoot(h))||w.beasts.some(b=>b.active&&onRoot(b))||
+            w.fauna.some(onRoot)||w.ground.some(onRoot)||w.structures.some(onRoot)){
+          n.next=day+1
+          continue
+        }
+        s.land.setCleared(n.trunk,false)
+      }
+      if(n.stems){
+        const oldest=n.stems.filter(p=>p.fall).sort((a,b)=>a.fall!.at-b.fall!.at)[0]
+        if(oldest)delete oldest.fall
+      }
+      delete n.planted
+      delete n.fall
+    }
     n.count++
     n.next=n.count===n.cap?0:day+(['tideleaf','salt','kelpGel'].includes(n.item)?2:['clay','ironSand','sulfur'].includes(n.item)?3:1)
   }
@@ -203,7 +229,7 @@ export function advanceNeeds(s:Session,h:Human){
   if(!standing(h))return
   const c=s.clock,p=h.pack
   const last=h.food
-  h.food=Math.max(0,h.food-P.ration/DAY)
+  if(h.action?.kind!=='eat')h.food=Math.max(0,h.food-P.ration/DAY)
   if(h.action&&(h.action.item==='bundle'||h.action.item==='ironSand'||h.action.item==='hammer'||h.action.item==='hardwood')){
     if(++h.labor>=P.workSec*HZ){h.labor=0;h.food=clamp(h.food-P.workCost)}
   }
@@ -212,7 +238,8 @@ export function advanceNeeds(s:Session,h:Human){
   const wetRain=c.rain&&!s.covered(h),warm=s.warm(h)
   if(wetRain){
     h.wet=true;h.warmTicks=0
-    if(p.dry>0&&++h.wetTicks>=HZ*20){
+    if((p.dry>0||p.cursor?.id==='bundle'&&!p.cursor.wet)&&++h.wetTicks>=HZ*20){
+      if(p.cursor?.id==='bundle')p.cursor.wet=true
       p.wet+=p.dry;p.dry=0;p.rev++;h.wetTicks=0
       s.for(h,'干柴被雨淋湿了。用高脚晒架烘回干柴。','alert')
     }
@@ -232,7 +259,7 @@ export function advanceNeeds(s:Session,h:Human){
   if(h.mist>99.99999)h.mist=100
   if(h.cold>99.99999)h.cold=100
   if(before<P.mapFade&&h.mist>=P.mapFade)s.for(h,'迷向了。回到有光的地方，地图才会清晰。','alert')
-  h.hungerTicks=h.food<=0?h.hungerTicks+1:0
+  if(h.action?.kind!=='eat')h.hungerTicks=h.food<=0?h.hungerTicks+1:0
   h.coldTicks=h.cold>=P.coldTrigger-1e-8?h.coldTicks+1:0
   h.mistTicks=h.mist>=100?h.mistTicks+1:0
 
@@ -240,7 +267,7 @@ export function advanceNeeds(s:Session,h:Human){
 export function vitalDamage(s:Session,h:Human){
   const every=P.damagePeriod*HZ
   if(!standing(h))return
-  if(h.hungerTicks>=every){h.hungerTicks=0;damage(s,h,P.starveDmg,'饥饿')}
+  if(h.action?.kind!=='eat'&&h.hungerTicks>=every){h.hungerTicks=0;damage(s,h,P.starveDmg,'饥饿')}
   if(h.coldTicks>=every){h.coldTicks=0;damage(s,h,P.frostDmg,'失温')}
 
 }
@@ -265,17 +292,33 @@ export function darkness(s:Session,h:Human){
 }
 export function advanceLights(s:Session){
   const w=s.w
-  for(const h of w.humans)if(!h.dead)pulseLight(h.pack)
+  const cold=s.clock.season.id==='win'
+  for(const h of w.humans)if(!h.dead){
+    const p=h.pack
+    pulseLight(p)
+    const chilled=cold&&!s.warm(h)
+    for(const a of p.bag)if(a?.fresh||a?.contents)age(a,s.t,1,1,chilled)
+    if(p.cursor)age(p.cursor,s.t,1,1,chilled)
+    if(p.gear.body?.contents)age(p.gear.body,s.t,1,1,chilled)
+  }
   if(!w.fuel)for(const o of w.orders)if(o.request.purpose==='KEEP'&&s.t>=o.watchFrom!&&s.t<o.due)o.brokenAt??=s.t
   if(!w.fuel&&s.clock.dark)w.lanternStreak=false
   if(w.fuel&&--w.fuel===0){
     if(s.clock.local!==DAY-1&&s.canSee(lamp))s.note('风箱灯熄灭了。','alert')
     s.event('extinguished','','')
   }
-  for(const b of w.crates)b.rev+=burnStored(b.bag)
-  for(const q of w.structures)if(q.dry&&(!s.clock.rain||s.covered(q)))q.dry=q.dry.map(t=>Math.max(0,t-1))
+  for(const b of w.crates){
+    b.rev+=burnStored(b.bag)
+    for(const a of b.bag)if(a?.fresh)age(a,s.t,1,b.storage==='cooler'?.5:1,cold&&!s.warm(b))
+  }
+  for(const q of w.structures){
+    if(q.dry&&(!s.clock.rain||s.covered(q)))q.dry=q.dry.map(t=>Math.max(0,t-1))
+    if(q.batch?.ready===s.t+1&&s.near(s.player,q))s.note(C.items[q.batch.product].name+'煮好了，靠近石臼锅盛取。','good')
+  }
   for(let i=w.ground.length-1;i>=0;i--){
     const g=w.ground[i]
+    if(g.stack.fresh||g.stack.contents)age(g.stack,s.t,1,1.5,cold&&!s.warm(g))
+    if(g.stack.contents)burnStored(g.stack.contents)
     if(g.stack.id==='tinder'&&g.stack.light&&g.stack.fuel&&--g.stack.fuel<=0)w.ground.splice(i,1)
   }
 }

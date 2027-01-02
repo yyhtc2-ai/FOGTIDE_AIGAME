@@ -1,27 +1,43 @@
 import {
-  C,P,HZ,DAY,FORMAT,at,box,origin,north,well,lamp,east,rope,keys,people,species,calendar,pos,dist2,dist,clamp,mmss,SCALE_Z,VIEW_HEIGHT,LIFT,
+  C,P,HZ,DAY,FORMAT,at,box,origin,north,well,lamp,east,rope,keys,species,calendar,pos,dist2,dist,clamp,mmss,SCALE_Z,VIEW_HEIGHT,LIFT,
   type Human,type World,type Job,type Thought,type Time,type Size,type Position,type Faction,type Person,type Item,type Stack,type Region,
   type Beast,type Deposit,type Mark,type Box,type Station,type Create,type Input,type Speech,type Proposal,type Slot,type Order,type Lease
 } from '../contracts'
+import {basis,inView,type Building,type Point} from '../contracts/interaction'
+import {identity,personAt,residents,type Identity} from '../contracts/roster'
 import {Land,Tile,generate,rng} from './terrain'
+import {plantTrees} from './forest'
 import {blank,empty,insert,stack,lights,lampDistance,food,amount,valid} from './items'
+
+import {Activity} from './actions'
 
 /** Non-serialized input/camera state, run flags and indexes. There is a single writer per Session. */
 export class Session {
+  readonly activity=new Activity()
   clock:Time
   ratio=16/9
+  angle=basis(0)
+  distance=30
+  blueprint?:Building
+  challenge?:string
+  pursuit?:{intent:Point;began:number;repath:number;tool?:string}
+  lastEnemy?:string
+  directSince?:number
   steer=at(0,0)
   sprint=false
   walk:Position[]=[]
   holding=false
-  pending?:{input:Extract<Input,{k:'attack'|'dash'}>;until:number}
+  pending?:{input:Extract<Input,{k:'attack'}>;until:number}
   harvest?:{key:string;at:number}
-  approach?:string
+  approach?:{key:string;stem?:number}
   observed?:{fuel:number;at:number}
   input:Input[]=[]
   acknowledged=0
   ticket=''
   opened?:string
+  /** One storage drawer can be open on this client. Never serialize this capability. */
+  openBox?:string
+  cursorOrigin?:{uid:string;owner:string;idx:number}
   saveHint=''
   // Optional real-time helper; never serialized, never owns a command.
   onPhrase?:(d:import('../contracts').Draft)=>boolean
@@ -33,9 +49,9 @@ export class Session {
   byId=new Map<string,Human>()
   nodes=new Map<string,Deposit>()
   private patches=new Map<number,Deposit[]>();
-  *localNodes(p:Position){
+  *localNodes(p:Position,radius=1){
     const x=Math.floor(p.x/16),z=Math.floor(p.z/16)
-    for(let i=x-1;i<=x+1;i++)for(let j=z-1;j<=z+1;j++){
+    for(let i=x-radius;i<=x+radius;i++)for(let j=z-radius;j<=z+radius;j++){
       const list=this.patches.get(i+j*128)
       if(list)yield* list
     }
@@ -47,6 +63,8 @@ export class Session {
   cachedCounters:Record<string,number>={}
   private fogStep=-1
   get player(){return this.w.humans[0]}
+  resident(post:Person){return this.byId.get(personAt(this.player.base,post))}
+  post(h:Human){return personAt(this.player.base,h.base)}
   get camp(){return this.w.crates[0]}
   get outpost(){return this.w.crates[1]}
   get t(){return this.w.t}
@@ -54,6 +72,7 @@ export class Session {
     this.clock=calendar(w.t)
     w.humans.forEach(h=>this.byId.set(h.id,h))
     for(const n of w.nodes){
+      if(n.trunk!==undefined&&!n.count)land.setCleared(n.trunk,true)
       this.nodes.set(n.key,n)
       const k=Math.floor(n.x/16)+Math.floor(n.z/16)*128
       const list=this.patches.get(k)
@@ -71,7 +90,7 @@ export class Session {
   }
   canSee(p:Position,aspect=this.ratio){
     const h=this.player
-    return Math.abs(p.x-h.x)<=VIEW_HEIGHT*aspect/2&&Math.abs((p.z-h.z)*SCALE_Z+LIFT)<=VIEW_HEIGHT/2
+    return inView(p.x-h.x,p.z-h.z,this.angle,this.distance,aspect)
   }
   revealed(p:Position){
     return this.canSee(p)&&(!this.clock.dark&&!this.inCave(p)||this.lit(p))
@@ -81,7 +100,9 @@ export class Session {
     return !h.dead&&h.down===null&&!this.player.dead&&this.revealed(h)
   }
   sight(a:Position,b:Position){
-    return this.land.direct(a,b,false,false,true)&&!this.solids.some(s=>segmentDistance(s,a,b)<.47)
+    // Only the intended resource may be the opaque endpoint of a sight ray.
+    const treeEnd='trunk' in b&&typeof b.trunk==='number'&&b.trunk===this.land.index(b.x,b.z)?b.trunk:-1
+    return this.land.direct(a,b,false,false,true,treeEnd)&&!this.solids.some(s=>segmentDistance(s,a,b)<.47)
   }
   near(a:Position,b:Position,d=P.aidRange){return dist2(a,b)<=d*d+1e-7&&this.sight(a,b)}
   inCave(h:Position){return this.land.get(h.x,h.z)===Tile.Gallery}
@@ -105,9 +126,9 @@ export class Session {
   mark(id:string){return this.marks.get(id)!}
   uid(){return 'i'+(++this.w.serial).toString(36)}
   make(item:Item,n=1,wet=false){return stack(item,n,this.uid(),this.t,wet)}
-  dropped(p:Position,s:Stack){
+  dropped(p:Position,s:Stack,from?:Position){
     const q=this.land.nearest(p,true)??origin
-    this.w.ground.push({...q,key:'loot'+this.uid(),stack:s})
+    this.w.ground.push({...q,key:'loot'+this.uid(),stack:s,...(from?{launch:{...pos(from),at:this.t}}:{})})
   }
   observe(k:string){if(!this.w.tutorialDone.includes(k))this.w.tutorialDone.push(k)}
   event(type:string,who:string,info:string,checkpoint=false){
@@ -165,7 +186,7 @@ export class Session {
     }
   }
   controllable(h:Human){return h!==this.player||this.w.auto}
-  clearInputs(){this.pending=this.harvest=this.approach=undefined;this.steer=at(0,0);this.sprint=false;this.walk=[];this.holding=false;this.input=[]}
+  clearInputs(){this.challenge=this.pursuit=this.blueprint=this.directSince=this.lastEnemy=undefined;this.pending=this.harvest=this.approach=undefined;this.steer=at(0,0);this.sprint=false;this.walk=[];this.holding=false;this.input=[]}
 }
 
 export function segmentDistance(q:Position,a:Position,b:Position){
@@ -173,15 +194,15 @@ export function segmentDistance(q:Position,a:Position,b:Position){
   return Math.hypot(q.x-a.x-(b.x-a.x)*f,q.z-a.z-(b.z-a.z)*f)
 }
 export const still=(next=0,label='歇脚'):Thought=>({mode:'wait',path:[],next,score:0,label})
-export function human(id:string,base:Person,p:Position,side:Faction,t:number,variant=0):Human{
+export function human(id:string,base:Person,p:Position,side:Faction,t:number):Human{
   const c=C.people[base]
   const pack=blank()
   pack.gear.back=stack('frame',1,id+'-frame',t)
   const h:Human={
-    ...pos(p),id,name:variant?c.role+'·'+['桦','桐','松','杉','梧','樟','桂','杏','柳','柏','榆','柚'][variant-1]:c.name,base,
+    ...pos(p),id,name:c.name,base,
     home:pos(p),role:c.role,side,fitness:c.fitness,mind:c.mind,trust:c.trust??100,loyalty:c.loyalty??0,
     darkSince:null,nextDarkHit:null,warnedFor:null,hp:100,food:P.startFood,stamina:100,cold:0,mist:0,wet:false,wetTicks:0,warmTicks:0,shadeTicks:0,heatTicks:0,
-    hot:false,hungerTicks:0,coldTicks:0,mistTicks:0,labor:0,rest:0,dashUntil:0,dashLeft:0,dashDir:at(0,0),
+    hot:false,hungerTicks:0,coldTicks:0,mistTicks:0,labor:0,rest:0,look:1,
     rootedUntil:0,recovery:0,hit:-1000,harm:'',down:null,dead:false,facing:base==='keeper'?at(.93,.36):at(-1,.2),
     moving:false,running:false,pack,action:null,mindState:still(t,'整备'),memories:[],fightUntil:0,surrendered:false,
     duty:'',dutyUntil:0,order:null,rescue:'',cooldown:0,aidConsent:-1
@@ -195,18 +216,27 @@ const addNode=(nodes:Deposit[],item:Item,p:Position,n:number,name?:string,key?:s
 }
 const homePot=at(2.55,-.56)
 /** The seed fixes where residents start, not their possessions after play has begun. */
-function residences(region:Region,land:Land){
+function residences(land:Land){
+  return [at(-.87,1.23),origin,at(2.85,2.25),at(-16,7),at(east.x-3,east.z+1)]
+    .map(p=>land.nearest(p,true,40)??origin)
+}
+// Keep the seed's food patches near unoccupied landmarks, regardless of the cast.
+function fringeSites(region:Region,land:Land){
   const get=(id:string)=>region.marks.find(m=>m.id===id)!
-  const near=(x:number,z:number)=>land.nearest(at(x,z),true,40)??origin
-  const spots=[at(-.87,1.23),origin,at(2.85,2.25),at(-16,7),at(east.x-3,east.z+1),at(east.x+1,east.z+2),get('stone'),
-    at(-19,-14),get('saltbay'),get('pines'),at(14,10),at(east.x+4,east.z-1),at(26,-10)]
-  for(let v=1;v<=C.sizes[region.size].npc-12;v++){
-    const theta=v*2.4+.7
-    spots.push(at(Math.round(Math.cos(theta)*land.h*.53),Math.round(Math.sin(theta)*land.h*.53)))
+  const sites=[...residences(land).slice(3),at(east.x+1,east.z+2),get('stone'),at(-19,-14),
+    get('saltbay'),get('pines'),at(14,10),at(east.x+4,east.z-1),at(26,-10)]
+  for(let i=1;i<=12*(land.n/256-1);i++){
+    const theta=i*2.4+.7
+    sites.push(at(Math.round(Math.cos(theta)*land.h*.53),Math.round(Math.sin(theta)*land.h*.53)))
   }
-  return spots.map(p=>near(p.x,p.z))
+  return sites.map(p=>land.nearest(p,true,40)??origin)
 }
 /** The first stand shares one real stock counter. */
+// Minimum stock within twelve walking units when the fords are shut.
+export const shoreStock:readonly [Item,number,number][]=[
+  ['twig',18,4],['rush',18,4],['flake',9,3],['resin',4,2],
+  ['moss',4,2],['brush',6,2],['hardwood',4,2],['hemp',2,2],['kelpGel',1,1]
+]
 export function populate(region:Region,land:Land){
   const nodes:Deposit[]=[],busy=new Set<number>(),R=rng(region.seed+'|resources')
   const here=(x:number,z:number,id:Item,n:number=1,name?:string,key?:string,r=8,place?:string)=>{
@@ -216,9 +246,9 @@ export function populate(region:Region,land:Land){
     return addNode(nodes,id,p,n,name,key,place)
   }
   for(const p of [origin,lamp,box,rope,east,homePot,at(-4.4,-.3)])busy.add(land.index(p.x,p.z))
-  here(north.x,north.z,'brush',10,'北林 · 枯枝堆','brush-north')
+  here(north.x,north.z,'brush',10,'北林 · 松林','brush-north')
   here(well.x,well.z,'water',5,'风井','well')
-  here(-2.78,-2.55,'brush',2,'堤边枯木','brush-home')
+  here(-2.78,-2.55,'brush',2,'堤边松林','brush-home')
   here(3.8,-2,'rush',4);here(.93,3.35,'twig',3);here(-2.8,3.2,'flake',3)
   here(-4.5,2,'resin',2);here(5,1.5,'tideleaf');here(-2.6,5.1,'berry',3)
   here(-6,-4.1,'moss',2);here(-7,-7.5,'twig',4);here(2.6,-10.9,'resin',2)
@@ -262,7 +292,7 @@ export function populate(region:Region,land:Land){
   // the original resource roll and tutorial route identical even as population changes.
   const rand=rng(region.seed+'|fringe')
   const habitat:Item[]=['berry','salt','rush','resin','berry','tideleaf','salt','rush','berry','moss','salt','tideleaf','rush','resin','berry','salt','berry','salt','berry','salt','berry']
-  for(const p of residences(region,land).slice(3)){
+  for(const p of fringeSites(region,land)){
     const offset=rand()*Math.PI*2
     habitat.forEach((id,i)=>{
       const a=offset+i*2.4,r=4+rand()*8
@@ -279,47 +309,91 @@ export function populate(region:Region,land:Land){
       if(q)here(q.x,q.z,id,id==='tideleaf'?2:3,undefined,undefined,1)
     })
   }
+  // Use a separate stream so changing starter guarantees never rerolls the region.
+  const start=residences(land)[0],roll=rng(region.seed+'|shore-workshop')
+  const dry=(p:Position)=>{
+    if(dist2(p,start)>11**2||[Tile.Ford,Tile.Crossing,Tile.Gallery].includes(land.get(p.x,p.z)))return false
+    const route=land.highPath(start,p)
+    return !!route&&land.pathLength(start,route)<=12
+  }
+  const local=nodes.filter(dry)
+  // Harvestable patches, no gifts. Leave the central work area and the tide channel free.
+  const sites:Position[]=[]
+  for(let z=-9;z<=9;z++)for(let x=-10;x<=9;x++){
+    const q=at(x,z)
+    if(dist2(q,origin)<20||busy.has(land.index(x,z))||!land.ok(x,z,true,true)||!dry(q))continue
+    sites.push(q)
+  }
+  for(const [id,goal,patch] of shoreStock){
+    let need=goal-local.reduce((sum,n)=>sum+(n.item===id?n.count:0),0)
+    if(need<=0)continue
+    const angle=roll()*Math.PI*2
+    while(need>0&&sites.length){
+      const a=angle+need*2.4,r=5+roll()*3
+      const center=at(Math.cos(a)*r,Math.sin(a)*r)
+      const score=(q:Position)=>dist2(q,center)+(local.some(n=>dist2(q,n)<2.2)?18:0)
+      const q=sites.reduce((a,b)=>score(a)<=score(b)?a:b)
+      sites.splice(sites.indexOf(q),1)
+      const n=here(q.x,q.z,id,Math.min(need,patch),undefined,undefined,0)!
+      local.push(n);need-=n.count
+    }
+    if(need>0)throw Error('营地缺少可抵达的采集地 · '+id)
+  }
   return nodes
 }
 
 
+/** Players bring their own kit. Relief workers inherit the supplies and bonds of their post. */
+export function spawnResident(who:Identity,p:Position,t:number,post:Identity=who){
+  const {id}=who,base=post.base
+  const h=human(id,who.base,p,post.side,t)
+  if(who.id!==post.id){
+    const c=C.people[base]
+    h.trust=c.trust??100;h.loyalty=c.loyalty??0
+  }
+  h.hp=who.hp
+  let j=0
+  const give=(item:Item,n=1)=>insert(h.pack.bag,stack(item,n,id+'-start'+j++,t))
+  const wear=(slot:Slot,item:Item)=>h.pack.gear[slot]=stack(item,1,id+'-'+slot,t)
+  if(base==='keeper'){
+    wear('head','brim');wear('body','coat')
+    give('hatchet');give('spear');give('bandage');give('tinder');give('tideleaf',2)
+  }else if(base==='cen')wear('mainHand','hatchet')
+  else if(base==='he'){give('bandage');give('bandage');give('tideleaf',2)}
+  else if(base==='lu')wear('mainHand','spear')
+  else if(base==='yan'){give('copper',3);give('cord',2)}
+  if(h.side!=='camp'){
+    give('fruit',2);give('tinder')
+    if(base==='lu')give('hide')
+    h.facing=at(-.65,.76)
+  }
+  return h
+}
+
 export function newWorld(init:Create,branch:string):Session{
+  const solo=init.soloActor!==undefined
+  const {playerActor='keeper'}=init
+  const lead=identity(solo?init.soloActor:playerActor)
+  if(!lead||solo&&init.playerActor!==undefined)throw Error(solo?'请选择有效的单人测试角色。':'请选择有效的旅程角色。')
   const {region,land}=generate(init)
   const t=init.tutorial?300*HZ:0
   const humans:Human[]=[],structures:Station[]=[],beasts:Beast[]=[]
   const get=(id:string)=>region.marks.find(m=>m.id===id)!
   const here=(x:number,z:number)=>land.nearest(at(x,z),true,40)??origin
   const nextTo=(id:string,x=0,z=0)=>here(get(id).x+x,get(id).z+z)
-  const spots=residences(region,land)
-  for(let i=0;i<=C.sizes[init.size].npc;i++){
-    const v=Math.max(0,i-12)
-    const base=people[v||i],role=C.people[base],id=v?'extra'+v:base
-    const p=spots[i]
-    const h=human(id,base,p,v?(role.loyalty?'east':'traveller'):i<=2?'camp':role.loyalty?'east':'traveller',t,v)
-    if(i===2)h.home=at(2.85,2.25)
-    if(base==='shao')h.hp=80
-    let j=0
-    const give=(item:Item,n=1)=>insert(h.pack.bag,stack(item,n,id+'-start'+j++,t))
-    const wear=(slot:Slot,item:Item)=>h.pack.gear[slot]=stack(item,1,id+'-'+slot,t)
-    if(base==='keeper'){
-      wear('head','brim');wear('body','coat')
-      give('hatchet');give('spear');give('bandage');give('tinder');give('tideleaf',2)
-    }else if(base==='cen'||base==='du')wear('mainHand','hatchet')
-    else if(base==='he'){give('bandage');give('bandage');give('tideleaf',2)}
-    else if(base==='shi')wear('mainHand','hammer')
-    else if(base==='shao'||base==='lu'||base==='chi')wear('mainHand','spear')
-    else if(base==='bai'){give('coat');give('hemp',4)}
-    else if(base==='pu'){give('soup',2);give('fruit',2)}
-    else if(base==='yan'){give('copper',3);give('cord',2)}
-    else if(base==='wen'){give('mothDust',1);give('kelpGel',1)}
-    else if(base==='jiao')wear('mainHand','bucket')
-    if(h.side!=='camp'){
-      give('fruit',2);give('tinder')
-      if(base==='jiao')give('crabShell')
-      if(base==='lu')give('hide')
-      h.facing=at(-.65,.76)
+  const spots=residences(land)
+  const cast=residents(init.size)
+  const player=spawnResident(lead,spots[0],t)
+  player.side='camp'
+  player.slotCarry=true
+  humans.push(player)
+  if(!solo){
+    for(let i=1;i<cast.length;i++){
+      const post=cast[i],who=identity(personAt(lead.id,post.id))!
+      const h=spawnResident(who,spots[i],t,post)
+      if(i===2)h.home=at(2.85,2.25)
+      humans.push(h)
     }
-    humans.push(h)
   }
   const place=(key:string,kind:Station['kind'],p:Position)=>structures.push({key,kind,...pos(p)})
   place('camp-pot','pot',homePot)
@@ -327,10 +401,12 @@ export function newWorld(init:Create,branch:string):Session{
   place('east-tent','tent',at(east.x+2,east.z-1))
   place('west-tent','tent',here(-19,-14))
   place('field-tent','tent',here(14,10))
-  for(const h of humans.slice(3)){
-    if(structures.some(a=>a.kind==='tent'&&dist2(a,h.home)<8**2))continue
-    const p=land.nearest(h.home,true,6,q=>land.get(q.x,q.z)!==Tile.Gallery&&dist2(q,h.home)>1.5)
-    if(p)place('tent-'+h.id,'tent',p)
+  // Tents are part of the seeded settlement, even on an unoccupied coast.
+  for(let i=3;i<cast.length;i++){
+    const home=spots[i]
+    if(structures.some(a=>a.kind==='tent'&&dist2(a,home)<8**2))continue
+    const p=land.nearest(home,true,6,q=>land.get(q.x,q.z)!==Tile.Gallery&&dist2(q,home)>1.5)
+    if(p)place('tent-'+cast[i].id,'tent',p)
   }
   for(const m of region.marks)if(m.kind==='light'){
     place(m.id,'beacon',m)
@@ -340,10 +416,13 @@ export function newWorld(init:Create,branch:string):Session{
     }
   }
   // Shared shelter stock. No consumption of terrain or loot RNG.
-  const shelters:Human[]=[]
-  for(const h of humans)if(h.side!=='camp'){
-    if(shelters.some(q=>dist2(q.home,h.home)<=9&&land.direct(q.home,h.home,true)))continue
-    shelters.push(h)
+  const shelters:Position[]=[]
+  for(const [index,who] of cast.entries()){
+    const home=spots[index]
+    if(who.side==='camp'||shelters.some(q=>dist2(q,home)<=9&&land.direct(q,home,true)))continue
+    shelters.push(home)
+    const h=solo?humans[0]:humans[index]
+    if(solo&&h.id!==who.id)continue
     for(let i=1;i<Math.ceil(calendar(t).season.night/P.tinderSec);i++)
       insert(h.pack.bag,stack('tinder',1,'shelter-'+h.id+'-'+i,t))
   }
@@ -356,7 +435,7 @@ export function newWorld(init:Create,branch:string):Session{
   }
   nests.forEach((p,i)=>beast(i,p,'beast-'+i))
   const R=rng(init.seed+'|den')
-  for(let i=0;i<3+C.sizes[init.size].npc/2;i++){
+  for(let i=0;i<3+6*C.sizes[init.size].size/256;i++){
     const j=[2,3,5,6,7][i%5]
     const theta=R()*2*Math.PI,r=(.26+R()*.5)*land.h
     const p=here(Math.round(Math.cos(theta)*r),Math.round(Math.sin(theta)*r))
@@ -378,9 +457,12 @@ export function newWorld(init:Create,branch:string):Session{
     known:['home','north','well','herb','beach','gate','east'],fuel:0,lanternStreak:true,goodNights:0,signal:0,diedAt:null,ropeHits:0,bait:[],
     auto:false,strategy:'guard',lastNight:'',tutorialDone:[],outpost:{short:0,refused:false,knows:false,raid:0,warned:0,guest:false,guestSafe:false,promised:false,hired:false}
   }
+  if(solo)w.solo=true
+  plantTrees(w,land)
   const s=new Session(w,land)
-  s.note(init.tutorial?'暮潮将至。按 Enter 和阿岑商量备柴；你也能自己去砍。':'这是盐脊营地。先找食物和干柴；按 M 查看岛图。','good')
-  s.event('open','keeper',init.size+' / '+init.seed)
+  if(solo)s.note('单人 Debug · '+s.player.name+'。F2 查看数值，F3 检查动作与音效。','good')
+  else s.note(init.tutorial?'暮潮将至。按 Enter 请'+s.resident('cen')!.name+'备柴，让'+s.resident('he')!.name+'守灯。':'这是盐脊营地。先找食物和干柴；按 M 查看岛图。','good')
+  s.event('open',s.player.id,init.size+' / '+init.seed)
   return s
 }
 
@@ -409,7 +491,8 @@ export function follow(s:Session,h:Human,path:Position[],speed:number){
   return path.length?'walking':'arrived'
 }
 export function standing(h:Human){return !h.dead&&h.down===null}
-export function stopJob(s:Session,h:Human,reason=''){
+export function stopJob(s:Session,h:Human,reason='',success=false){
+  if(h.action)s.activity.end(s,h,h.action,reason||(success?'完成':'中断'),success)
   if(h.action?.kind==='rescue'){
     const patient=s.byId.get(h.action.target)
     if(patient?.rescue===h.id)patient.rescue=''

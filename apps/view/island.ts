@@ -200,7 +200,7 @@ function* paint(pal:Uint8ClampedArray,land:Land,X:number,Z:number,tide:Tide,insi
 }
 
 
-function makeRope(broken:boolean,frontOnly=false){
+export function makeRope(broken:boolean,frontOnly=false){
   return fabric(860,210,g=>{
     const {path,line,disc,group}=brush(g)
     const pole=(x:number,y:number,flag=false)=>{
@@ -299,12 +299,7 @@ export class Island{
         else if(R(4)<.39)add('spire',1.4+R(6)*1.17,true,.72,.93)
         else add('rock',1.65+R(6)*1.38,true,.84,.91)
       }
-      if(k===Tile.Tree){
-        const kind=(x===-7&&z===6)?'cedar':(x===-3&&z===-13)||(x===4&&z===-12)?'pine':
-          R(1)<.15?'twist':R(1)<.36?((x+z)&1?'windPine':'umbrella'):R(1)<.7?'pine':'cedar'
-        const w=kind==='twist'?3.9+R(3)*1.6:kind==='cedar'?1.85+R(3)*.87:2.3+R(3)*1.7
-        add(kind,w,true,1,.945,kind==='twist'?(R(2)<.41?-.182:.182)*4:0)
-      }
+      // All trees, including the seeded terrain cells, are drawn by the interactive forest pass.
       if(water(k)||k===Tile.Ford||k===Tile.Gallery||k===Tile.Rock||k===Tile.Tree)continue
       const cover=k===Tile.PineFloor?.28:k===Tile.Meadow?.24:k===Tile.Moor?.19:k===Tile.Sun?.12:
         k===Tile.Soil?.024:k===Tile.Trail?.018:k===Tile.Beach?.038:.085
@@ -369,7 +364,7 @@ export class Island{
   }
   draw(stage:Stage,f:Frame,c:Time,elapsed:number,reduce:boolean){
     const season=c.season.id
-    const x=stage.x,z=stage.z,w=stage.width/2+.05,h=VIEW_HEIGHT/SCALE_Z/2+.06
+    const x=stage.x,z=stage.z,w=stage.spanX/2+.05,h=stage.spanZ/2+.06
     this.active.length=0
     this.serial++
     const startX=Math.floor((x-w+.5)/BLOCK)*BLOCK,endX=x+w+.5
@@ -379,7 +374,7 @@ export class Island{
     // Build only the object list here. Terrain work in the fringe is sliced below.
     for(let Z=startZ-BLOCK;Z<=endZ+BLOCK;Z+=BLOCK)for(let X=startX-BLOCK;X<=endX+BLOCK;X+=BLOCK){
       const core=X>=startX&&X<=endX&&Z>=startZ&&Z<=endZ
-      if(!core&&(inside||X+BLOCK<x-w-4||X>x+w+4||Z+BLOCK<z-h-2||Z>z+h+9))continue
+      if(!core&&(inside||X+BLOCK<x-w-9||X>x+w+9||Z+BLOCK<z-h-9||Z>z+h+9))continue
       const a=this.chunk(X,Z)
       if(core){
         this.active.push(a)
@@ -395,7 +390,7 @@ export class Island{
         if(!stage.within(p.x,p.z,Math.max(p.width/2,p.height)))continue
         let opacity=1
         if(p.canFade){
-          const fade=f.actors.some(q=>q.z<=p.z+.04&&p.z-q.z<p.height*1.15&&Math.abs(q.x-p.x)<p.width*.39+.14)
+          const fade=f.actors.some(q=>stage.depth(q.x-p.x,q.z-p.z)<=.04&&stage.depth(p.x-q.x,p.z-q.z)<p.height*1.15&&Math.abs(stage.right(q.x-p.x,q.z-p.z))<p.width*.39+.14)
           const target=fade?.30:1,prev=this.fading.get(p.id)??1
           opacity=reduce?target:prev+clamp(target-prev,-elapsed/190,elapsed/190)
           if(opacity===1)this.fading.delete(p.id)
@@ -416,8 +411,14 @@ export class Island{
     }
     if(!inside&&stage.within(10.5,1,5)){
       const state=f.ropeHits>=2?1:0
-      stage.cut(this.bridge[state],10.5,1,7.78,-8000,1,.74)
-      stage.cut(this.railing[state],10.5,1,7.78,1.55,1,.74)
+      if(!stage.heading){
+        stage.cut(this.bridge[state],10.5,1,7.78,-8000,1,.74)
+        stage.cut(this.railing[state],10.5,1,7.78,1.55,1,.74)
+      }else{
+        const depth=7.78*210/860/SCALE_Z
+        stage.floor(this.bridge[state],10.5,1-.24*depth,7.78,-8000,depth)
+        stage.floor(this.railing[state],10.5,1-.24*depth,7.78,-7999,depth)
+      }
     }
     if(inside){this.job=undefined;return}
     if(this.job&&(Math.abs(this.job.a.x-x)>w+12||Math.abs(this.job.a.z-z)>h+12))this.job=undefined

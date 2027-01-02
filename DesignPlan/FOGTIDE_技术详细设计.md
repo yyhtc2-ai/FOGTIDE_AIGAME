@@ -1,3 +1,18 @@
+# 五人角色、动作与交互　2027-01-02
+
+[当前实现](../docs/Implementation.md) · [动作与音效](../docs/动作与音效系统.md) · [单人 Debug](../docs/SoloDebug.md) · [逐人验收](../docs/qa/五人角色与键鼠交互验收.md)
+
+本节更新下文有关角色数量、操作、动作时机、声音和存档的约定。三档地图统一为老汀、阿岑、禾青、陆栖、砚九。普通旅程由老汀和四位居民组成。单人 Debug 只创建所选角色，同时关闭本地模型和同伴请求。
+
+| 实现位置 | 开发与验收要求 |
+| --- | --- |
+| `tools/import_content.py`、`packages/contracts/roster.ts` | 只导出五个身份。生成世界和选角读取同一名单。职业、外形、体能、心智和装备因人而异，砍树耗时按 400 除以体能向上取整。 |
+| `packages/core/world.ts`、`saves.ts` | 招募改变阵营。旧档副本清理已退役角色及相关任务、预留和目标引用。旧单人角色若已移除，保留源档并提示重新选择。 |
+| `packages/contracts/motion.ts`、`packages/core/actions.ts` | 动作按 30 帧每秒标记，模拟以每秒 20 步结算。五人共用动作时刻、命中和取消规则。首击 15 帧，完成一棵树扣 1 耐久并入背架 1 捆。 |
+| `apps/view/rig.ts`、`forest.ts`、`sounds.ts` | 左右两向共用骨件和落点。树木受击、倒伏、角色朝向与声像随镜头同步。动作音效只从 `content/audio/action-materials.json` 和合成层生成。 |
+| `apps/view/controls.ts`、`packages/core/interaction.ts`、`tiles.ts` | 界面先消费输入。场景交互复核对象、距离、装备和阵营。物品操作校验实例与版本。背包里开始进食或包扎时自动恢复计时。空手无攻击。 |
+| `tests/solo.ts`、`party-motion.ts`、`tools/solo-field.mjs` | 逐人验收单人操作、渲染、音效和数值。普通旅程对照实机姿势与发声时刻，另验施救、起身和委托卸货。 |
+
 # 0.8 · 潮滩与手图　开发修订
 
 [策划基线](../SPEC.md)　·　[美术与技术设计](潮滩与手图-美术与技术设计.md)　·　[出图记录](美术出图记录.md)　·　[逐项复核](../docs/qa/地图美术优化回归报告.html)

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {C,keys,origin,north,DAY,calendar} from '../packages/contracts'
 import {Land,Tile} from '../packages/core/terrain'
+import {workSpot} from '../packages/core/forest'
 import {newWorld} from '../packages/core/world'
 import {invariant} from '../packages/core/items'
 import {Saves,recover,type SaveIO} from '../packages/core/saves'
@@ -58,8 +59,27 @@ for(const size of keys(C.sizes)){
       const nodes=s.w.nodes
       let woodCount=0,rush=0,resin=0,twig=0,flake=0,leaf=0,clam=0
       for(const n of nodes){
-        const idx=land.index(n.x,n.z)
-        assert(high.seen[idx]&&low.seen[idx]&&built.seen[idx],'resource access '+n.key)
+        const highSpot=workSpot(land,n,origin),goal=highSpot??workSpot(land,n,origin,false)
+        if(n.trunk!==undefined){
+          assert.equal(land.data[n.trunk],Tile.Tree)
+          assert.equal(land.index(n.x,n.z),n.trunk)
+        }
+        if(!goal){
+          // A tree enclosed by other trunks is unlocked from the outside in.
+          assert(n.trunk!==undefined)
+          const trial=Land.restore(region)
+          let changed=true
+          while(changed&&!workSpot(trial,n,origin,false)){
+            changed=false
+            for(const p of nodes)if(p!==n&&p.trunk!==undefined&&!trial.clearings.has(p.trunk)&&workSpot(trial,p,origin,false)){
+              trial.setCleared(p.trunk,true);changed=true
+            }
+          }
+          assert(workSpot(trial,n,origin,false),'inaccessible even after harvesting neighbours '+n.key)
+          continue
+        }
+        const idx=land.index(goal.x,goal.z)
+        assert(low.seen[idx]&&(highSpot?high.seen[idx]&&built.seen[idx]:n.trunk!==undefined&&land.get(goal.x,goal.z)===Tile.Ford),'resource access '+n.key)
         if(n.x*n.x+n.z*n.z<17*17){
           if(n.item==='brush')woodCount+=n.count
           if(n.item==='rush')rush+=n.count

@@ -135,6 +135,8 @@ export class Papers{
       }
     }))
     for(const k of ['bridge','water','lure','chime'])this.cards.set(k,extraIcon(k))
+    for(const id of ['satchel','locker','cooler','drawing','plank','chowder','mash'] as const)
+      this.cards.set(id,workshopCard(id))
     wildlife(this)
     outfit(this)
     // The SVG library is also available when drawing discarded equipment on the coast.
@@ -348,11 +350,7 @@ function outfit(p:Papers){
     line('M87 31L91 39L98 38','#e5a256',2.2)
     disc(96,38,2.65,3.2,'#995431',1)
   })
-  create('brush','brush',g=>{
-    const {path,line}=brush(g)
-    path('M23 64L30 58L35 64L31 76L24 77Z','#efbf7b',1.8)
-    line('M28 62L32 66L28 72','#fff0c9',1.8)
-  })
+  p.cards.set('brush',p.get('pine'))
   create('bloom','bloom',g=>{
     g.globalCompositeOperation='source-atop'
     g.fillStyle='#c77b39a1';g.fillRect(0,0,100,74)
@@ -397,4 +395,63 @@ function outfit(p:Papers){
       }
     }))
   }
+}
+
+// In-game paper cutouts. The same silhouettes serve inventory, ground drops and the placement ghost.
+function workshopCard(id:'satchel'|'locker'|'cooler'|'drawing'|'plank'|'chowder'|'mash'){
+  return fabric(240,200,g=>{
+    g.scale(2,2)
+    const {path,line,disc,group}=brush(g)
+    const dark='#493127',gold='#f5be53',straw='#d78c3f',teal='#32676a',paper='#f7dfa0'
+    if(id==='plank'){
+      for(let j=0;j<3;j++)group(57,66-j*20,-.17,()=>{
+        path('M-51 -5L30 -12L52 -4V7L-32 16L-51 7Z','#98603e')
+        path('M-51 -5L30 -12L52 -4L-31 5Z',j===2?'#f5c278':'#d38c4c')
+        line('M-26 1L-8 -2L31 -6M-31 6V15M-4 6L24 4',dark,1.5)
+        disc(13,-3.5,4,1.3,'#ae6338')
+      })
+    }else if(id==='drawing'){
+      path('M14 24L85 5Q101 5 105 17L110 76L33 96L20 87Z','#cd8342')
+      path('M15 22L88 5Q83 13 89 26L98 77L31 93L25 41Q5 36 15 22Z',paper)
+      line('M25 41Q16 27 26 24M36 81L83 70M36 77L33 35L77 24L83 65',straw,2)
+      path('M40 48L62 37L75 42V60L54 69L41 63Z','#77a8a0',2,teal)
+      line('M40 48L54 54L75 42M54 54V69M31 19L36 25',teal,2)
+      disc(91,73,12,11,'#ac4224',2);line('M85 73L89 77L97 67',gold,2)
+    }else if(id==='satchel'){
+      line('M22 48Q12 13 56 6Q98 6 92 46',dark,10)
+      line('M22 48Q12 13 56 6Q98 6 92 46',straw,5)
+      path('M13 36L97 28L106 72L94 91L33 96L17 83Z','#88512f')
+      path('M25 44L101 38L99 87L33 94Z','#e6aa54')
+      for(let i=0;i<6;i++)line('M'+(36+i*10)+' 56l2 31','#ae672e',2)
+      for(let j=0;j<3;j++)line('M32 '+(67+j*9)+'l64 -6','#f9cc79',3)
+      path('M12 35L95 27L104 50L69 66L26 60Z',teal)
+      line('M27 51L66 57L99 44','#9ed3b2',2)
+      path('M57 44L72 43L74 70L60 72Z',gold,2);disc(66,57,3,3,dark)
+    }else if(id==='chowder'||id==='mash'){
+      const rich=id==='chowder'
+      line('M44 32Q51 26 43 20T44 6M65 30Q71 23 64 15T66 4','#fff4cb',5)
+      path('M62 57L100 12Q109 4 111 15L78 62Z',straw)
+      path('M9 51Q16 93 58 95Q101 96 111 52Z',rich?teal:'#95593a')
+      disc(60,50,51,17,paper,3);disc(60,51,44,12,rich?'#de7b33':'#917040',2)
+      for(const [x,y] of [[40,51],[63,44],[78,54]])disc(x,y,7,3.6,rich?'#ffe9ae':'#c79651',1.4)
+      if(rich)path('M48 52Q34 39 40 31Q55 33 58 45Q63 31 78 31Q71 47 48 52Z','#82a455',2)
+      line('M23 70Q63 88 97 69',gold,3)
+    }else{
+      const ice=id==='cooler',body=ice?'#39737a':'#995533',face=ice?'#74b1ad':'#ce803e'
+      path('M8 34L95 25L111 36L109 84L30 95L8 81Z',body)
+      path('M29 50L111 37L109 85L30 95Z',face)
+      line('M30 65L110 54M30 80L109 70M10 54L30 65M10 70L30 80',dark,2)
+      path('M5 36Q3 15 22 12L92 4Q113 4 115 26L115 42L30 55L5 40Z',face)
+      path('M5 36Q3 15 22 12L92 4Q107 3 112 17L29 29Z',ice?'#b1dcd4':'#f5b65b')
+      path('M21 12L31 10L44 27L47 91L36 93L32 29Z',body,2)
+      path('M80 5L89 4L101 18L100 85L91 87L91 20Z',body,2)
+      line('M32 45L111 33M48 34L87 28',ice?'#ceede3':gold,2)
+      for(const x of [41,95])for(const y of [39,84])disc(x,y-(x-41)*.13,2,2,gold,1)
+      if(ice)line('M68 42V76M55 51L81 67M55 67L81 51M61 46L68 51L75 46M61 72L68 67L75 72','#fffce2',3)
+      else{
+        path('M56 39L78 36L79 57L69 64L58 60Z',gold,2)
+        disc(68,48,3,3,dark);line('M68 48V56',dark,3)
+      }
+    }
+  })
 }

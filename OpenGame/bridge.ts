@@ -2,7 +2,7 @@
  * Local OpenGame Studio does not permit a Worker. Only the preview uses this
  * in-page transport. The Windows app has neither this hook nor this adapter.
  */
-import {Runtime} from '../apps/sim/runtime'
+import {Workspace,previewStorage} from '../apps/sim/workspace'
 import {newWorld} from '../packages/core/world'
 import {hash32} from '../packages/core/terrain'
 import {amount} from '../packages/core/items'
@@ -14,14 +14,7 @@ import {DAY,HZ,type Packet,type Frame,type Request} from '../packages/contracts'
 const mem=new Map<string,string>()
 let deliver:(e:Packet)=>void=()=>{}
 let last:Frame|undefined,ready=false
-const rt=new Runtime({
-  branches:()=>[...new Set([...mem.keys()].filter(k=>k.includes(':')).map(k=>k.split(':')[0]))],
-  latest:()=>mem.get('latest')??'',
-  point:id=>mem.set('latest',id),
-  read:(id,name)=>mem.get(id+':'+name)??null,
-  replace:(id,name,text)=>mem.set(id+':'+name,text),
-  hash:text=>hash32(text).toString(16)
-},msg=>{
+const rt=new Workspace(previewStorage(mem,(k,v)=>mem.set(k,v),text=>hash32(text).toString(16)),msg=>{
   const value=structuredClone(msg)
   queueMicrotask(()=>{
     if(value.event==='frame'||value.event==='start')last=value.frame

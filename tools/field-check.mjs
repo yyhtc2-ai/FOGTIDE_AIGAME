@@ -28,14 +28,23 @@ for(const kind of list){
     if(kind==='combat'){
       await visible('避开盐壳蟹');await snap('wind')
       for(let i=0;i<4;i++){
-        await page.mouse.click(881,472)
+        await key('f')
         await pause(150)
         if(!i)await snap('spear')
         await pause(640)
       }
+      // In this fixture the crab is due east. Its shell can scatter outside the
+      // nearby hint radius. Approach on foot, then require the same pickup prompt.
+      if(!await page.getByText('拾取蟹壳').filter({visible:true}).count()){
+        await page.keyboard.down('d')
+        try{await pause(230)}finally{await page.keyboard.up('d')}
+        console.log('Approached the shell after the final thrust')
+      }
       await visible('拾取蟹壳')
       await snap('drop')
-      await key('e');await pause(300)
+      await key('e')
+      await page.getByText('拾取蟹壳').filter({visible:true}).first().waitFor({state:'hidden',timeout:2500})
+      await pause(300)
       const w=await save(),h=w.humans[0]
       assert.equal(h.pack.gear.mainHand.uses,26)
       assert.equal(h.pack.bag.reduce((n,q)=>q?.id==='crabShell'?n+q.n:n,0),1)
@@ -57,7 +66,7 @@ for(const kind of list){
       const before=sample.snapshot(),npc=kind==='water'
       const id=npc?before.humans[0].pack.bag[5].uid:before.humans[0].pack.gear.mainHand.uid
       if(npc){
-        await key('Tab');await click('bag:5');await click('guest')
+        await key('Tab');await click('bag:5',{modifiers:['Alt']});await click('guest')
         await wait('[data-act="give:cen"]');await snap('gift')
         await click('give:cen');await wait('[data-act="bag:5"]')
         await key('Escape');await key('Enter');await wait('#say')
@@ -72,9 +81,12 @@ for(const kind of list){
       assert(await page.locator('[data-act=water]').isDisabled())
       await snap('stored')
       await click('bench:soup');await wait('#recipes')
-      await click('recipe:stew');await snap('formula')
+      const formula=page.locator('[data-act="recipe:stew"]')
+      await formula.scrollIntoViewIfNeeded();await formula.hover()
+      await wait('[data-act="makeBatch:stew"]');await snap('formula')
       await click('makeBatch:stew');await wait('.working')
-      await visible('完成：陶碗羹',12000);await snap('result')
+      await visible('完成：陶碗羹',12000)
+      await page.locator('#board[hidden]').waitFor({state:'attached'});await snap('result')
       const w=await save(),h=w.humans[npc?1:0],bucket=h.pack.gear.mainHand
       assert.equal(bucket.uid,id)
       assert.equal(bucket.water,false)
@@ -96,10 +108,11 @@ for(const kind of list){
       await click('salvage');await click('removeSite');await wait('.working')
       await visible('，收回');await snap('reclaimed')
       const w=await save()
-      for(const id of ['twig','cord'])assert.equal(stock(w,id)-stock(before,id),1)
+      assert.equal(stock(w,'twig')-stock(before,'twig'),2)
+      assert.equal(stock(w,'cord')-stock(before,'cord'),1)
       assert(!w.structures.some(q=>q.key==='my-rack'))
       assert.equal(w.diary.filter(e=>e.type==='salvage').length,1)
-      console.log('PASS dismantle: Esc kept site, X interrupted, final receipt twig +1, cord +1')
+      console.log('PASS dismantle: Esc kept site, X interrupted, final receipt twig +2, cord +1')
     }
     if(kind==='kitchen'||kind==='forge'){
       const cook=kind==='kitchen',recipe=cook?'soup':'lens',site=cook?'camp-pot':'bench-near-light'
@@ -109,7 +122,8 @@ for(const kind of list){
       await snap('before')
       await click('makeBatch:'+recipe);await wait('.working')
       await snap('working')
-      await visible('完成：',16000);await snap('product')
+      await visible('完成：',16000)
+      await page.locator('#board[hidden]').waitFor({state:'attached'});await snap('product')
       if(!cook){
         await rotate('light1');await key('e');await wait('.station.panel')
         await snap('beacon');await click('repair');await wait('.working')

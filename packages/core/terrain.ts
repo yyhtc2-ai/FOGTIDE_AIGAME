@@ -55,6 +55,19 @@ export class Land {
   readonly h:number
   readonly data:Uint8Array
   readonly extra=new Set<number>()
+  /** This overlay never mutates the seed's encoded region. */
+  readonly clearings=new Set<number>()
+  setCleared(i:number,cleared:boolean){
+    if(cleared){
+      if(this.data[i]!==Tile.Tree)return
+      this.clearings.add(i)
+      this.data[i]=Tile.PineFloor
+    }else if(this.clearings.delete(i))this.data[i]=Tile.Tree
+  }
+  syncClearings(next:number[]){
+    for(const i of this.clearings)if(!next.includes(i))this.setCleared(i,false)
+    for(const i of next)this.setCleared(i,true)
+  }
   broken=false
   constructor(public readonly size:Size, data?:Uint8Array){
     this.n=C.sizes[size].size;this.h=this.n/2;this.data=data??new Uint8Array(this.n*this.n)
@@ -79,14 +92,14 @@ export class Land {
   ok(x:number,z:number,flood:boolean,preferHigh=false){
     return x>=-this.h&&z>=-this.h&&x<this.h-1&&z<this.h-1&&this.canIndex(this.index(x,z),flood,preferHigh)
   }
-  direct(a:Position,b:Position,flood:boolean,avoidLow=false,checkSight=false){
+  direct(a:Position,b:Position,flood:boolean,avoidLow=false,checkSight=false,treeEnd=-1){
     const dx=b.x-a.x,dz=b.z-a.z
     const steps=Math.ceil(Math.sqrt(dx*dx+dz*dz)*5)||1
     let last=this.index(a.x,a.z)
     for(let j=1;j<=steps;j++){
       const x=a.x+dx*j/steps,z=a.z+dz*j/steps
       const i=this.index(x,z), tile=this.data[i]
-      if(checkSight){if(tile===Tile.Rock||tile===Tile.Tree)return false}
+      if(checkSight){if(tile===Tile.Rock||tile===Tile.Tree&&i!==treeEnd)return false}
       else {
         if(!this.canIndex(i,flood,avoidLow))return false
         if(Math.abs(last-i)>1 && Math.abs(last-i)!==this.n){
@@ -126,6 +139,37 @@ export class Land {
       if(best&&(i+.5)**2>score)return best
     }
     return best
+  }
+  treeApproach(p:Position,root:Position,trunk:number,closed:boolean){
+    return this.ok(p.x,p.z,closed,closed)&&this.get(p.x,p.z)!==Tile.Gallery&&this.direct(p,root,false,false,true,trunk)
+  }
+  /** Shore cleanup can leave a tree stranded behind rock. Peel groves from reachable
+   * edges on the generation grid. Unreachable cells stay solid without offering wood.
+   * This happens before encoding only, so replaying a saved region never edits it. */
+  settleForest(){
+    const reachable:number[]=[],pending:number[]=[]
+    const canChop=(i:number)=>{
+      const root=this.center(i)
+      return offsets.some(([dx,dz])=>this.treeApproach(at(root.x+dx,root.z+dz),root,i,false))
+    }
+    for(let i=0;i<this.data.length;i++){
+      if(this.data[i]!==Tile.Tree)continue
+      if(canChop(i)){this.data[i]=Tile.PineFloor;reachable.push(i)}
+      else pending.push(i)
+    }
+    let before=0
+    while(pending.length&&before!==pending.length){
+      before=pending.length
+      for(let j=before-1;j>=0;j--){
+        const i=pending[j]
+        if(canChop(i)){
+          this.data[i]=Tile.PineFloor;reachable.push(i)
+          pending[j]=pending[pending.length-1];pending.pop()
+        }
+      }
+    }
+    for(const i of reachable)this.data[i]=Tile.Tree
+    for(const i of pending)this.data[i]=Tile.Rock
   }
   /** Octile A*; deterministic ties. Block the diagonal if either side of the edge is solid. */
   path(a:Position,b:Position,flood:boolean,avoidLow=false):Position[]|null{
@@ -358,6 +402,7 @@ export function generate(init:Create){
   land.broken=false
   for(let i=0;i<a.length;i++)if(!low[i]&&a[i]===Tile.Ford)a[i]=Tile.Sea
   for(const m of marks)if(!seen[land.index(m.x,m.z)])throw Error('无法抵达 '+m.name+' / '+seed)
+  land.settleForest()
   const rle=encode(a)
   const region:Region={size,seed,ver:MAP_VERSION,hash:hash32(rle).toString(16),rle,marks}
   return {region,land}

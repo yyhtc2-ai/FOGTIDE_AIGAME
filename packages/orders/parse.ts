@@ -75,7 +75,7 @@ export function parse(text:string,peopleNames:readonly string[] = people.map(k=>
   const wood=/^(?:(?:砍|打|劈|取|备|备好|准备|收集|捡|找|弄|整|带|留|留着|攒|采|拾|伐)(?:点|些|一些|一点|足)?(?:干柴|木柴|柴火|柴|木头|木料)|砍树|伐木)$/.test(task)
   const meal=/^(?:找|弄|带|备好|备|准备|搜集|收集|整|采|拿|捎|寻|搞|留|留着|取|采集|收)(?:点|些|一点|一些)?(?:吃的|能吃的|食物|口粮|吃食|吃的东西|粮食|干粮|食材|饭|晚饭)$/.test(task)
   if((wood||meal)&&!/[零〇两二三四五六七八九十0-9负半+-]/.test(body)){
-    if(all)return fail('请选一位负责人，阿岑还是禾青？')
+    if(all)return fail('请选一位负责人，'+peopleNames.slice(1,3).join('还是')+'？')
     if(wood&&/贝滩/.test(body)||meal&&/北林/.test(body))return fail('请确认要去的地点。')
     return {...a,intent:'gather',purpose:wood?'WOOD':'FOOD',item:wood?'bundle':'tideleaf',goal:/北林/.test(body)?'north':/贝滩/.test(body)?'beach':undefined,n:0}
   }
@@ -104,11 +104,11 @@ export function parse(text:string,peopleNames:readonly string[] = people.map(k=>
     return {...a,intent:'gather',goal:'well',item:'water',n:1}
   if(a.item==='water'||/打水|桶水/.test(body))return fail('水不入箱。请说“去风井打1桶淡水，送到石臼锅”。')
   if(/救|扶起|扶我|包扎|帮我起来/.test(body)&&!/改做|换岗|担任|改当|转岗/.test(body)){
-    a.intent='rescue';a.goal=found[all?0:1]??(/救我|救命|求救|我倒|扶我|帮我起来/.test(body)?'老汀':'')
+    a.intent='rescue';a.goal=found[all?0:1]??(/救我|救命|求救|我倒|扶我|帮我起来/.test(body)?peopleNames[0]:'')
     if(!a.goal)return fail('要救谁？请直说名字。')
     return a
   }
-  if(/招募|加入|入队|来营地养伤|搬来|投靠|投奔|一起来营地|来我营地/.test(body))return {...a,intent:'recruit'}
+  if(/招募|加入|入队|来营地(?:养伤|一起守灯)|搬来|投靠|投奔|一起来营地|来我营地/.test(body))return {...a,intent:'recruit'}
   if(swapping){
     const [offer,want]=body.split('换')
     const payment=which(offer||''),goods=which(want||''),n=quantity(want||''),m=quantity(offer||'')
@@ -132,7 +132,7 @@ export function parse(text:string,peopleNames:readonly string[] = people.map(k=>
   }
   const named=/风井/.test(body)?'well':/营地东桩|营地东边/.test(body)?'pier':/北门/.test(body)?'gate':/北林/.test(body)?'north':/药坡/.test(body)?'herb':/东堤/.test(body)?'east':/贝滩/.test(body)?'beach':/营地|主营/.test(body)?'home':''
   if(/采|砍|劈|挖|捡|拾|收集|伐木/.test(body)&&/守住|跟随|巡逻|陪我|做|制作|盖|建造|搭建|转岗|加入/.test(body))return fail(bad)
-  if(/跟|陪我|一起走/.test(body))return {...a,intent:'follow',goal:named||'keeper'}
+  if(/跟|陪我|一起走/.test(body))return {...a,intent:'follow',goal:named||'player'}
   if(/驻守|看守|巡逻|巡守|守住|守北|守在|守营|守灯/.test(body))return {...a,intent:'guard',goal:named||'home',deadline:'dawn'}
   if(/立即回营|先回营|回营地|撤离|回家|回来|回营|撤退|撤回/.test(body)&&!a.item&&!/搬|砍|采|送|拿|捡|收集/.test(body))return {...a,intent:'return',goal:'home'}
   if(moving){
@@ -146,7 +146,7 @@ export function parse(text:string,peopleNames:readonly string[] = people.map(k=>
     a.intent='gather';a.goal=named&&named!=='home'?named:undefined
     if(/伐木|砍树|劈柴/.test(body))a.item='bundle'
     if(/从.+箱|送.+东堤|南林|西林|南极|天上|神殿|跑去|送到(?!营地木箱|木箱|营箱|营地|主营)|送回(?!营地木箱|木箱|营箱|营地|主营)/.test(body))return fail('无法确认来源或交付地点。')
-  }else return fail('我没听懂。试试“阿岑，去北林砍 5 捆干柴”。')
+  }else return fail('我没听懂。试试“'+(peopleNames[1]||'全体')+'，去北林砍 5 捆干柴”。')
   if(!a.n)return fail(a.item?'要几份'+C.items[a.item].name+'？请连称呼和数量一起说。':'说清物品和数量再出发。')
   if(!a.item)return fail('要找哪种材料？')
   return a

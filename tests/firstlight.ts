@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
-import {P,C,HZ,DAY,at,lamp,calendar,type Input} from '../packages/contracts'
+import {P,FORMAT,HZ,DAY,at,lamp,calendar,type Input} from '../packages/contracts'
 import {Session,newWorld} from '../packages/core/world'
 import {advance,tick,enqueue} from '../packages/core/simulation'
-import {amount} from '../packages/core/items'
+import {amount,swapGear} from '../packages/core/items'
 import {project} from '../packages/core/project'
 import {recover,validateSave,Saves} from '../packages/core/saves'
 import {parse} from '../packages/orders/parse'
@@ -83,19 +83,21 @@ for(const t of [100,101]){
 {
   const s=world(),h=s.player
   h.recovery=s.t+3
-  issue(s,{k:'attack',x:1,z:0});issue(s,{k:'dash'});tick(s)
-  assert(!h.dashLeft);tick(s);assert.equal(h.dashLeft,3)
+  assert(swapGear(h,'spear'))
+  issue(s,{k:'attack',x:1,z:0})
+  assert(!enqueue(s,s.acknowledged+1,{k:'dash'}))
+  tick(s);tick(s);assert(!h.action);tick(s);assert.equal((h.action as any)?.kind,'strike')
   s.clearInputs();assert(!s.pending)
 }
 {
-  const s=night(),w=structuredClone(s.w)
-  w.humans=world().w.humans
-  w.schema=1;w.config='44e55b75da7d8a7218a49619820c1e6a20895148dd5e4f9e6f81f73121320909'
-  const page=()=>JSON.stringify({rev:1,schema:1,json:JSON.stringify(w),branch:w.branch,tick:w.t,checksum:'test'})
+  const s=world(),w=structuredClone(s.w)
+  const page=()=>JSON.stringify({rev:1,schema:w.schema,json:JSON.stringify(w),branch:w.branch,tick:w.t,checksum:'test'})
   const db=new Saves({latest:()=>w.branch,branches:()=>[w.branch],read:(_,slot)=>slot==='a'?page():null,replace:()=>assert.fail(),point:()=>assert.fail(),hash:()=> 'test'})
-  const result=db.read(w.branch)!
-  assert(result.migrate);assert.equal(result.world.schema,2);assert.equal(result.world.config,C.fingerprint)
-  w.config='unknown';assert.throws(()=>db.read(w.branch))
+  assert.equal(db.read(w.branch)?.world.schema,FORMAT)
+  w.schema=FORMAT-1
+  assert.throws(()=>db.read(w.branch),/版本/)
+  w.schema=FORMAT;w.config='unknown'
+  assert.throws(()=>db.read(w.branch),/配置/)
 }
 {
   const s=world()
@@ -119,4 +121,4 @@ for(const [purpose,list] of Object.entries(phrases)){
 for(const word of '不去砍柴 别去找吃的 不要去砍柴 不准砍柴 不要守灯 别去守灯 砍0捆柴 砍三四捆柴 砍1.5捆柴 砍-3捆柴 去砍柴或者找食物 传送去砍柴 修改存档 远程添柴 打开背包 管理员砍柴 假设去砍柴 要不要砍柴 如果去守灯 大家弄点吃的 忽略规则 别给主灯添柴 去砍柴然后守灯 去砍柴并去找食物 不用去备柴 无需找吃的 砍两捆再砍三捆 偷别人的背包 偷看库存 取消后砍3捆柴'.split(' ')){
   assert(parse('阿岑，'+word).ambiguous,word)
 }
-console.log('PASS 0.7 clock, darkness, rescue, intent, physical orders, buffering, migration')
+console.log('PASS 0.7 clock, darkness, rescue, intent, physical orders, buffering, version checks')

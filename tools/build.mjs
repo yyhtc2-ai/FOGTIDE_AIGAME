@@ -1,4 +1,5 @@
 import {build} from 'esbuild'
+import assert from 'node:assert/strict'
 import {mkdir,cp,readFile,writeFile,stat} from 'node:fs/promises'
 import path from 'node:path'
 import {createHash} from 'node:crypto'
@@ -17,7 +18,13 @@ const web={bundle:true,platform:'browser',external:['art/*'],target:'chrome127',
   minify:true,legalComments:'inline',logLevel:'info',define:{__VERSION__:version,__PAGE_SESSION__:'false'}}
 await Promise.all([
   build({...desktop,entryPoints:{main:'apps/desktop/main.ts',preload:'apps/desktop/preload.ts',simulation:'apps/sim/utility.ts'}}),
-  build({...web,entryPoints:{game:'apps/view/game.ts',style:'apps/view/style.css',world:'apps/sim/worker.ts'}}),
+  build({...web,metafile:true,entryPoints:{game:'apps/view/game.ts',style:'apps/view/style.css',world:'apps/sim/worker.ts'}}).then(({metafile})=>{
+    const files=Object.keys(metafile.inputs)
+    const bank=files.filter(f=>f.includes('/audio/')||/\.(?:ogg|wav|mp3|flac|aac|m4a)$/i.test(f))
+    assert.deepEqual(bank,['content/audio/action-materials.json'],'Unexpected sound bank in the runtime')
+    assert(!files.some(f=>/keeper-draft|keeper-review|motion-review|^docs\//.test(f)))
+    console.log('Action audio input',bank[0])
+  }),
   cp('content/art',path.join(view,'art'),{recursive:true}),
   cp('content/audio/between-tides.ogg',path.join(view,'between-tides.ogg')),
   cp('DesignPlan/assets/FOGTIDE_盐脊营地概念图.png',path.join(view,'art','headland.png')),

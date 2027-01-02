@@ -108,10 +108,10 @@ async function render(size,site,arrival){
         await key('Tab');await wait('[data-act="bag:0"]')
         // Guard AI may already have put on the axe to prepare wood. Select a
         // real item by the label, and exercise both directions on every map.
-        const hand=page.locator('[data-act="gear:mainHand"]')
+        const hand=page.locator('#board [data-act="gear:mainHand"]')
         const swap=async label=>{
           const cell=page.locator('.pockets .cell').filter({hasText:label}).first()
-          await cell.click({timeout:4000});await click('item:equip')
+          await cell.click({timeout:4000,button:'right'})
           await hand.filter({hasText:label}).waitFor({timeout:4000})
         }
         const wanted=i===1?'潮叉':'片石斧'

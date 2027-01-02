@@ -1,10 +1,10 @@
 import {P,HZ,at,dir,lamp,origin,east,dist,dist2,clamp,type Human} from '../contracts'
 import {localRandom,hash32} from '../core/terrain'
 import {Session,standing,still,planAt,follow} from '../core/world'
-import {food,amount,consume,swapGear,transfer} from '../core/items'
+import {food,amount,consume,swapGear,transfer,compactSpoiled} from '../core/items'
 import {canReachPatient,beginAid} from '../core/life'
 import {startHarvest} from '../core/work'
-import {weapon,strike,inAim,beginDash,tickDash} from '../core/combat'
+import {weapon,strike,inAim} from '../core/combat'
 import {driveOrder,WALK} from '../orders/ledger'
 import {nearestNode,seek,sustain,prepareMeal,lightPlan,lightReserve,hearth,prepareWood,prepare} from './supplies'
 
@@ -43,7 +43,7 @@ function defend(s:Session,h:Human){
     }
   }
   const d=dir(target,h)
-  const close=enemy&&h.side==='east'&&h.hp>P.retreat&&h.base==='shao'
+  const close=enemy&&h.side==='east'&&h.hp>P.retreat&&!!weapon(h)
   if(!close&&dist2(h,h.home)>7**2&&dist2(h.home,target)>25&&
     planAt(s,h,h.home,'escape','撤离险地'))return true
   const q=close?target:s.land.nearest(at(h.x+5*d.x,h.z+5*d.z),true,6)
@@ -52,11 +52,7 @@ function defend(s:Session,h:Human){
 function eastPlan(s:Session,h:Human){
   if(h.side!=='east'||h.surrendered)return false
   const o=s.w.outpost
-  if(h.base==='shao'&&dist2(s.player,east)<18){
-    if(!o.warned){o.warned=s.t;s.reply(h,'这里是东堤的粮仓。退开，我们还能谈。')}
-    else if(s.t-o.warned>HZ*4&&dist2(s.player,east)<4)h.fightUntil=s.t+10*HZ
-  }
-  if(!o.short||h.base!=='wen'||s.clock.seq>14||s.clock.dark)return false
+  if(!o.short||h!==s.resident('yan')||s.clock.seq>14||s.clock.dark)return false
   if(!o.knows){
     if(dist2(h,origin)>49)return planAt(s,h,at(5,2),'patrol','找人换粮')
     o.knows=true;s.reply(h,'我们快断粮了。能换一点吃的吗？')
@@ -104,24 +100,6 @@ function takeShelter(s:Session,h:Human){
   h.mindState=still(s.t+HZ,'避雨歇脚')
   return true
 }
-function dodge(s:Session,h:Human){
-  if(h.dashUntil>s.t||h.rootedUntil>s.t||h.stamina<P.dash||h.action?.kind==='strike'||h.action?.kind==='rescue')return false
-  if(s.t%3!==0)return false
-  const b=s.w.beasts.find(b=>b.active&&b.wind&&b.wind.at-s.t<=8&&b.wind.at>s.t&&dist2(h,b)<50&&inAim(b.wind,h)&&s.sight(h,b))
-  const a=b?.wind
-  if(!a)return false
-  const aside=a.shape==='直道'?at(-a.d.z,a.d.x):dir(a.p,h)
-  for(const d of [aside,at(-aside.x,-aside.z),at(-a.d.z,a.d.x),at(a.d.z,-a.d.x)]){
-    const q=at(h.x+d.x*P.dashM,h.z+d.z*P.dashM)
-    if(inAim(a,q)||!s.land.direct(h,q,s.clock.closed,true))continue
-    if(beginDash(s,h,d)){
-      h.mindState=still(s.t+4,'闪开攻击')
-      tickDash(s,h)
-      return true
-    }
-  }
-  return false
-}
 function daily(s:Session,h:Human){
   const auto=h===s.player,t=s.t
   if(h.duty&&t>=h.dutyUntil)h.duty=''
@@ -132,6 +110,9 @@ function daily(s:Session,h:Human){
   if(h.hp<=P.retreat&&amount(h.pack.bag,'bandage')>(auto?1:0)){
     consume(h.pack.bag,'bandage',1);h.pack.rev++;h.hp=clamp(h.hp+P.heal);h.mindState=still(t+30,'包扎伤口');return
   }
+  // Only idle autonomous actors tidy. Manual packs and reserved deliveries keep their slot identity.
+  const freed=compactSpoiled(h.pack,t)
+  if(freed)s.event('merge',h.id,'spoiled +'+freed+' slots')
   if(h.food<20&&sustain(s,h,true))return
   if(hearth(s,h)||h.side==='camp'&&lightPlan(s,h))return
   if(h.side!=='camp'&&refuge(s,h))return
@@ -147,8 +128,7 @@ function daily(s:Session,h:Human){
       }else{
         h.settling=t+36*HZ
         s.event('arrived',h.id,'home')
-        s.reply(h,h.id==='yan-family'?'铺上的灯草还是暖的。多谢你送来的苔布。':
-          h.id==='yan'?'有地方落脚了。明天把坏掉的东西拿来，我帮你看。':'我到了。这铺位挺好。')
+        s.reply(h,h.id==='yan'?'有地方落脚了。明天把坏掉的东西拿来，我帮你看。':'我到了。这铺位挺好。')
       }
     }
     if(h.settling>t){h.mindState=still(t+HZ,'安顿行李');return}
@@ -165,7 +145,7 @@ function daily(s:Session,h:Human){
   }
   if(prepareWood(s,h))return
   if((!auto||s.w.strategy==='guard')&&prepareMeal(s,h))return
-  if(h.side==='camp'&&h.base==='he'&&!s.clock.dark&&!(s.w.tutorial&&s.clock.day===1)&&
+  if(h.side==='camp'&&s.post(h)==='he'&&!s.clock.dark&&!(s.w.tutorial&&s.clock.day===1)&&
     amount(h.pack.bag,'bandage')<2&&prepare(s,h,'bandage'))return
   if(auto){
     if(dist2(h,lamp)>10&&planAt(s,h,at(-1.5,1.3),'home','回到营地'))return
@@ -173,12 +153,12 @@ function daily(s:Session,h:Human){
   }
   if(s.w.tutorial&&s.clock.day===1&&h.side==='camp'){
     if(dist2(h,h.home)>2&&planAt(s,h,h.home,'home','回营歇脚'))return
-    h.mindState=still(t+20,h.base==='he'?'照看营地':'检查斧刃')
+    h.mindState=still(t+20,s.post(h)==='he'?'照看营地':'检查斧刃')
     return
   }
   if(!s.clock.dark&&t>=h.cooldown){
     const angle=localRandom(hash32(h.id),Math.floor(t/100),123)*Math.PI*2
-    const r=h.side==='camp'?2.4:h.base==='lu'?8:4
+    const r=h.side==='camp'?2.4:s.post(h)==='lu'?8:4
     const q=s.land.nearest(at(h.home.x+Math.cos(angle)*r,h.home.z+Math.sin(angle)*r),true,4)
     h.cooldown=t+HZ*(7+hash32(h.id)%8)
     if(q&&planAt(s,h,q,'patrol',h.duty||h.role+' · 巡查'))return
@@ -191,9 +171,7 @@ export function actorStep(s:Session,h:Human){
   if((s.clock.dark||s.inCave(h))&&!s.lit(h)&&!h.action&&amount(h.pack.bag,'tinder')&&!(s.w.fuel&&dist2(h,lamp)<11**2&&!s.inCave(h))){
     lightPlan(s,h)
   }
-  if(h.dashLeft){tickDash(s,h);return}
-  if(h.recovery>s.t)return
-  if(!h.order&&!h.surrendered&&dodge(s,h))return
+  if((h.freeAt??h.recovery)>s.t)return
   if(h.action)return
   if(h.order){driveOrder(s,h);return}
   let mind=h.mindState

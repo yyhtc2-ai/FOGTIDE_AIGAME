@@ -4,7 +4,7 @@ import path from 'node:path'
 import {pathToFileURL} from 'node:url'
 import assert from 'node:assert/strict'
 import {mkdir} from 'node:fs/promises'
-const out=path.resolve('build/proof/guide')
+const out=path.resolve(process.env.FOG_GUIDE_PROOF||'build/proof/guide')
 await mkdir(out,{recursive:true})
 const browser=await chromium.launch({channel:'msedge',headless:true})
 try{

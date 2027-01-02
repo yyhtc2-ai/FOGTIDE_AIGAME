@@ -1,0 +1,147 @@
+/* Layout shared with the first inspection. This palette and control layout are exclusive to proposal 02. */
+.brand div div{letter-spacing:.23em}
+nav{gap:clamp(12px,1.8vw,32px)}
+nav button{font-size:15px}
+#app:not(.summary){--left:clamp(221px,17vw,270px)}
+@media(max-width:1120px){#app:not(.summary){--left:210px}}
+.entry canvas{background:#f4eedf}
+.entry.active canvas{background:#fff2ce}
+.titleRow{row-gap:9px}
+.titleRow .controls{justify-content:flex-end}
+.seg button{padding-inline:11px}
+.seg [data-view][aria-pressed=true]{color:#fff;background:var(--teal)}
+.stageTools #fx:before{content:"";border-radius:50%;background:#fff7de60;width:6px;height:6px}
+.stageTools #fx[aria-pressed=true]{background:#112e2fe6;color:#fffef3}
+.stageTools #fx[aria-pressed=true]:before{background:#f9c064}
+#stage.compare[data-bg=coast]:before{background:#f8e2b9aa}
+.compare #state,.compare #pose{width:auto;max-width:45%;font-size:12px}
+#state,#pose{font-weight:550}
+#soundVersion{white-space:nowrap;color:#53746f;font-size:11px}
+#marks{flex-wrap:wrap}
+#events .times button{font:11px/1.45 "Microsoft YaHei UI",sans-serif;padding-inline:7px}
+#events .times{row-gap:5px}
+#events .preview{gap:4px}
+#linkSound #listen.listening,.useRow .listening,.preview.listening{background:#f9db93;color:#704819}
+#linkSound button{white-space:normal;text-align:left}
+#uses{margin-top:10px}
+#uses p{font-size:13px;color:var(--weak)}
+.useRow,.testLine,.mixValue,.testLine,.trialPad,.kitChoice,.trialStats,#timing p{display:flex;align-items:center}
+.useRow,.testLine{padding:9px 0;gap:12px;border-top:1px solid #e4e8e1;justify-content:space-between;font-size:13px}
+.useRow span,.testLine span{color:var(--weak)}
+.useRow .preview{width:100px;justify-content:flex-start}
+.useRow button:last-child{min-width:120px;justify-content:flex-end;color:var(--teal)}
+.useRow:last-child,.testLine:last-child{padding-bottom:0}
+.testLine:first-of-type{margin-top:12px}
+.testLine b{color:#147054}
+.mixValue{margin-left:auto;gap:8px;font-size:13px;color:#4d6763}
+.abTransport{flex-wrap:wrap}
+#app.trial{max-width:1470px}
+.practice{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,27%);gap:var(--gap);align-items:start}
+.practiceLeft,.trialAside{min-width:0}
+.practice .stage{aspect-ratio:1.73;max-height:min(620px,64vh)}
+.practice .stage[data-bg=coast]::after{transform:scale(1.22);transform-origin:48% 26%}
+.trialPad{padding:16px 18px;gap:10px;justify-content:center}
+.trialPad button{flex:1;min-height:46px;background:#f3f5ef;border:1px solid #d7dfd4;touch-action:none;-webkit-user-select:none;user-select:none}
+.trialPad kbd,.kitChoice kbd{font:11px var(--mono);color:#516460;padding:3px 6px}
+.trialPad button[aria-pressed=true],.trialPad .solid{background:#116d68;color:white;border-color:#116d68}
+.trialPad .solid:disabled{background:#e2e5dd;color:#3d5751;border-color:#d2dacf;opacity:.77}
+#attack:disabled kbd{opacity:.72}
+#dummy[aria-pressed=true]{color:#fff6d4;background:#163a36e0}
+.kitChoice{gap:7px;margin:13px 0}
+.kitChoice button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 1px;border:1px solid #dce1d8;font-size:13px}
+.kitChoice button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--teal);border-color:var(--teal);background:#e7f3eb;color:var(--teal);opacity:1}
+.kitChoice canvas{width:min(70px,100%);height:auto}
+.trialRule{font-size:14px;line-height:1.7;background:#f7efdc;color:#755123;padding:11px 13px;border-radius:9px}
+#timing{margin:12px 0 8px}
+#timing p{font-size:13px;justify-content:space-between;line-height:2}
+#timing p span{color:var(--weak)}
+.recovery{height:4px;border-radius:10px;background:#edf2ec;overflow:hidden}
+.recovery i{height:100%;background:var(--teal);width:0;display:block}
+#timing:empty+.recovery{display:none}
+#toWeapon{padding:6px 0;margin-top:5px;font-size:13px}
+.trialStats{margin:14px 0 17px;gap:0;background:#eef3ec;border-radius:10px;padding:12px 0}
+.trialStats div{flex:1;text-align:center;font-size:12px;color:var(--weak)}
+.trialStats div+div{border-left:1px solid #d1dcd1}
+.trialStats b{display:block;font:600 23px var(--mono);color:var(--teal);margin-top:7px}
+.trialAside .sectionHead button{color:var(--teal);font-size:12px}
+#history p{margin-top:5px;border-top:1px solid #ebeee7;color:#5c746d;font-size:12px;padding-top:5px}
+.logLine{font-size:13px;color:var(--ink)}
+@media(max-width:1280px){
+  .seg button{padding-inline:8px}
+  nav{gap:16px}
+  .trialPad button{font-size:13px}
+}
+@media(max-width:1119px){
+  nav{gap:10px}
+  .trialPad{gap:7px;padding:12px}
+  .trialPad kbd{display:none}
+  .practice{grid-template-columns:minmax(0,1fr) 295px}
+  .practice .stage{aspect-ratio:1.45}
+  .titleRow .controls{gap:6px}
+}
+@media(max-width:890px){
+  .practice{grid-template-columns:minmax(0,1fr)}
+  .trialAside{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+  .trialAside .opinion{margin:0}
+  .practice .stage{aspect-ratio:1.85;min-height:0;max-height:none}
+  .practice .caption{margin-bottom:0}
+  .seg button{padding-inline:7px}
+  .useRow{gap:6px}
+}
+@media(max-width:720px){
+  .mast .account button svg{display:none}
+  .mast .brand strong{font-size:15px}
+  .brand div div{font-size:8px}
+  .controls .seg button{padding-inline:6px}
+  .mixValue{font-size:12px}
+}
+@media(max-width:650px){
+  nav{gap:0}
+  nav button{font-size:14px;gap:5px}
+  .titleRow .controls{justify-content:space-between;gap:5px}
+  .titleRow:has(#variant) .controls .seg button{padding-inline:5px}
+  .controls:has(.volControl){width:auto;justify-content:flex-end}
+  .controls .volControl input{width:65px}
+  .compare #state,.compare #pose{font-size:11px}
+  #stage.compare{aspect-ratio:1.75}
+  #stage.compare #actor{top:26px;height:calc(100% - 46px)}
+  .compare #state,.compare #pose{bottom:4px}
+  .enlarged #stage.compare{aspect-ratio:auto}
+  .markerLine{flex-wrap:wrap}
+  #soundVersion{display:none}
+  #uses .useRow{display:grid;grid-template-columns:1fr auto;gap:2px 7px}
+  .useRow span{grid-column:1/-1;grid-row:2;font-size:12px}
+  .useRow button{min-height:27px;padding:3px 0}
+  .useRow button:last-child{min-width:92px}
+  .testLine{flex-wrap:wrap;font-size:12px;gap:6px}
+  .practice .stage{aspect-ratio:1.34}
+  .trialPad{gap:5px;padding:9px 7px}
+  .trialPad button{font-size:13px;gap:1px;min-height:39px;padding:0 5px}
+  .trialPad button svg{width:15px}
+  .trialAside{display:block}
+  .trialAside .opinion{margin-top:12px}
+  .practice .caption{font-size:11px}
+  .practice .trialRule{font-size:13px}
+  .practice .kitChoice canvas{width:56px}
+  .kitChoice kbd{display:none}
+  .practice .judgement{padding:14px}
+  .trialAside .kitChoice{margin:10px 0}
+}
+@media(max-width:370px){
+  .titleRow:has(#variant) .controls .seg button{font-size:11px;padding-inline:3px}
+  .controls .volControl input{width:46px}
+  .mixValue{font-size:11px;gap:3px}
+  .mast nav button{font-size:13px;padding-inline:2px}
+}
+
+
+#film .sectionHead:has(#practice){flex-wrap:wrap;gap:5px 10px}
+#practice{margin-left:0;font-size:12px;min-height:27px;padding:3px 8px;border-radius:6px;color:var(--teal);background:#e1f0e8;gap:4px}
+#practice:hover{background:#d1e9de}
+#practice+#frameMeta{margin-left:auto}
+#surface[aria-pressed=true]{background:#bce0dc;color:#0d3c39}
+#dummy[aria-pressed=false]{background:#f5d5a7;color:#573715}
+@media(max-width:440px){
+  #practice+#frameMeta{font-size:11px}
+}
+@media(max-width:375px){#practice+#frameMeta{width:100%}}

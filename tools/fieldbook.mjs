@@ -34,7 +34,7 @@ const groups=[['impl','实现索引'],['qa','实测记录'],['studio','OpenGame 
 const labels=['回青','旱雷','锈雨','封潮']
 const sampleTable=season.days.map((d,i)=>{
   assert.equal(d.day,i+1)
-  assert(d.t>=d.dawnTick&&d.t<(i+1)*9600&&d.hp>=0&&d.food>=0&&d.food<=100&&d.living<=19)
+  assert(d.t>=d.dawnTick&&d.t<(i+1)*9600&&d.hp>=0&&d.food>=0&&d.food<=100&&d.living>=1&&d.living<=5)
   const sec=Math.floor((d.t%9600)/20)
   return `<tr><th scope="row">${d.day}</th><td>${labels[Math.floor(i/7)%4]}季</td><td>${pad(Math.floor(sec/60))}:${pad(sec%60)}</td><td>${d.t}</td><td>${d.living}</td><td>${d.kept}</td><td>${d.food}</td><td>${d.mb}</td><td>${d.bytes}</td></tr>`
 }).join('\n')
@@ -134,10 +134,10 @@ const result=`<!doctype html>
 </head>
 <body id="top">
 <header><div class="bound">
-<nav><a href="../打开这里.html">← 试玩与设计目录</a><a href="../DesignPlan/FOGTIDE_首夜视听与技术设计.html">首夜设计</a><a href="guide.html">守灯手册</a></nav>
+<nav><a href="../打开这里.html">← 试玩与设计目录</a><a href="../DesignPlan/潮滩与手图-美术与技术设计.html">地图设计</a><a href="qa/地图美术优化回归报告.html">地图复核</a><a href="guide.html">守灯手册</a></nav>
 <div class="lead"><div><div class="eyebrow">FOGTIDE　 /　WINDOWS x64　 ·　 ${version}</div>
 <h1>实现与验收手记</h1>
-<p>首夜与同伴的新版结果见实测记录。逐日读数与十八组场景图表来自 ${measures.version}。</p>
+<p>查看潮道与小地图的修订、实机四季记录和十八组区域测试。数据来自 ${measures.version}。</p>
 <div class="shortcuts"><a href="#impl">实现索引</a><a href="#qa">实测记录</a><a href="#diary">逐日读数</a><a href="#studio">本机工作室</a></div></div>
 <a href="images/shore.jpg"><img src="images/shore.jpg" alt="盐脊营地 · Windows 实机原图"></a></div>
 </div></header>

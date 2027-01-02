@@ -1,19 +1,17 @@
 import {LocalLanguage} from '../desktop/language'
 import {disk} from '../desktop/storage'
-import {Runtime} from './runtime'
+import path from 'node:path'
+import {Workspace} from './workspace'
 const port=process.parentPort
 if(!port||!process.argv[2])throw Error('Missing desktop host')
-const sim=new Runtime(disk(process.argv[2]),packet=>port.postMessage(packet))
-const mode=process.argv[3]
-const language=mode==='2B'||mode==='4B'?new LocalLanguage(mode):null
-if(language){
-  process.once('exit',()=>language.stop())
-  sim.connect(language)
-  language.start().then(()=>sim.connect(language))
-}
+const location=process.argv[2],mode=process.argv[3]
+const sim=new Workspace(solo=>disk(solo?path.join(path.dirname(location),'SoloDebug'):location),
+  packet=>port.postMessage(packet),process.argv[4]==='solo',
+  mode==='2B'||mode==='4B'?()=>new LocalLanguage(mode):undefined)
+process.once('exit',()=>sim.stop())
 port.on('message',({data})=>{
   if(data?.k==='quit'){
-    if(sim.close()){language?.stop();port.postMessage({event:'closed'})}
+    if(sim.close())port.postMessage({event:'closed'})
     else port.postMessage({event:'blocked'})
     return
   }

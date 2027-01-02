@@ -13,7 +13,7 @@ export async function openGame(profile,appDir,displayScale){
  let launched,server,page
  if(web){
    server=await preview()
-   launched=await chromium.launch({headless:true,channel:'msedge',args:['--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']})
+   launched=await chromium.launch({headless:true,channel:process.platform==='win32'?'msedge':undefined,args:['--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']})
    page=await launched.newPage({viewport:{width:1600,height:900},deviceScaleFactor:displayScale})
  }else{
    profile??=await mkdtemp(path.join(out,'profile-'))
@@ -21,6 +21,8 @@ export async function openGame(profile,appDir,displayScale){
    const args=['--user-data-dir='+profile,'--no-first-run','--no-default-browser-check']
    if(displayScale!==undefined)args.push('--force-device-scale-factor='+displayScale)
    else if(flag('scale'))args.push('--force-device-scale-factor=1')
+   if(flag('mute-audio'))args.push('--mute-audio')
+   if(flag('solo-debug'))args.push('--solo-debug')
    const language=opt('language')
    if(language){
      assert(['2B','4B'].includes(language))
@@ -41,7 +43,7 @@ export async function openGame(profile,appDir,displayScale){
    const u=new URL(r.url())
    if(['http:','https:','ws:','wss:'].includes(u.protocol)&&(!web||u.hostname!=='127.0.0.1'))external.push(r.url().split('?')[0])
  })
- const click=async act=>page.locator('[data-act="'+act+'"]:visible').first().click({timeout:5000})
+ const click=async (act,options={})=>page.locator('[data-act="'+act+'"]:visible').first().click({timeout:5000,...options})
  const key=k=>page.keyboard.press(k)
  const shot=async key=>page.screenshot({path:path.join(out,key+'.jpg'),quality:94,scale:'css',timeout:6500})
  const wait=async selector=>page.locator(selector).first().waitFor({state:'visible'})
@@ -108,9 +110,19 @@ export async function openGame(profile,appDir,displayScale){
    return audit.errors
  }
  try{
-   if(web)await page.goto(server.url)
+   if(web)await page.goto(server.url+(flag('solo-debug')?'?solo-debug':''))
    if(flag('offline')){
      assert(!web,'Only disconnect the isolated desktop renderer, never the host network')
+     // Unattended input suites may keep the native test window out of the
+     // keyboard focus chain. Do this on the title screen before offline reload.
+     if(process.env.FOG_QA_PASSIVE==='1'&&flag('mute-audio')){
+       await title()
+       await launched.evaluate(({BrowserWindow})=>{
+         const win=BrowserWindow.getAllWindows()[0]
+         win.setFocusable(false)
+       })
+       console.log('Unfocused QA window')
+     }
      await page.context().setOffline(true)
      await page.reload({waitUntil:'load',timeout:20000})
      assert.equal(await page.evaluate(()=>navigator.onLine),false)

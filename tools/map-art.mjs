@@ -8,7 +8,9 @@ import {createHash} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
 
 process.chdir(fileURLToPath(new URL('../',import.meta.url)))
-const root=path.resolve('build/proof/map-art')
+const runName=process.argv.find(a=>a.startsWith('--run='))?.slice(6)??'map-art'
+assert(/^[\w-]+$/.test(runName))
+const root=path.resolve('build/proof',runName)
 const run=(tool,dest,...args)=>execFileSync(process.execPath,['tools/'+tool+'.mjs',dest,...args],{stdio:'inherit',windowsHide:true})
 const json=async(...keys)=>JSON.parse(await readFile(path.join(...keys),'utf8'))
 const imageHash=async(dir,name)=>createHash('sha256').update(await readFile(path.join(dir,name+'.jpg'))).digest('hex')

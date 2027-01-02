@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>老汀 · 动作与音效评审 ｜ 雾潮守灯人</title>
+  <style>/*STYLE*/</style>
+</head>
+<body>
+  <header class="mast">
+    <div class="brand"><img alt="" src="__ICON__"><div><strong>雾潮守灯人</strong><div>FOGTIDE</div></div></div>
+    <nav aria-label="评审分区" id="nav"></nav>
+    <div class="account"><button class="progress" id="progress" title="查看标记进度"></button><button id="export" class="gold"></button></div>
+  </header>
+  <main id="app">
+    <button id="veil" aria-label="收起目录" hidden></button>
+    <aside class="library" aria-label="评审目录" id="library">
+      <div class="catalog"></div>
+      <div class="filters">
+        <label class="search"><span id="glass"></span><input type="search" id="query" placeholder="搜索动作" aria-label="搜索当前目录" autocomplete="off"></label>
+        <select id="filter" aria-label="筛选评审结论"></select>
+      </div>
+      <div class="items" id="items"></div>
+      <footer class="footnote" id="footnote"></footer>
+    </aside>
+    <section id="workspace" aria-label="预览区"></section>
+    <aside class="verdict" id="verdict" tabindex="-1" aria-label="评审意见"></aside>
+    <section class="overview" id="overview" hidden></section>
+  </main>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+  <dialog id="dialog" aria-labelledby="modalTitle">
+    <div class="modalTop"><h2 id="modalTitle"></h2><button id="close" aria-label="关闭窗口"></button></div>
+    <div id="modalBody"></div>
+  </dialog>
+  <input type="file" id="import" accept=".json,application/json" hidden>
+  <noscript>此离线评审页需要启用 JavaScript 才能回放动作和音效。请用 Edge 或 Chrome 打开。</noscript>
+  <script id="data" type="application/json">/*RECORD*/</script>
+  <script>/*CLIENT*/</script>
+</body>
+</html>

@@ -87,23 +87,24 @@ export function registerEdges(test:Register){
     const settled=stock();ask(s,'确认 '+again);assert.equal(stock(),settled)
   })
 
-  test('AT-13/14/21 every human template, every wearable: 3328 deterministic swap attempts with UID, mass and appearance conservation',()=>{
+  test('AT-13/14/21 every human template, every wearable: 1280 deterministic swap attempts with UID, mass and appearance conservation',()=>{
     const s=scene(),gear=keys(C.wear)
-    assert.equal(people.length,13);assert.equal(gear.length,10)
+    assert.equal(people.length,5);assert.equal(gear.length,11)
     for(const base of people){
       const rand=rng('wardrobe/'+base)
       const h=human(base,base,origin,base==='keeper'?'camp':C.people[base].loyalty?'east':'traveller',s.t)
       h.pack=blank()
-      h.pack.bag=gear.map(id=>stack(id,1,base+'-'+id,s.t))
+      gear.slice(0,10).forEach((id,i)=>h.pack.bag[i]=stack(id,1,base+'-'+id,s.t))
+      h.pack.cursor=stack('satchel',1,base+'-satchel',s.t)
       const mass=weight(h.pack)
       const check=()=>{
         assert(invariant(h))
         const p=h.pack
-        assert.equal(p.bag.length,10)
+        assert.equal(p.bag.length,15)
         assert.equal(weight(p),mass)
         const q=actor(s,h)
         assert(!('pack' in q)&&!('trust' in q)&&!('memories' in q))
-        const objects=[...p.bag,...slots.map(slot=>p.gear[slot])].filter(x=>x!==null)
+        const objects=[...p.bag,...slots.map(slot=>p.gear[slot]),...(p.cursor?[p.cursor]:[])].filter(x=>x!==null)
         assert.deepEqual(objects.map(v=>v.uid).sort(),gear.map(id=>base+'-'+id).sort())
         for(const it of objects)assert.equal(it.uid,base+'-'+it.id)
         for(const slot of slots)assert.equal(q.gear[slot],p.gear[slot]?.id)
@@ -111,17 +112,17 @@ export function registerEdges(test:Register){
       }
       check()
       for(const id of gear){
-        assert.equal(equip(h,h.pack.bag.findIndex(x=>x?.id===id)),'')
+        assert.equal(equip(h,id==='satchel'?-1:h.pack.bag.findIndex(x=>x?.id===id)),'')
         assert(slots.some(k=>h.pack.gear[k]?.id===id))
         check()
         const k=slots.find(k=>h.pack.gear[k]?.id===id)!
-        assert.equal(unequip(h,k),'');check()
+        assert.equal(unequip(h,k,id==='satchel'),'');check()
       }
       let accepted=0
       for(let i=0;i<256;i++){
         const before=JSON.stringify(h.pack),rev=h.pack.rev
-        const n=Math.floor(rand()*17)
-        const reason=n<10?equip(h,n):unequip(h,slots[n-10])
+        const n=Math.floor(rand()*(h.pack.bag.length+slots.length))
+        const reason=n<h.pack.bag.length?equip(h,n):unequip(h,slots[n-h.pack.bag.length])
         if(reason)assert.equal(JSON.stringify(h.pack),before)
         else{accepted++;assert.equal(h.pack.rev,rev+1)}
         check()
@@ -132,7 +133,7 @@ export function registerEdges(test:Register){
 
   test('AT-08 eastern camp: two shortages, refused trade AND prior visit; only physical arrival debits one meal',()=>{
     for(const knows of [false,true])for(const refused of [false,true]){
-      const s=scene(),h=s.byId.get('wen')!,state=s.w.outpost
+      const s=scene(),h=s.byId.get('yan')!,state=s.w.outpost
       assert.equal(h.side,'east')
       // One hungry household, known path, no competing jobs or beasts.
       s.w.humans=[s.player,h];s.w.beasts=[]

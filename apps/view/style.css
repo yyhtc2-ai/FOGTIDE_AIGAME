@@ -1,3 +1,5 @@
+@import './solo.css';
+@import './journey.css';
 /* Saltspine · 16 logical units high. Positions use rem, type follows the reading setting. */
 :root{
   --sea:#102b30;--mid:#21494a;--ink:#20343b;--fg:#fff2d9;--dim:#bdd0c8;--gold:#ffd083;--cream:#f4e6c2;
@@ -122,6 +124,9 @@ button.voyage:hover:not(:disabled){color:#ffe5a2;background:linear-gradient(90de
 @keyframes cycle{to{transform:rotate(360deg)}}
 #notice{position:absolute;z-index:14;left:50%;bottom:4.65%;transform:translateX(-50%);max-width:min(80vw,38rem);text-align:center;background:#142f30f8;color:#fff4d8;padding:.58rem 1.25rem;border-left:.23rem solid #93d3b4;pointer-events:none;box-shadow:0 .24rem .65rem #101d213d}
 #notice.bad{border-color:#d66340;color:#ffb998}
+#board:not([hidden]):is(.show-bag,.show-box)~#notice{top:2.6vh;bottom:auto;max-width:52vw}
+/* Keep interaction feedback clear of quick slots, the work prompt and F2. */
+#hud:not([hidden]):has(.pockets)~#notice{top:25.5vh;bottom:auto;max-width:min(46vw,32rem);overflow-wrap:anywhere}
 
 /* HUD islands, with space left between them for time-critical ground warnings. */
 .shell,.key,.use{
@@ -221,22 +226,16 @@ button.voyage:hover:not(:disabled){color:#ffe5a2;background:linear-gradient(90de
 .panel .note{margin:.88rem 0}
 .scroller{overflow:auto;overscroll-behavior:contain;padding-right:.16rem}
 #title:not([hidden])~#board .panel{margin:auto 0}
-.panel.newgame{--wide:32.5rem;padding:2.17rem 2.28rem}
 .folio{margin-bottom:.72rem;letter-spacing:.14em;font-size:.84rem}
-.newgame h2{font-size:2.7rem}
-.newgame header{margin-bottom:1.78rem;align-items:center}
 .sizes{gap:.54rem;align-items:stretch}
 .tile{flex-direction:column;flex:1;background:#112e2fcc;padding:1rem 0;gap:.38rem}
 .tile b{font:700 1.65rem/1.13 var(--latin)}
 .tile span{color:#c6d5ce;font-size:.91em}
-.newgame .reading{margin:1.03rem 0 .64rem;min-height:2.96em}
-.newgame .note{font-size:.91em;margin:.58rem 0 1.05rem;padding-top:.87rem;border-top:1px solid var(--line)}
 .modes button,.sources button,.zoom button{flex:1}
 .modes button{padding:.52rem .3rem}
 .seed{margin-top:.78rem;align-items:center;gap:1.26rem}
 .seed input{flex:1;height:2.28rem;background:#d9dec319;color:#ffefcf;border-color:#74988e}
 .seed input::placeholder{color:#c5d6cdbb}
-.newgame footer .hint{font-size:.85em}
 .record{padding:.75rem .83rem;display:flex;justify-content:space-between;width:100%;text-align:left;margin:.33rem 0}
 .record b{overflow-wrap:anywhere;white-space:normal}
 .record p{font-size:.87em;color:var(--dim)}
@@ -334,7 +333,10 @@ button.cell{
 .cell.vacant .cell-label{margin:auto}
 button.cell.chosen,button.cell:hover:not(:disabled){background:#ffebac;color:#352f23;border-color:#e4913e;box-shadow:inset 0 0 0 .084rem #774524}
 button.cell.swap{border-color:#ff7857}
-.cell-label{font-size:.845rem;line-height:1.28}
+.cell-label{font-size:.845rem;line-height:1.28;max-width:100%;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
+.inventory .cell{container-type:inline-size}
+.inventory .cell-label{font-size:min(.845rem,19.5cqw)}
+.large .inventory .cell-label{font-size:min(1rem,19.5cqw)}
 .cell-no,.quantity{position:absolute;top:.22rem;font:700 .78rem/1 var(--latin)}
 .cell-no{left:.31rem}
 .quantity{right:.31rem;font-size:.91rem}
@@ -404,8 +406,6 @@ button.cell.swap{border-color:#ff7857}
 @media (max-aspect-ratio:3/2),(max-height:675px){
   .panel{padding:1.24rem 1.48rem}
   .panel header{margin-bottom:.8rem}
-  .panel.newgame{padding:1.52rem 1.76rem}
-  .panel.newgame .reading{min-height:auto}
   .panel h2{font-size:1.75rem}
   .gear{gap:.18rem}
   .worn{padding:.11rem}
@@ -442,9 +442,6 @@ button.cell.swap{border-color:#ff7857}
 .large .panel.map{--wide:66rem}
 .large .chartbody{grid-template-columns:minmax(0,1fr) 14rem}
 .large .manual article{font-size:1.14rem}
-.large .newgame{--wide:35rem}
-.large .newgame .note{margin:.5rem 0}
-.large .newgame header h2{font-size:2.22rem}
 .large .phase .crest{width:2.67rem;height:2.67rem}
 .large .goal .text{margin-right:.61rem}
 .large .verbs{gap:.29rem}
@@ -457,9 +454,6 @@ button.cell.swap{border-color:#ff7857}
   .goal{font-size:.93em}
   .leftfoot .text{margin-right:.44rem}
   .goal .hint{display:none}
-  .twin,.storage{grid-template-columns:1fr}
-  .gear{grid-template-columns:repeat(4,1fr)}
-  .gear>*:last-child{grid-column:initial}
   .large .goal{font-size:1.04rem}
   .righthead .controller{font-size:1.04rem}
   .panel .categories{grid-template-columns:repeat(3,1fr)}
@@ -469,6 +463,11 @@ button.cell.swap{border-color:#ff7857}
   .leftfoot{left:2.5%}
   .quick{right:2.5%}
   #chat{width:78%}
+}
+@media(max-aspect-ratio:6/5){
+  .twin,.storage{grid-template-columns:1fr}
+  .gear{grid-template-columns:repeat(4,1fr)}
+  .gear>*:last-child{grid-column:initial}
 }
 @media(max-aspect-ratio:1/1){
   .almanac{top:16.3%}
@@ -538,3 +537,142 @@ button.cell.swap{border-color:#ff7857}
 #hud .pocket small,#hud .pocket b,#hud .pocket span{position:absolute;text-shadow:0 1px 3px #000,0 0 4px #000;font-size:clamp(11px,.78rem,20px)}
 #hud .pocket small{top:2%;left:6%;z-index:1;color:#ffdb96}#hud .pocket b{right:6%;top:2%}#hud .pocket span{bottom:3%;font-weight:600}
 @media(max-aspect-ratio:3/2){.observatory{scale:.85;transform-origin:top right}#hud .righthead{font-size:.8rem}}
+
+/* The cursor layer never consumes world or panel input. */
+#gestureHint,#cursorItem{position:fixed;z-index:13;pointer-events:none;color:#ffefd1;background:#10292def;
+ border:1px solid #d6b171b3;border-radius:6px;box-shadow:0 3px 10px #06141955}
+#gestureHint{padding:.38rem .64rem;max-width:min(25rem,84vw);font-size:clamp(13px,.91rem,22px);line-height:1.45}
+#gestureHint kbd{color:#ffcc81;border:0;box-shadow:none;background:none;padding:0}
+#cursorItem{display:flex;align-items:center;justify-content:center;width:3rem;height:3rem}
+#cursorItem .glyph{width:82%;height:82%;object-fit:contain}
+#cursorItem b{position:absolute;bottom:-.23rem;right:-.12rem;color:#fff2c3;text-shadow:1px 1px 3px black}
+#cursorItem[hidden],#gestureHint[hidden]{display:none}
+#hud .rotate{display:flex;gap:.23rem}
+#hud .rotate button{font:700 1.15rem/1 var(--body);padding:.18rem .55rem;border-radius:.5rem}
+.chartTools{position:absolute;left:.63rem;top:.57rem;display:flex;gap:2px}
+.chartTools button{background:#183631e8;color:#fff1c9;padding:.32rem .59rem;font-weight:700;border:1px solid #fff3d2cc;font-size:.9rem;border-radius:4px}
+#chart{touch-action:none;cursor:grab}
+#chart:active{cursor:grabbing}
+#hud .pocket:empty,#hud .pocket:has(>small:only-child){background:#1b3237;border-color:#695c48}
+.inventory .cell,.inventory .loadbutton,.inventory .worn,#hud .pocket{touch-action:none}
+@media(max-height:660px){#hud .quick{top:27%;gap:.19rem}#hud .quick button{min-height:1.9rem}}
+
+.callout:has(.placement){top:auto;bottom:21%;max-width:65vw;pointer-events:none}
+.placement{display:grid;gap:.14rem;white-space:nowrap}
+.placement b{color:#a4e4ba}
+.placement b.coral{color:#ffac87}
+.placement span{font-size:.85em}
+.inventory button.cell.chosen:not(:disabled),.inventory button.cell:hover:not(:disabled){background:#ffebac;color:#352f23;border-color:#e4913e}
+
+/* The shoulder bag remains attached to its equipment and has its own eight slots. */
+.extra{margin-top:.6rem}
+.extra .subhead{margin-bottom:.28rem}
+.extra small{color:var(--dim)}
+.extra .pockets{grid-template-columns:repeat(8,minmax(0,1fr));gap:.25rem}
+.inventory .extra .cell{height:3.05rem;padding:.08rem;min-height:0}
+.extra .cell .glyph{width:2.05rem;height:2.05rem}
+.extra .cell .cell-label{display:none}
+.extra .cell-no{font-size:.68rem}
+.extra .quantity{font-size:.8rem}
+.packbody .extra{margin-top:.35rem}
+.packbody .extra .pockets{grid-template-columns:repeat(4,minmax(0,1fr))}
+.packbody .extra .cell{height:2.55rem}
+.inventory .storage .extra .cell{height:3.05rem}
+.large .inventory{padding-block:1rem}
+.inventory .gear{row-gap:.25rem}
+.inventory .selection{padding-block:.29rem}
+@media(max-height:675px){
+  .panel.inventory{padding-block:.82rem}
+  .panel.inventory header,.panel.inventory .line{margin-bottom:.34rem}
+  .panel.inventory .line,.panel.inventory footer{margin-top:.34rem}
+  .inventory .pockets,.inventory .gear{row-gap:.24rem}
+  .inventory .worn{height:2.9rem}
+}
+.locker .pockets,.cooler .pockets{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kettle .pockets{grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+.storage .kettle .compact .cell{height:6.6rem}
+.storage .kettle .cell .glyph{width:3.75rem;height:3.75rem}
+.inventory .cooler .cell{background:linear-gradient(135deg,#e1e9d5,#a6cecb)}
+.inventory .cooler .cell.vacant{color:#47625f}
+.inventory.container footer .hint{flex:1;text-align:center}
+.inventory.container footer button{flex-shrink:0}
+
+/* Brass tabs stay on the coast. The drawer shares their exact position. */
+#window{--tab-size:clamp(34px,min(4vw,6.45vh),66px);--dock-size:clamp(30px,min(3.75vw,6.85vh),76px)}
+#board.show-make{padding:0;overflow:visible;pointer-events:none;background:none;display:block}
+.forge,.forge-rail{position:absolute;top:51%;left:.6vw;transform:translateY(-50%);pointer-events:auto}
+.forge{display:flex;align-items:center;gap:.46rem;color:#f7eacc;max-width:97vw}
+.forge .forge-rail{position:static;transform:none}
+.forge-rail.categories{display:flex;flex-direction:column;gap:2px}
+#window .forge-rail button{padding:0;position:relative;display:grid;place-items:center;min-height:0;width:var(--tab-size);height:var(--tab-size);background:linear-gradient(120deg,#24484a,#10272c);border:1px solid #ae8b56;border-radius:5px 44% 44% 5px;color:#f8e7c1;box-shadow:0 2px 4px #081a2066}
+.forge-rail .glyph{position:absolute;top:2%;width:67%;height:67%;object-fit:contain}
+.forge-rail span{position:absolute;bottom:2%;font-size:clamp(10px,1.46vh,16px);line-height:1.05;letter-spacing:.05em;text-shadow:0 1px 2px #000}
+.forge-rail i{position:absolute;right:-.24em;top:-.12em;background:#91d8b4;color:#0c2927;border-radius:1em;min-width:1.28em;font:700 clamp(10px,1.4vh,16px)/1.28 Georgia}
+#window .forge-rail button.discover i{background:#ffd276}
+#window .forge-rail button:hover,#window .forge-rail button.on{background:linear-gradient(125deg,#98612c,#633d21);border-color:#ffdd8c}
+.forge-list,.forge .formula{box-shadow:0 5px 20px #061b2480,inset 0 0 0 3px #12262a,inset 0 0 0 4px #a783484d;background:linear-gradient(145deg,#203f42f7,#0e242afc);border:1px solid #c5a46b;border-radius:10px}
+.forge-list{width:clamp(145px,14vw,248px);padding:.45rem;display:flex;flex-direction:column;max-height:67vh}
+.forge-list header{display:flex;align-items:center;justify-content:space-between;padding:.28rem .4rem .52rem;color:#f7d592}
+.forge-list header small{font:italic 1.1rem Georgia}
+.forge-list .recipes{height:auto;max-height:60vh;padding-right:2px;overscroll-behavior:contain}
+.forge .recipe{border-radius:5px;display:flex;align-items:center;min-height:clamp(35px,5.75vh,66px);gap:.3rem;font-size:clamp(12px,.91rem,22px);padding:.12rem .26rem;white-space:nowrap;color:#fbefcf}
+.forge .recipe .glyph{width:min(2.2rem,4.6vh);height:min(2.2rem,4.6vh);flex:none}
+.forge .recipe.unavailable{color:#bdc1b5}
+.forge .recipe.unavailable .glyph{opacity:.6;filter:saturate(.4)}
+.forge .recipe.unavailable i{color:#e2a68c}
+.forge .recipe.paid{border-color:#81cab2}
+.forge .recipe.on,.forge .recipe:hover{background:#685033;color:#ffefbd;border-color:#edc17a}
+.forge .formula{width:clamp(242px,21vw,380px);max-height:71vh;padding:1rem;gap:.5rem;overflow-y:auto;font-size:.95rem}
+.forge .formula>*{flex-shrink:0}
+.forge .craft-name{gap:.63rem}
+.forge .craft-name .glyph{width:3.3rem;height:3.3rem;border:2px solid #a07749;border-radius:9px}
+.forge .craft-name h3{font-size:1.18rem;line-height:1.4}
+.forge .formula p{margin:0;line-height:1.45}
+.forge .formula .hint{font-size:.85em}
+.forge .ingredient{display:flex;width:100%;align-items:center;gap:.45rem;color:inherit;text-align:left;min-height:2.45rem;padding:.22rem .38rem;border-radius:5px}
+.forge button.ingredient{border:1px solid #987c50}
+.forge .ingredient small{display:block;font-size:.8em;color:#edc78f}
+.forge .ingredient span{line-height:1.28}
+.forge .formula footer{font-size:.8em;color:#c8d5c9;display:flex;justify-content:space-between;align-items:center}
+.forge .formula footer button{font-size:inherit;min-height:1.5rem;padding:.2em}
+#hud .quick{top:19%;left:auto;right:1.5vw;align-items:flex-end}
+#hud .quick button{border-radius:14px 4px 4px 14px;font-size:.8rem;min-height:1.7rem;padding:.25rem .55rem}
+#hud .pockets{--pocket:var(--dock-size);gap:.12vw;bottom:1.6vh;align-items:center}
+#hud .pockets em{height:var(--pocket);border-left:1px solid #ad8b52;margin:0 .14rem}
+#hud .sling{--pocket:var(--dock-size);position:absolute;right:1.6vw;top:51%;display:grid;grid-template-columns:repeat(2,1fr);gap:2px;padding:4px;border:1px solid #a68854;background:#132c30e8;border-radius:8px;pointer-events:auto}
+#hud .pocket{min-height:0;min-width:0;height:var(--pocket);width:var(--pocket);border-radius:5px}
+#hud .pocket.vacant{background:#132932}
+#hud .pocket.anchor{border-color:#e7bb71;background:radial-gradient(#625035,#352d22)}
+#hud .pocket .glyph{width:80%;height:80%;top:7%;left:10%}
+#hud .pocket i{position:absolute;bottom:0;left:0;background:#96d6a6;height:3px}
+#hud .pocket b,#hud .pocket small,#hud .pocket span{font-size:clamp(10px,1.42vh,17px);line-height:1.1}
+#hud .pocket span{bottom:6%;right:6%}
+#hud .talkkey{bottom:1.8vh;max-width:12vw}
+#hud .righthead{bottom:1.7vh;max-width:12vw}
+#hud .righthead .controller{font-size:.78rem}
+#hud .righthead .controller button{padding:.2rem}
+#hud .righthead .firestatus{font-size:.74rem}
+#window:has(#board.show-make:not([hidden])) #hud .quick{visibility:hidden}
+@media(max-height:740px),(max-width:1050px){
+  #window{--dock-size:min(3.73vw,6.4vh);--tab-size:min(5vw,6.5vh)}
+  #hud .quick{gap:2px;top:20%}
+  #hud .quick button{font-size:11px;min-height:20px;padding:1px 5px}
+  #hud .sling{top:53%}
+  .forge .formula{padding:.65rem;gap:.3rem;font-size:13px}
+  .forge-list{width:162px}
+  .forge .recipe{font-size:12px}
+  .forge .recipe .glyph{width:25px;height:25px}
+  .forge .craft-name h3{font-size:16px}
+  #hud .talkkey small{display:none}
+}
+
+#hud:has(.soloWatch) .quick{top:32vh;left:calc(var(--tab-size) + 1.55vw);right:auto;align-items:flex-start}
+#hud:has(.soloWatch) .sling{right:calc(1.8vw + 15rem)}
+#hud:has(.soloWatch) .quick button{border-radius:4px 14px 14px 4px}
+#hud .quick{top:21%}
+#hud .sling{top:54%}
+#hud:has(.sling) .quick{gap:2px}
+#hud:has(.sling) .quick button{min-height:0;max-height:4.6vh;padding-block:2px}
+
+.forge .forge-link{align-self:flex-start;padding:0;min-height:1.6em;background:transparent;color:var(--gold);border:0;box-shadow:none}
+.forge .forge-link:hover{text-decoration:underline}

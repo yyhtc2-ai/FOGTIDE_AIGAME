@@ -7,7 +7,7 @@ import {tick,advance,enqueue,legal,latchInput} from '../packages/core/simulation
 import {nameOf,valid,amount,weight,blank,cap,room,empty,stack,insert,equip,receive,unequip,fillBucket,transfer,consume,swapGear,woodRoom,lights,eat,invariant} from '../packages/core/items'
 import {beginCraft,craftCheck,finishWork,loadable,startHarvest,feed,playerUse,listTargets} from '../packages/core/work'
 import {damage,dayStart,beginHazards,advanceLights,die,deplete,advanceNeeds,updateAid,vitalDamage,beginAid,canReachPatient} from '../packages/core/life'
-import {beastThink,beastHit,humanHit,beginDash,inAim,killBeast,strike,tickDash} from '../packages/core/combat'
+import {beastThink,beastHit,humanHit,inAim,killBeast,strike} from '../packages/core/combat'
 import {acceptScore,estimate,hear,say,maintain,completeContractWork} from '../packages/orders/ledger'
 import {footprint} from '../packages/core/footprint'
 import {parse} from '../packages/orders/parse'
@@ -101,6 +101,23 @@ test('AT-03 cancel takes precedence over unloading; over-carried amendment does 
   const b=isolated();chat(b,q6);to(b,6440);jump(b.player,north);chat(b,'阿岑，改成一共1捆。')
   to(b,6741);assert.equal(amount(b.camp.bag,'bundle'),1);assert.equal(b.w.humans[1].pack.dry,1)
 })
+test('AT-03 only a committed delivery plays the unloading cue, including when the crate fills at the final step',()=>{
+  for(const full of [true,false]){
+    const s=isolated(),h=s.w.humans[1]
+    chat(s,q6)
+    for(let i=0;i<1300&&h.action?.kind!=='unload';i++)tick(s)
+    assert.equal(h.action?.kind,'unload')
+    to(s,h.action!.end)
+    if(full)s.camp.bag=s.camp.bag.map(()=>s.make('hatchet'))
+    tick(s)
+    const events=s.activity.snapshot(s).filter(e=>e.actor===h.id&&e.clip==='unload')
+    assert.equal(events.filter(e=>e.cue==='unload').length,full?0:1)
+    assert.equal(events.at(-1)?.result,full?'中断':'完成')
+    assert.equal(h.pack.dry,full?6:0)
+    assert.equal(s.w.receipts.length,full?0:1)
+    assert.equal(s.w.orders.length,0)
+  }
+})
 test('AT-02 takeover uses original key; no uncommitted harvest, no duplicate axe wear',()=>{
   for(const after of [false,true]){
     const s=isolated(),h=s.player,n=s.nodes.get('brush-north')!
@@ -129,11 +146,11 @@ test('AT-07/20 whole logs 141→140; 4,5 around dawn',()=>{
   }
 })
 test('AT-13/14/21 atomic hammer swap, bucket and hands',()=>{
-  for(const base of ['keeper','he','shao'] as const){
+  for(const base of ['keeper','he','yan'] as const){
     const h=human('u',base,origin,'camp',0);h.fitness=80
     h.pack.gear.mainHand=stack('hatchet',1,'axe',0);h.pack.gear.offHand=stack('tinder',1,'fire',0)
     h.pack.bag[0]=stack('hammer',1,'hammer',0)
-    for(let i=1;i<10;i++)h.pack.bag[i]=stack('rush',1,'rush'+i,0)
+    for(let i=1;i<h.pack.bag.length;i++)h.pack.bag[i]=stack('rush',1,'rush'+i,0)
     const old=structuredClone(h.pack)
     assert(equip(h,0));assert.deepEqual(h.pack,old)
     h.pack.bag[3]=null;assert.equal(equip(h,0),'')
@@ -144,7 +161,7 @@ test('AT-13/14/21 atomic hammer swap, bucket and hands',()=>{
     assert.equal(fillBucket(h),'');assert.equal(weight(h.pack),g+1000)
     const before=structuredClone(h.pack);assert(equip(h,0));assert.deepEqual(h.pack,before)
     h.pack.gear.mainHand!.water=false;assert.equal(equip(h,0),'')
-    h.pack.bag=empty(10)
+    h.pack.bag=empty(15)
     assert.equal(receive(h,h.pack,stack('bundle',6,'wood',0)),'');assert.equal(weight(h.pack),15000)
     assert.equal(woodRoom(h),0);assert.equal(cap(h),18000);assert(unequip(h,'back'))
     assert(receive(h,h.pack,stack('bundle',1,'wood',0)));assert(invariant(h))
@@ -152,7 +169,7 @@ test('AT-13/14/21 atomic hammer swap, bucket and hands',()=>{
 })
 test('AT-21 carry to chest by actual stack; empty second request and stale version fail',()=>{
   const s=isolated(),h=s.player;h.pack.dry=2;jump(h,origin)
-  const a:Input={k:'use',verb:'stow',key:'camp',idx:10,n:2,rev:0,selfRev:0}
+  const a:Input={k:'use',verb:'stow',key:'camp',idx:15,n:2,rev:0,selfRev:0}
   assert.equal(playerUse(s,a),'');assert(playerUse(s,a));assert.equal(amount(s.camp.bag,'bundle'),2)
   assert.equal(transfer(h,s.camp,'box',0,2,'split'),'')
   assert(transfer(h,s.camp,'box',0,1,'split2'));assert.equal(h.pack.dry,2)
@@ -199,14 +216,15 @@ test('AT-06 interrupted helper and the last life-saving item',()=>{
   assert.equal(canReachPatient(s,p,h,7.5),false)
 })
 test('AT-16/23 hog boundary on tick 24, trail width and replay',()=>{
-  for(const when of [22,23]){
+  for(const when of [21,22]){
     const s=world(),h=s.player,b=s.w.beasts.find(q=>q.kind==='mossBoar')!
     jump(h,origin);b.active=true;b.wind={p:at(-2,0),d:at(1,0),at:s.t+24,range:4.8,width:1.2,shape:'直道',angle:0}
     assert(inAim(b.wind,at(1,.6)));assert(!inAim(b.wind,at(1,.60001)))
-    stepAt(s,s.t+when);assert(beginDash(s,h,at(0,1)))
-    while(s.t<b.wind.at){tickDash(s,h);stepAt(s,s.t+1)}
+    const end=b.wind.at
+    stepAt(s,s.t+when);issue(s,{k:'move',x:0,z:1,sprint:true})
+    while(s.t<end)tick(s)
     beastHit(s,b);beastHit(s,b)
-    assert.equal(h.hp,when===22?100:82);assert.equal(h.stamina,82)
+    assert.equal(h.hp,when===21?100:82);assert(Math.abs(h.stamina-(100-P.sprint*(24-when)/HZ))<1e-6)
   }
 })
 test('AT-16 crab requires 4 spear contacts; each death has one physical drop',()=>{
@@ -231,10 +249,10 @@ test('AT-16 staged resource recovery, tool wear and cooking expiry',()=>{
   stepAt(s,DAY);dayStart(s);assert.equal(herbs.count,0);assert.equal(ore.count,init-1)
   stepAt(s,DAY*2);dayStart(s);assert.equal(herbs.count,1);assert.equal(ore.count,init-1)
   stepAt(s,DAY*3);dayStart(s);assert.equal(ore.count,init)
-  h.pack.bag=empty(10)
+  h.pack.bag=empty(15)
   insert(h.pack.bag,s.make('tideleaf',2));insert(h.pack.bag,s.make('clam'))
   s.w.structures.push({...pos(h),key:'pot',kind:'pot'})
-  s.w.fuel=50
+  s.w.fuel=Math.floor(C.recipes.soup.seconds*HZ/2)
   assert.equal(beginCraft(s,h,'soup'),'')
   advance(s,121);assert.equal(amount(h.pack.bag,'clam'),1);assert.equal(amount(h.pack.bag,'soup'),0)
   s.w.fuel=350
@@ -308,7 +326,7 @@ test('AT-22 closed ledger 28 nights food and wood budget, not a survival claim',
     }
     drain(P.daySec)
   }
-  assert.deepEqual([total,batches,wood,Math.round(overflow)],[4116,84,154,902])
+  assert.deepEqual([total,batches,wood,Math.round(overflow)],[4116,84,154,905])
 })
 test('AT-03 shared six-leaf request uses six real patches and binds every lease',()=>{
   const s=isolated(),before=s.w.nodes.filter(n=>n.item==='tideleaf').reduce((a,n)=>a+n.count,0)
@@ -423,7 +441,7 @@ test('AT-02 cancel an automatic thrust before contact but never undo a hit or sk
     assert.equal(h.stamina,92)
     if(offset===1){
       assert(h.recovery>s.t);assert.equal(h.x,x)
-      assert(!beginDash(s,h,at(-1,0)))
+      assert(!legal({k:'dash'}));assert.equal(strike(s,h,at(-1,0)),'先等动作结束。')
     }else assert(h.x<x)
   }
 })
@@ -536,9 +554,9 @@ test('AT-13/14 G32 water: shared pot buffer and one physical bucket through cook
   const ok=s.w.humans[2]
   jump(ok,pot);insert(ok.pack.bag,s.make('clam'));insert(ok.pack.bag,s.make('clay'))
   assert.match(beginCraft(s,ok,'stew'),/火/)
-  s.w.fuel=2*HZ
+  s.w.fuel=Math.floor(C.recipes.stew.seconds*HZ/2)
   assert.equal(beginCraft(s,ok,'stew'),'')
-  advance(s,6*HZ+1)
+  advance(s,C.recipes.stew.seconds*HZ+1)
   assert.equal(pot.water,true);assert.equal(amount(ok.pack.bag,'clay'),1)
   assert.equal(amount(ok.pack.bag,'stew'),0)
   s.w.fuel=24*HZ
@@ -621,8 +639,8 @@ test('AT-04/19 dismiss a draft, not a signed order; offscreen drafts cannot be d
   assert.equal(s.w.offers.length,0)
   chat(s,'同意');assert(!h.order)
 })
-test('AT-13/16 production: all 24 recipes use real material, tool and output paths for both human controllers',()=>{
-  assert.equal(recipes.length,24)
+test('AT-13/16 production: all 28 recipes use real material, tool and output paths for both human controllers',()=>{
+  assert.equal(recipes.length,28)
   let runs=0
   for(const id of recipes)for(const index of [0,1]){
     const s=isolated(),r=C.recipes[id],h=s.w.humans[index]
@@ -663,17 +681,17 @@ test('AT-13/16 production: all 24 recipes use real material, tool and output pat
         assert.equal(s.w.structures.at(-1)?.kind,id,name)
         if(id==='bridge')assert(s.land.extra.has(s.land.index(b.place.x,b.place.z)))
       }else{
-        const v=amount(h.pack.bag,id,s.t)
+        const v=amount(h.pack.bag,id,s.t)+Object.values(h.pack.gear).filter(x=>x?.id===id).length-Object.values(before.gear).filter(x=>x?.id===id).length
         assert.equal(v,r.amount,name+' output')
       }
       for(const it of r.inputs)if(it.id!=='water')assert.equal(amount(h.pack.bag,it.id as Item),0,name+' residue')
     }
     assert(invariant(h));runs++
   }
-  assert.equal(runs,48)
+  assert.equal(runs,56)
 })
-test('G32 Pu and Bai: one hot meal, one rain cape, interrupted claims release, no borrowing private bags',()=>{
-  const s=world(),p=s.player,cook=s.byId.get('pu')!,tailor=s.byId.get('bai')!
+test('G32 He and Cen: one hot meal, one rain cape, interrupted claims release, no borrowing private bags',()=>{
+  const s=world(),p=s.player,cook=s.byId.get('he')!,tailor=s.byId.get('cen')!
   const pot=s.w.structures.find(a=>a.key==='camp-pot')!,dish=s.w.crates.find(a=>a.id===pot.key)!
   for(const h of [cook,tailor]){
     h.side='camp';h.pack=blank();h.hp=100;h.trust=75;h.fitness=80
@@ -685,21 +703,21 @@ test('G32 Pu and Bai: one hot meal, one rain cape, interrupted claims release, n
   assert.equal(beginCraft(s,cook,'stew'),'请先往锅里交一桶淡水，或拿着满桶。')
   p.pack.bag[8]=s.make('bucket');assert(swapGear(p,'bucket'));assert.equal(fillBucket(p),'')
   assert.equal(playerUse(s,{k:'use',key:pot.key,verb:'water'}),'')
-  chat(s,'蒲米，做1碗陶碗羹。');assert(cook.order,last(s))
+  chat(s,'禾青，做1碗陶碗羹。');assert(cook.order,last(s))
   assert(s.w.locks.some(a=>a.owner===cook.id&&a.id==='camp-pot:clam'))
   assert(s.w.locks.some(a=>a.owner===cook.id&&a.id==='camp:clay'))
   assert.match(playerUse(s,{k:'use',key:pot.key,verb:'withdraw',idx:0,n:1}),/预留/)
-  chat(s,'蒲米，撤单。');assert(pot.water);assert(!cook.order)
+  chat(s,'禾青，撤单。');assert(pot.water);assert(!cook.order)
   assert.equal(amount(dish.bag,'clam'),1);assert.equal(amount(s.camp.bag,'clay'),1)
   assert(!s.w.locks.some(a=>a.owner===cook.id))
-  chat(s,'蒲米，做1碗陶碗羹。')
+  chat(s,'禾青，做1碗陶碗羹。')
   advance(s,6*HZ+1)
   assert.equal(amount(cook.pack.bag,'stew'),1)
   assert.equal(amount(s.camp.bag,'clay'),0);assert.deepEqual(dish.bag,potBefore);assert(!pot.water)
   s.w.structures.push({...at(-1,2),key:'table-near-tailor',kind:'bench'})
   jump(tailor,at(-1,2))
   insert(tailor.pack.bag,s.make('rush',6));insert(tailor.pack.bag,s.make('downFeather',3));insert(tailor.pack.bag,s.make('cord',2))
-  chat(s,'白栎，做1件芦羽蓑衣。');assert(tailor.order,last(s))
+  chat(s,'阿岑，做1件芦羽蓑衣。');assert(tailor.order,last(s))
   advance(s,8*HZ+1)
   assert.equal(amount(tailor.pack.bag,'coat'),1)
   assert.equal(amount(p.pack.bag,'coat'),0)
@@ -718,7 +736,8 @@ test('AT-13/14 spill only on actual death: the same empty bucket can be recovere
   const d=s.w.ground.find(g=>g.stack.uid===bucket.uid)!
   assert.equal(d.stack.water,false);jump(p,d)
   assert.equal(playerUse(s,{k:'use',key:d.key,verb:'take'}),'')
-  assert(p.pack.bag.some(q=>q?.uid===bucket.uid))
+  assert(s.w.ground.some(g=>g.stack.uid===bucket.uid));to(s,p.action!.end+1)
+  assert.equal(p.pack.gear.mainHand?.uid,bucket.uid);assert.equal(p.pack.gear.mainHand?.water,false)
   assert(invariant(p));assert(!s.w.ground.some(g=>g.stack.uid===bucket.uid))
 })
 test('AT-03/07/16 builder walks to the pier; interrupted dismantling leaves everything; half per ingredient once',()=>{
@@ -744,8 +763,8 @@ test('AT-03/07/16 builder walks to the pier; interrupted dismantling leaves ever
   issue(s,{k:'cancel'});assert(s.w.structures.includes(rack));assert.equal(amount(h.pack.bag,'cord'),0)
   assert.equal(remove(),'');advance(s,2*HZ+1)
   assert(!s.w.structures.includes(rack))
-  assert.equal(amount(h.pack.bag,'twig'),1);assert.equal(amount(h.pack.bag,'cord'),1)
-  assert(remove());assert.equal(amount(h.pack.bag,'twig'),1)
+  assert.equal(amount(h.pack.bag,'twig'),2);assert.equal(amount(h.pack.bag,'cord'),1)
+  assert(remove());assert.equal(amount(h.pack.bag,'twig'),2)
   assert.equal(s.w.diary.filter(e=>e.type==='salvage').length,1)
 })
 test('AT-07/13/16 protected structures and contents: no magic refunds or lost meals with a full bag',()=>{
@@ -764,13 +783,13 @@ test('AT-07/13/16 protected structures and contents: no magic refunds or lost me
   assert.match(remove(extra.key),/餐盘/)
   tray.bag[0]=null;extra.water=true;assert.match(remove(extra.key),/水/)
   extra.water=false
-  for(let i=0;i<10;i++)p.pack.bag[i]=s.make('rush')
+  for(let i=0;i<p.pack.bag.length;i++)p.pack.bag[i]=s.make('rush')
   const before=JSON.stringify(p.pack)
   assert.match(remove(extra.key),/放不下/);assert.equal(JSON.stringify(p.pack),before)
   p.pack.bag[1]=null;assert.match(remove(extra.key),/放不下/)
   p.pack.bag[9]=null;assert.equal(remove(extra.key),'');advance(s,41)
   assert(!s.w.crates.includes(tray));assert(s.w.structures.includes(pot))
-  assert.equal(amount(p.pack.bag,'twig'),1);assert.equal(amount(p.pack.bag,'flake'),1)
+  assert.equal(amount(p.pack.bag,'twig'),1);assert.equal(amount(p.pack.bag,'flake'),2)
   const bed={...pos(p),key:'my-bed',kind:'bed',built:'camp',owner:'cen'} as const
   s.w.structures.push(bed);assert.match(remove(bed.key),/有人住/)
 })
@@ -795,7 +814,7 @@ test('AT-15 pier continuity under both tides: clear the deck and remove the oute
   assert.equal(land.flood(true).count,before);assert.equal(land.flood(false).count,low)
   assert.equal(amount(p.pack.bag,'twig'),4)
   assert.equal(amount(p.pack.bag,'cord'),2)
-  assert.equal(amount(p.pack.bag,'copper'),0)
+  assert.equal(amount(p.pack.bag,'copper'),2)
   assert.equal(amount(p.pack.bag,'lensShard'),0)
 })
 test('AT-02/12 real input latch: immediate authority switch without time travel or uncommitted movement',()=>{
@@ -824,7 +843,7 @@ test('AT-02/12 real input latch: immediate authority switch without time travel 
   assert(!latchInput(s,2,m));tick(s)
   assert(!s.w.auto);assert.equal(s.w.diary.filter(e=>e.type==='manual').length,1)
 })
-test('AT-08 a day of refusal, new rescue reopens a family pact; two beds, two independently mortal residents',()=>{
+test('AT-08 resupply reopens a pact. Two reserved beds, one recruit, same five identities',()=>{
   for(const size of keys(C.sizes)){
     const s=world(size),h=s.byId.get('yan')!,p=s.player,w=s.w
     const count=w.humans.length,invite=C.intents.recruit.sample
@@ -853,28 +872,31 @@ test('AT-08 a day of refusal, new rescue reopens a family pact; two beds, two in
     const code='确认 '+w.offers[0].code
     chat(s,code);chat(s,code)
     assert.equal(h.trust,60,last(s));assert.equal(h.side,'camp');assert(w.outpost.hired)
-    const kin=s.byId.get('yan-family')!
-    assert(kin&&kin.name==='砚宁'&&kin.side==='camp'&&invariant(kin))
-    assert.equal(kin.pack.bag.length,10);assert.notEqual(kin.pack,h.pack)
-    assert.equal(w.humans.length,count+1);assert(dist(kin,well)<1,'No teleport')
-    assert.equal(second.owner,kin.id);assert.equal(w.structures.at(-2)!.owner,h.id)
-    assert.equal(w.diary.filter(e=>e.type==='join').length,1)
+    assert.equal(w.humans.length,count);assert.equal(count,5)
+    assert.equal(second.owner,h.id);assert.equal(w.structures.at(-2)!.owner,h.id)
+    assert.equal(w.diary.filter(e=>e.type==='recruit').length,1)
     validateSave(w,w.branch)
-    const reload=recover(structuredClone(w)),sister=reload.byId.get(kin.id)!
-    assert(sister&&dist(sister,kin)<.01);const from=dist(sister,sister.home)
+    const reload=recover(structuredClone(w)),yan=reload.byId.get('yan')!
+    assert.equal(reload.byId.size,5);assert(dist(yan,h)<.01);const from=dist(yan,yan.home)
     assert(reload.paused);reload.paused=false
-    advance(reload,HZ*3);assert(dist(sister,sister.home)<from)
-    die(reload,sister)
-    assert(!reload.w.structures.at(-1)!.owner);assert.equal(reload.w.structures.at(-2)!.owner,h.id)
+    advance(reload,HZ*3);assert(dist(yan,yan.home)<from)
+    die(reload,yan)
+    assert(!reload.w.structures.at(-1)!.owner);assert(!reload.w.structures.at(-2)!.owner)
     assert.equal(reload.w.diedAt,null);validateSave(reload.w,reload.w.branch)
   }
 })
-test('AT-08 one personal story only: role variants cannot start the family quest or reuse the beds',()=>{
-  const s=world(),copy=s.w.humans.find(h=>h.id!=='yan'&&h.base==='yan')!
-  assert(copy);jump(s.player,copy)
+test('AT-08 no duplicates, no sixth recruit or alternate identities',()=>{
+  const s=world(),copy=s.byId.get('lu')!
+  jump(s.player,copy)
   chat(s,copy.name+'，加入我们吧。')
-  assert(!s.w.outpost.guest,last(s));assert(!s.byId.has('yan-family'))
+  assert(!s.w.outpost.guest,last(s));assert.equal(s.byId.size,5)
   assert(!s.w.offers.length)
+  assert.deepEqual([...s.byId.keys()],['keeper','cen','he','lu','yan'])
+  const extra=structuredClone(s.w)
+  extra.humans.push({...extra.humans[2],id:'guest-apprentice'})
+  assert.throws(()=>validateSave(extra,extra.branch))
+  extra.humans.splice(2,1)
+  assert.throws(()=>validateSave(extra,extra.branch))
 })
 test('AT-06/09 last bandage: Enter then E in one tick, stale confirmations gone, sub-tick tap is NOT a hold',()=>{
   for(const tap of [true,false]){

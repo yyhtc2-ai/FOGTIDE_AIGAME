@@ -1,0 +1,391 @@
+{
+  "version": "0.8.0",
+  "source": "地图美术优化回归报告.html",
+  "plate": "小地图 · 海岸手图上的北门岔路",
+  "scope": "两张周边页原图的潮道东缘。只描述这段沙水交界。配色和轮廓线也影响数值。",
+  "method": [
+    "读取报告内嵌的两张原始 JPEG，按散列定位。像素原点为左上角，X 向右，Y 向下。按图上 4 米尺估算每米像素 p。坐标取整时向下取整。",
+    "以盐脊营地点心为原点，在以北 5 至 7 米每 0.1 米各取一条水平线，范围为东 0.64 至 2.36 米，首尾均包含。避开地名、路线和地标。",
+    "读取红通道。左右端各取 round(0.2 × p) 像素的中位值，偶数时取较高者。以右端值为 0%，左端值为 100%。各线两端值相差至少 32。",
+    "从左侧采样段末端向右，分别取第一次降至 90% 和 10% 的交点，在相邻两像素间做线性插值。两交点横坐标之差为原图过渡宽度。",
+    "为便于比较，把原宽乘以 100 / (4 × p)，等效于两图的 4 米比例尺均长 100 像素，未对原图做缩放处理。最终比较 21 条线的中位数。"
+  ],
+  "results": [
+    {
+      "version": "0.7.0",
+      "sourceSha256": "5393af0bf1015a23ef3612b278c42214d1a8fd7850d0be94a09b6e5b928137f2",
+      "pixels": [
+        1152,
+        705
+      ],
+      "camp": [
+        599.5,
+        373.5
+      ],
+      "rulerPixelsFor4m": 108.5,
+      "medianAt100px": 19.892473118279565,
+      "rangeAt100px": [
+        19.892473118279565,
+        19.892473118279565
+      ],
+      "rows": [
+        {
+          "northM": 5,
+          "y": 237,
+          "redLeft": 158,
+          "redRight": 89,
+          "widthSourcePixels": 21.58333333333333,
+          "widthAt100px": 19.892473118279565
+        },
+        {
+          "northM": 5.1,
+          "y": 235,
+          "redLeft": 158,
+          "redRight": 89,
+          "widthSourcePixels": 21.58333333333333,
+          "widthAt100px": 19.892473118279565
+        },
+        {
+          "northM": 5.2,
+          "y": 232,
+          "redLeft": 158,
+          "redRight": 89,
+          "widthSourcePixels": 21.58333333333333,
+          "widthAt100px": 19.892473118279565
+        },
+        {
+          "northM": 5.3,
+          "y": 229,
+          "redLeft": 158,
+          "redRight": 89,
+          "widthSourcePixels": 21.58333333333333,
+          "widthAt100px": 19.892473118279565
+        },
+        {
+          "northM": 5.4,
+          "y": 227,
+          "redLeft": 158,
+          "redRight": 89,
+          "widthSourcePixels": 21.58333333333333,
+          "widthAt100px": 19.892473118279565
+        },
+        {
+          "northM": 5.5,
+          "y": 224,
+          "redLeft": 158,
+          "redRight": 89,
+          "widthSourcePixels": 21.58333333333333,
+          "widthAt100px": 19.892473118279565
+        },
+        {
+          "northM": 5.6,
+          "y": 221,
+          "redLeft": 158,
+          "redRight": 89,
+          "widthSourcePixels": 21.58333333333333,
+          "widthAt100px": 19.892473118279565
+        },
+        {
+          "northM": 5.7,
+          "y": 218,
+          "redLeft": 158,
+          "redRight": 89,
+          "widthSourcePixels": 21.58333333333333,
+          "widthAt100px": 19.892473118279565
+        },
+        {
+          "northM": 5.8,
+          "y": 216,
+          "redLeft": 158,
+          "redRight": 89,
+          "widthSourcePixels": 21.58333333333333,
+          "widthAt100px": 19.892473118279565
+        },
+        {
+          "northM": 5.9,
+          "y": 213,
+          "redLeft": 158,
+          "redRight": 89,
+          "widthSourcePixels": 21.58333333333333,
+          "widthAt100px": 19.892473118279565
+        },
+        {
+          "northM": 6,
+          "y": 210,
+          "redLeft": 158,
+          "redRight": 89,
+          "widthSourcePixels": 21.58333333333333,
+          "widthAt100px": 19.892473118279565
+        },
+        {
+          "northM": 6.1,
+          "y": 208,
+          "redLeft": 158,
+          "redRight": 89,
+          "widthSourcePixels": 21.58333333333333,
+          "widthAt100px": 19.892473118279565
+        },
+        {
+          "northM": 6.2,
+          "y": 205,
+          "redLeft": 158,
+          "redRight": 89,
+          "widthSourcePixels": 21.58333333333333,
+          "widthAt100px": 19.892473118279565
+        },
+        {
+          "northM": 6.3,
+          "y": 202,
+          "redLeft": 158,
+          "redRight": 89,
+          "widthSourcePixels": 21.58333333333333,
+          "widthAt100px": 19.892473118279565
+        },
+        {
+          "northM": 6.4,
+          "y": 199,
+          "redLeft": 158,
+          "redRight": 89,
+          "widthSourcePixels": 21.58333333333333,
+          "widthAt100px": 19.892473118279565
+        },
+        {
+          "northM": 6.5,
+          "y": 197,
+          "redLeft": 158,
+          "redRight": 89,
+          "widthSourcePixels": 21.58333333333333,
+          "widthAt100px": 19.892473118279565
+        },
+        {
+          "northM": 6.6,
+          "y": 194,
+          "redLeft": 158,
+          "redRight": 89,
+          "widthSourcePixels": 21.58333333333333,
+          "widthAt100px": 19.892473118279565
+        },
+        {
+          "northM": 6.7,
+          "y": 191,
+          "redLeft": 158,
+          "redRight": 89,
+          "widthSourcePixels": 21.58333333333333,
+          "widthAt100px": 19.892473118279565
+        },
+        {
+          "northM": 6.8,
+          "y": 189,
+          "redLeft": 158,
+          "redRight": 89,
+          "widthSourcePixels": 21.58333333333333,
+          "widthAt100px": 19.892473118279565
+        },
+        {
+          "northM": 6.9,
+          "y": 186,
+          "redLeft": 158,
+          "redRight": 89,
+          "widthSourcePixels": 21.58333333333333,
+          "widthAt100px": 19.892473118279565
+        },
+        {
+          "northM": 7,
+          "y": 183,
+          "redLeft": 158,
+          "redRight": 89,
+          "widthSourcePixels": 21.58333333333333,
+          "widthAt100px": 19.892473118279565
+        }
+      ]
+    },
+    {
+      "version": "0.8.0",
+      "sourceSha256": "d4e3a45d89b7fc8ecd7de6e415d6ac38c249686dc4c0cab3cee84160a95a6cb0",
+      "pixels": [
+        1536,
+        940
+      ],
+      "camp": [
+        800.5,
+        498.5
+      ],
+      "rulerPixelsFor4m": 150.5,
+      "medianAt100px": 1.5761083127924833,
+      "rangeAt100px": [
+        1.1993355481727574,
+        2.732271737885208
+      ],
+      "rows": [
+        {
+          "northM": 5,
+          "y": 310,
+          "redLeft": 232,
+          "redRight": 63,
+          "widthSourcePixels": 4.112068965517238,
+          "widthAt100px": 2.732271737885208
+        },
+        {
+          "northM": 5.1,
+          "y": 306,
+          "redLeft": 231,
+          "redRight": 64,
+          "widthSourcePixels": 1.8049999999999997,
+          "widthAt100px": 1.1993355481727574
+        },
+        {
+          "northM": 5.2,
+          "y": 302,
+          "redLeft": 230,
+          "redRight": 65,
+          "widthSourcePixels": 2.523190045248871,
+          "widthAt100px": 1.6765382360457615
+        },
+        {
+          "northM": 5.3,
+          "y": 299,
+          "redLeft": 230,
+          "redRight": 64,
+          "widthSourcePixels": 2.5525442477876084,
+          "widthAt100px": 1.6960426895598728
+        },
+        {
+          "northM": 5.4,
+          "y": 295,
+          "redLeft": 228,
+          "redRight": 63,
+          "widthSourcePixels": 2.3720430107526873,
+          "widthAt100px": 1.5761083127924833
+        },
+        {
+          "northM": 5.5,
+          "y": 291,
+          "redLeft": 226,
+          "redRight": 63,
+          "widthSourcePixels": 2.8885964912280713,
+          "widthAt100px": 1.919333216762838
+        },
+        {
+          "northM": 5.6,
+          "y": 287,
+          "redLeft": 225,
+          "redRight": 63,
+          "widthSourcePixels": 2.7395833333333357,
+          "widthAt100px": 1.8203211517165023
+        },
+        {
+          "northM": 5.7,
+          "y": 284,
+          "redLeft": 225,
+          "redRight": 63,
+          "widthSourcePixels": 2.230400000000003,
+          "widthAt100px": 1.4819933554817297
+        },
+        {
+          "northM": 5.8,
+          "y": 280,
+          "redLeft": 225,
+          "redRight": 63,
+          "widthSourcePixels": 2.3221428571428575,
+          "widthAt100px": 1.5429520645467492
+        },
+        {
+          "northM": 5.9,
+          "y": 276,
+          "redLeft": 225,
+          "redRight": 66,
+          "widthSourcePixels": 2.2027999999999963,
+          "widthAt100px": 1.4636544850498314
+        },
+        {
+          "northM": 6,
+          "y": 272,
+          "redLeft": 228,
+          "redRight": 64,
+          "widthSourcePixels": 2.0008661417322884,
+          "widthAt100px": 1.3294791639417198
+        },
+        {
+          "northM": 6.1,
+          "y": 268,
+          "redLeft": 225,
+          "redRight": 65,
+          "widthSourcePixels": 1.8358208955223887,
+          "widthAt100px": 1.2198145485198595
+        },
+        {
+          "northM": 6.2,
+          "y": 265,
+          "redLeft": 225,
+          "redRight": 64,
+          "widthSourcePixels": 1.9604670105891984,
+          "widthAt100px": 1.3026358874346833
+        },
+        {
+          "northM": 6.3,
+          "y": 261,
+          "redLeft": 227,
+          "redRight": 64,
+          "widthSourcePixels": 2.180803242446572,
+          "widthAt100px": 1.449038699300048
+        },
+        {
+          "northM": 6.4,
+          "y": 257,
+          "redLeft": 228,
+          "redRight": 63,
+          "widthSourcePixels": 2.5823923782639397,
+          "widthAt100px": 1.7158753343946442
+        },
+        {
+          "northM": 6.5,
+          "y": 253,
+          "redLeft": 227,
+          "redRight": 63,
+          "widthSourcePixels": 2.8263775971093033,
+          "widthAt100px": 1.8779917588766133
+        },
+        {
+          "northM": 6.6,
+          "y": 250,
+          "redLeft": 227,
+          "redRight": 64,
+          "widthSourcePixels": 2.40047679593134,
+          "widthAt100px": 1.5950011933098602
+        },
+        {
+          "northM": 6.7,
+          "y": 246,
+          "redLeft": 227,
+          "redRight": 64,
+          "widthSourcePixels": 2.282744107744108,
+          "widthAt100px": 1.5167734935176798
+        },
+        {
+          "northM": 6.8,
+          "y": 242,
+          "redLeft": 227,
+          "redRight": 64,
+          "widthSourcePixels": 2.418377321603124,
+          "widthAt100px": 1.606895230301079
+        },
+        {
+          "northM": 6.9,
+          "y": 238,
+          "redLeft": 228,
+          "redRight": 63,
+          "widthSourcePixels": 2.3876262626262594,
+          "widthAt100px": 1.5864626329742588
+        },
+        {
+          "northM": 7,
+          "y": 235,
+          "redLeft": 229,
+          "redRight": 64,
+          "widthSourcePixels": 1.9738063660477465,
+          "widthAt100px": 1.311499246543353
+        }
+      ]
+    }
+  ]
+}

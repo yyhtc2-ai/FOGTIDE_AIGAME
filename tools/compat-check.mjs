@@ -70,7 +70,7 @@ try{
   await key('Escape')
   await click('new');await click('embark');await wait('.goal')
   await measure(1280,720)
-  await key('Tab');await wait('#fitting');await click('bag:0');await click('item:equip')
+  await key('Tab');await wait('#fitting');await click('bag:0',{button:'right'})
   await page.locator('[data-act="gear:mainHand"]').filter({hasText:'片石斧'}).waitFor()
   await shot('equipped');await key('Escape')
   await measure(1920,1080)

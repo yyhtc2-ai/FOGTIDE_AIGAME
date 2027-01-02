@@ -1,11 +1,12 @@
-import {C,P,DAY,HZ,mmss,calendar,clamp,keys,policies,type Size,type Frame,type SaveMeta,type Target,type Slot,type Recipe,type Region,type Time,type Policy} from '../../packages/contracts'
+import {C,P,DAY,HZ,mmss,calendar,clamp,keys,policies,type Size,type Person,type Frame,type SaveMeta,type Target,type Slot,type Recipe,type Region,type Time,type Policy} from '../../packages/contracts'
+import {identity} from '../../packages/contracts/roster'
 import type {Look} from './scene'
 import type {Level} from './sounds'
 import type {Papers} from './papers'
 import {bagName} from '../../packages/contracts'
-export type Screen=''|'new'|'log'|'settings'|'pause'|'help'|'bag'|'make'|'box'|'lamp'|'stand'|'map'|'duty'|'death'|'guest'|'attack'|'reset'|'salvage'
-export type Preferences=Look&Level&{large:boolean;guide:boolean}
-export const defaults:Preferences={large:false,music:51,fx:57,mute:false,reduced:false,names:false,soft:false,guide:true}
+export type Screen=''|'new'|'log'|'settings'|'pause'|'help'|'bag'|'make'|'box'|'lamp'|'stand'|'map'|'duty'|'death'|'guest'|'attack'|'reset'|'salvage'|'specimen'
+export type Preferences=Look&Level&{large:boolean;guide:boolean;classic:boolean}
+export const defaults:Preferences={large:false,music:51,fx:57,mute:false,reduced:false,names:false,soft:false,guide:true,classic:false}
 export function preferences(){
   const current={...defaults}
   if(__PAGE_SESSION__||window.foamPreview)return current
@@ -85,10 +86,18 @@ export function patch(node:HTMLElement,html:string,replace=false){
   patchNode(node,n)
 }
 
-export type Selection={area:'bag'|'gear'|'self'|'box';index:number;slot:Slot}
+export type Selection={area:'bag'|'gear'|'self'|'box'|'overflow';index:number;slot:Slot}
 export class UI{
   screen:Screen=''
   prior:Screen=''
+  classic=false
+  get actionKey(){return this.classic?'J':'E'}
+  get cycleKey(){return this.classic?'G':'Q'}
+  get bagKey(){return this.classic?'I':'Tab'}
+  solo=false
+  soloActor='keeper'
+  playerActor:Person='keeper'
+  monitor=true
   busy=false
   talk=false
   draft=''
@@ -119,46 +128,49 @@ export class UI{
   more=false
   pointing?:{x:number;z:number;id:string;name:string}
   get held(){
-    return ['pause','settings','help','attack','reset','salvage','death'].includes(this.screen)
+    return ['pause','settings','help','attack','reset','salvage','death','specimen'].includes(this.screen)
   }
   get locked(){return this.held||this.busy}
   get selBag(){return this.sel.area==='bag'||this.sel.area==='self'}
 }
 
 const slogan=`<h1>雾潮守灯人</h1><div class="slogan"><i></i> KEEPERS OF THE LIGHT <i></i></div>`
-const titles:Record<Size,string>={small:'相邻海湾，往返更快。适合练习首夜和短途补给。',medium:'推荐初次远行。沿小径修复副灯，拓展采集路线。',large:'岛屿纵深最长，聚落相隔更远。出发前要备足口粮。'}
 export function home(ui:UI,native:boolean){
   const u=ui.user
   const existing=u.ready
   const actions=[
     existing?btn('resume',u.dead?'查看终章':'继续旅程','voyage focus'):u.dawn?btn('retry','从晨档另开旅程','voyage focus'):'',
-    btn('new','新的旅程','voyage'+(!existing&&!u.dawn?' focus':'')),
+    btn('new',ui.solo?'选择测试角色':'新的旅程','voyage'+(!existing&&!u.dawn?' focus':'')),
     ui.archive.length>0?btn('log','旅程记录','voyage'):'',
     btn('help','守灯手册','voyage'),btn('settings','声音与画面','voyage'),native?btn('exit','退出游戏','voyage'):''
   ].join('')
-  const hint=u.ready?`${u.size?C.sizes[u.size].name+'海岸 · ':''}${stamp(u.tick||0)}${u.dead?' · 已结束':''}`:''
-  return `<div class="brand"><div class="nameplate"><span>盐脊</span><b>FOGTIDE</b><em></em></div>${slogan}</div>
+  const current=identity(u.soloActor??u.playerActor)
+  const hint=u.ready?`${current?safe(current.name)+' · ':''}${u.size?C.sizes[u.size].name+'海岸 · ':''}${stamp(u.tick||0)}${u.dead?' · 已结束':''}`:''
+  return `<div class="brand"><div class="nameplate"><span>${ui.solo?'单人 DEBUG':'盐脊'}</span><b>FOGTIDE</b><em></em></div>${slogan}</div>
+  ${btn('workspace:'+(ui.solo?'normal':'solo'),ui.solo?'返回正常模式':'单人 Debug','workspaceSwitch')}
   <nav id="choices" aria-label="主菜单">${actions}</nav>
   ${hint?'<p class="recent">'+hint+'</p>':''}
   ${u.problem?'<p class="fault">'+safe(u.problem)+'</p>':u.recovered?'<p class="fault">上一代写入不完整，继续旅程将恢复到较早一代。</p>':''}`
 }
 
-export function setup(ui:UI){
+export function soloSetup(ui:UI,cast:string){
   const buttons=keys(C.sizes).map(k=>{
     const d=C.sizes[k]
-    return btn('size:'+k,`${d.name}<b>${d.size} m</b><span>${d.npc} 名 NPC</span>`,'tile'+(ui.size===k?' on':''))
+    return btn('size:'+k,`${d.name}<b>${d.size} m</b><span>${ui.solo?'单人':d.npc+' 名 NPC'}</span>`,'tile'+(ui.size===k?' on':''))
   }).join('')
-  return boxPanel(`<p class="folio">NEW JOURNEY　 /　01</p>
-   ${head('选择一座海岸')}
-   <div class="sizes">${buttons}</div>
-   <p class="reading">${titles[ui.size]}</p>
-   <p class="hint note">首夜 90 秒 · 06:30 入夜 · 主灯至少 5 捆干柴。教学从暮色开始。</p>
-   <div class="modes">${btn('tutorial:yes','教学首夜　05:00',ui.teaching?'on':'')}${btn('tutorial:no','自由生存　00:00',!ui.teaching?'on':'')}</div>
-   <label class="seed">地图种子<input id="seed" value="${safe(ui.seed)}" maxlength="40" autocomplete="off" spellcheck="false" placeholder="${ui.teaching?'FOG-01':'留空随机生成'}"></label>
-   <footer><span class="hint">${ui.user.ready?'新开独立旅程，保留旧存档。':'时间无尽，老汀死亡才会结束。'}</span>${btn('embark','进入营地　→','gold')}</footer>`,'newgame')
+  return boxPanel(`<p class="folio">FOGTIDE　 /　SOLO DEBUG</p>
+   ${head('单人 Debug','仅生成所选角色，保留敌兽与野生动物。')}
+   <div class="soloStart">${cast}<section class="soloConfig">
+     <h3>海岸范围</h3><div class="sizes">${buttons}</div>
+     <h3>开始时间</h3>
+     <div class="modes">${btn('tutorial:yes','教学首夜　05:00',ui.teaching?'on':'')}${btn('tutorial:no','自由生存　00:00',!ui.teaching?'on':'')}</div>
+     <label class="seed">地图种子<input id="seed" maxlength="40" autocomplete="off" spellcheck="false" value="${safe(ui.seed)}" placeholder="${ui.teaching?'FOG-01':'留空随机生成'}"></label>
+     <p class="hint smaller">F2 实时数值　 ·　F3 逐帧查看与音效试听</p>
+   </section></div>
+   <footer><span class="hint">独立存档　·　不启用本地模型</span>${btn('embark','进入营地　→','gold')}</footer>`,'soloSetup')
 }
 export function logbook(ui:UI){
-  const card=(u:SaveMeta)=>btn((u.ready?'resume:':'retry:')+u.branch,`<div><b>${safe(u.seed)}</b><p>${C.sizes[u.size||'medium'].name}海岸 · ${stamp(u.tick||0)}</p></div><span class="${u.dead?'coral':'mint'}">${u.dead?'终章':u.ready?'继续':'从晨档另开'}　→</span>`,'record',!u.ready&&!u.dawn)
+  const card=(u:SaveMeta)=>btn((u.ready?'resume:':'retry:')+u.branch,`<div><b>${u.soloActor||u.playerActor?safe(identity(u.soloActor??u.playerActor)?.name)+' · ':''}${safe(u.seed)}</b><p>${C.sizes[u.size||'medium'].name}海岸 · ${stamp(u.tick||0)}</p></div><span class="${u.dead?'coral':'mint'}">${u.dead?'终章':u.ready?'继续':'从晨档另开'}　→</span>`,'record',!u.ready&&!u.dawn)
   return boxPanel(head('旅程记录','选择一段独立旅程，读取后将作为最近存档。')+
     '<div class="scroller logbook">'+[ui.user,...ui.archive].filter((s,i,l)=>(s.ready||s.dawn)&&l.findIndex(q=>q.branch===s.branch)===i).map(card).join('')+'</div>','regular')
 }
@@ -169,7 +181,7 @@ export function options(pref:Preferences,native:boolean,gpu:boolean){
   return boxPanel(head('声音与画面')+
     volume('music','音乐')+volume('fx','音效')+hr+
     '<div class="grid2">'+toggle('mute','静音')+toggle('reduced','减弱动效')+
-    toggle('names','显示名称')+toggle('guide','行动提示')+toggle('large','文字 125%')+toggle('soft','兼容画面')+'</div>'+
+    toggle('names','显示名称')+toggle('guide','行动提示')+toggle('large','文字 125%')+toggle('soft','兼容画面')+toggle('classic','Q / E 转视角 · Tab 地图')+'</div>'+
     row(`<span class="hint">当前　${gpu?'立体纸景':'兼容纸景'} · 本机保存</span>`+btn('fullscreen','切换全屏 '+kbd('F11')),'spread')+
     '<p class="hint smaller">音乐《潮汐之间》　·　雾潮守灯人</p>','regular options')
 }
@@ -184,16 +196,16 @@ export function paused(f:Frame,r:Region,native:boolean){
 export function death(f:Frame,r:Region,ui:UI){
   const reason=safe(f.me.harm||'伤势过重')
   const day=calendar(f.diedAt??f.t)
-  return boxPanel(`<p class="folio coral">GAME OVER</p><h2>老汀已逝</h2>
+  return boxPanel(`<p class="folio coral">GAME OVER</p><h2>${safe(f.me.name)}已逝</h2>
     <p>第 ${day.day} 日 ${brief(f)}　·　${reason}</p>
     ${hr}<p>${safe(r.seed)}　·　守住 ${f.nights} 夜　·　副灯 ${f.beacons} / 3</p>
-    <p class="hint note">倒地后未能及时获救。这段旅程已结束。可以用同一张海图从${f.tutorial&&day.day===1?'教学起点':'最近的晨档'}另开分支；原记录保留。</p>
+    <p class="hint note">${f.solo?'单人旅程中无人施救。':'倒地后未能及时获救。'}这段旅程已结束。可以用同一张海图从${f.tutorial&&day.day===1?'教学起点':'最近的晨档'}另开分支；原记录保留。</p>
     <footer>${btn('menu','回到标题')}${btn('retry','重开这一日　→','gold')}</footer>`,'death regular')
 }
 export function duty(f:Frame){
-  const notes:Record<Policy,string>={guard:'优先补给、照料营灯和救人。',forage:'寻找食物与附近物资。',roam:'沿海岸主动前往路标。'}
-  return boxPanel(head('把老汀交给同伴 AI','委托给别人的任务不受影响。')+
+  const notes:Record<Policy,string>={guard:f.solo?'优先补给和照料营灯。':'优先补给、照料营灯和救人。',forage:'寻找食物与附近物资。',roam:'沿海岸主动前往路标。'}
+  return boxPanel(head('把'+safe(f.me.name)+'交给'+(f.solo?'托管':'同伴 AI'),f.solo?'只控制当前角色，使用内置规则。':'委托给别人的任务不受影响。')+
     keys(policies).map(k=>btn('autopilot:'+k,`<b>${policies[k]}</b>　${notes[k]}`,'duty'+(f.auto&&f.policy===k?' on':''))).join('')+
-    '<p class="hint note">交还控制：移动、攻击、闪步或交互。只看背包、地图不会中断托管。</p>'+
+    '<p class="hint note">交还控制：移动、攻击或交互。只看背包、地图不会中断托管。</p>'+
     (f.auto?btn('manual','立即接管','gold'):''),'regular')
 }

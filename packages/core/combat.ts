@@ -1,7 +1,9 @@
 import {C,P,HZ,at,lamp,rope,pos,dir,dist,dist2,unit,clamp,type Aim,type Job,type Human,type Beast,type Position,type Item} from '../contracts'
+import {attackWindow} from '../contracts/motion'
 import {standing,Session,segmentDistance,stopJob} from './world'
 import {Tile} from './terrain'
 import {damage,floodRetreat} from './life'
+import {scatter} from './loot'
 import {lampDistance,useTool} from './items'
 
 /** The renderer consumes the very same locked world-space shape. No animation frame is a hit. */
@@ -14,43 +16,61 @@ export function inAim(a:Aim,p:Position){
 }
 export function weapon(h:Human){
   const id=h.pack.gear.mainHand?.id
-  return !id?C.weapons.fist:id==='spear'?C.weapons.spear:id==='hammer'?C.weapons.hammer:undefined
+  if(!h.pack.gear.mainHand?.uses)return undefined
+  return id==='spear'?C.weapons.spear:id==='hammer'?C.weapons.hammer:undefined
 }
-export function strike(s:Session,h:Human,direction:Position,confirm=''){
-  if(h.action||h.recovery>s.t||h.dashLeft||!standing(h))return '先等动作结束。'
-  if(confirm){
-    const q=s.byId.get(confirm)
-    if(h!==s.player||!q||q===h||q.side===h.side||!s.hears(q)||q.surrendered)return '对方已离开视野、停战或成为同伴。'
-  }
-  const weaponInfo=weapon(h)
-  if(!weaponInfo)return '手里的是工具。换潮叉、碎岩锤，或空手攻击。'
-  if(h.stamina<P.swing)return '耐力不足。'
-  const d=direction.x||direction.z?unit(direction.x,direction.z):pos(h.facing)
-  const sentinel=h.base==='shao'&&h.side==='east'
-  h.facing=d
-  const end=s.t+(sentinel?16:Math.round(weaponInfo.windup*HZ))
-  const a:Aim={p:pos(h),d,at:end,range:weaponInfo.rangeM,angle:weaponInfo.angleDeg,width:0,shape:'扇形'}
-  h.action={kind:'strike',p:pos(h),start:s.t,end,target:confirm,before:h.pack.rev,aim:a}
-  h.stamina-=P.swing;h.rest=0
-  return ''
-}
-export function humanHit(s:Session,h:Human,j:Job){
-  const w=weapon(h),a=j.aim
-  if(!a||!w||!standing(h)||j.kind!=='strike'||s.t<j.end||h.action!==j)return false
-  h.action=null
-  h.recovery=s.t+Math.round(w.recovery*HZ)
+function targets(s:Session,h:Human,a:Aim,confirm:string){
   const candidates:{id:string;d:number;beast?:Beast;person?:Human}[]=[]
   for(const b of s.w.beasts)if(b.active&&inAim(a,b)&&s.sight(a.p,b))candidates.push({id:b.key,d:dist2(a.p,b),beast:b})
   for(const p of s.w.humans){
     if(h===p||!standing(p)||p.side===h.side||p.surrendered||!inAim(a,p)||!s.sight(a.p,p))continue
     const defending=p.fightUntil>s.t&&p.side==='east'&&h.side==='camp'
     const attacking=h.fightUntil>s.t&&h.side==='east'&&p.side==='camp'
-    if(defending||attacking||h===s.player&&j.target===p.id&&s.revealed(p))candidates.push({id:p.id,d:dist2(a.p,p),person:p})
+    if(defending||attacking||h===s.player&&confirm===p.id&&s.revealed(p))candidates.push({id:p.id,d:dist2(a.p,p),person:p})
   }
-  const selected=candidates.sort((a,b)=>a.d-b.d||a.id.localeCompare(b.id,'en'))[0]
+  return candidates.sort((a,b)=>a.d-b.d||a.id.localeCompare(b.id,'en'))
+}
+export function strike(s:Session,h:Human,direction:Position,confirm='',requested=''){
+  if(h.action||h.recovery>s.t||(h.freeAt??0)>s.t||!standing(h))return '先等动作结束。'
+  if(confirm){
+    const q=s.byId.get(confirm)
+    if(h!==s.player||!q||q===h||q.side===h.side||!s.hears(q)||q.surrendered)return '对方已离开视野、停战或成为同伴。'
+  }
+  const weaponInfo=weapon(h)
+  if(!weaponInfo)return '先装备潮叉或碎岩锤。'
+  if(h.stamina<P.swing)return '耐力不足。'
+  const d=direction.x||direction.z?unit(direction.x,direction.z):pos(h.facing)
+  h.facing=d;h.moving=h.running=false
+  const end=s.t+Math.round(weaponInfo.windup*HZ)
+  const a:Aim={p:pos(h),d,at:end,range:weaponInfo.rangeM,angle:weaponInfo.angleDeg,width:0,shape:'扇形'}
+  const hand=h.pack.gear.mainHand!
+  const victims=targets(s,h,a,confirm)
+  if(requested&&!victims.some(q=>q.id===requested))return '目标已离开攻击范围。'
+  const locked=requested||confirm||victims[0]?.id||''
+  h.action={kind:'strike',p:pos(h),start:s.t,end,target:confirm,before:h.pack.rev,aim:a,item:hand.id,tool:hand.uid,locked}
+  s.activity.begin(s,h,h.action)
+  h.stamina-=P.swing;h.rest=0
+  return ''
+}
+export function humanHit(s:Session,h:Human,j:Job){
+  const w=weapon(h),a=j.aim
+  if(!standing(h)||j.kind!=='strike'||s.t<j.end||h.action!==j)return false
+  if(!w||!a||j.tool&&h.pack.gear.mainHand?.uid!==j.tool||h.pack.rev!==j.before){
+    stopJob(s,h,'武器已变动，攻击中断。');return false
+  }
+  const gate=attackWindow(h.pack.gear.mainHand!.id,j.end-j.start,Math.round(w.recovery*HZ))
+  h.recovery=j.start+gate.cooldown
+  h.freeAt=j.start+gate.move
+  h.busyUntil=j.start+gate.busy
+  s.activity.gates(h,j,gate.busy,gate.move,gate.cooldown)
+  const valid=targets(s,h,a,j.target)
+  const selected=j.locked===undefined?valid[0]:valid.find(v=>v.id===j.locked)
   h.contact=s.t;h.impact=!!selected
+  const sound=h.pack.gear.mainHand?.id==='hammer'?'blunt':selected?.beast?.kind==='saltCrab'?'shell':'impact'
+  s.activity.end(s,h,j,selected?'命中':'落空',!!selected,selected?sound:undefined)
+  h.action=null
   if(!selected)return false
-  const damageN=h.base==='shao'&&h.side==='east'?16:w.damage
+  const damageN=w.damage
   if(selected.beast){
     const b=selected.beast
     b.hp=Math.max(0,b.hp-damageN);b.hit=s.t
@@ -61,7 +81,7 @@ export function humanHit(s:Session,h:Human,j:Job){
   }else if(selected.person){
     const p=selected.person
     if(h===s.player&&p.fightUntil<=s.t){
-      s.record(p,'hit:'+s.t,'被老汀袭击',-25)
+      s.record(p,'hit:'+s.t,'被'+s.player.name+'袭击',-25)
       for(const witness of s.w.humans)if(witness!==h&&witness!==p&&standing(witness)&&dist(witness,h)<7&&s.sight(witness,h))
         s.record(witness,'saw:'+s.t,'目击袭击',-8)
     }
@@ -73,25 +93,12 @@ export function humanHit(s:Session,h:Human,j:Job){
   s.event('hit',h.id,selected.id+' -'+damageN)
   return true
 }
-export function beginDash(s:Session,h:Human,d:Position){
-  if(!standing(h)||h.recovery>s.t||h.rootedUntil>s.t||h.dashUntil>s.t||h.dashLeft||h.stamina<P.dash)return false
-  if(h.action)stopJob(s,h)
-  h.dashDir=d.x||d.z?unit(d.x,d.z):pos(h.facing)
-  h.facing=pos(h.dashDir);h.stamina-=P.dash;h.rest=0
-  h.dashUntil=s.t+Math.round(P.dashCd*HZ);h.dashLeft=Math.round(P.dashTime*HZ)
-  return true
-}
-export function tickDash(s:Session,h:Human){
-  const delta=P.dashM/Math.round(P.dashTime*HZ)
-  h.moving=s.land.move(h,delta*h.dashDir.x,delta*h.dashDir.z,s.clock.closed,false)
-  h.dashLeft--
-}
 export function killBeast(s:Session,b:Beast,killer?:Human){
   if(!b.active)return
   const def=C.enemies[b.kind]
   b.wind=null;b.active=false;b.hp=0;b.target='';b.spawnDay=s.clock.day+def.returnDays
   const drop:Item|undefined=b.kind==='saltCrab'?'crabShell':b.kind==='lampMoth'?'mothDust':b.kind==='mossBoar'?'hide':undefined
-  if(drop)s.dropped(b,s.make(drop))
+  if(drop)scatter(s,b,b.key,{fixed:[{id:drop}]})
   if(s.revealed(b))s.note(def.name+' 已被击退。'+(drop?C.items[drop].name+'落在脚边。':''),'good')
   s.event('beast',killer?.id??'',b.key+':'+b.generation,true)
 }

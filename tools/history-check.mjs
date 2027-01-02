@@ -31,7 +31,7 @@ const read=async dir=>{
     const world=JSON.parse(p.json)
     assert.equal(world.t,p.tick)
     assert.equal(world.config,inputs.fingerprint)
-    assert(world.humans.every(h=>h.pack.bag.length===10&&Object.keys(h.pack.gear).length===7))
+    assert(world.humans.every(h=>h.pack.bag.length===15&&Object.keys(h.pack.gear).length===7))
     return {step:p.tick,day:1+Math.floor(p.tick/9600),rev:p.rev,dead:world.diedAt!==null,
       size:world.region.size,kept:world.goodNights,alive:world.humans.filter(h=>!h.dead).map(h=>h.id),
       hash:digest(p.json)}

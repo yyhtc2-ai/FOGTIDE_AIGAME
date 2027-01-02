@@ -29,6 +29,7 @@ const baseEnv={...process.env}
 for(const k of ['FOG_SHORT','FOG_PACT','FOG_REPLAY','FOG_SIZE','FOG_SEED','FOG_TEST_LM','ELECTRON_RUN_AS_NODE'])delete baseEnv[k]
 async function launch(name,script,args=[],env={}){
   if(offline&&!env.FOG_REPLAY)args.push('--offline')
+  if(process.argv.includes('--mute-audio')&&!env.FOG_REPLAY)args.push('--mute-audio')
   const t=performance.now(),command=['tools/'+script+'.mjs',...args]
   console.log('START',name,new Date().toISOString())
   const result=await new Promise((resolve,reject)=>{

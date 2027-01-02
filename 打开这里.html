@@ -33,6 +33,10 @@ nav a:last-child{border-left:1px solid var(--line);padding-left:20px}
 .kicker,.tag{font-weight:600;color:var(--gold);letter-spacing:.07em}
 .kicker b{font:italic 23px/1 var(--type);letter-spacing:.02em;color:var(--gold);padding-right:8px}
 .tag{gap:12px}
+.feature-links{display:flex;gap:6px 17px;flex-wrap:wrap;align-items:baseline;font-size:14px;margin-bottom:10px}
+.feature-links a{white-space:nowrap}
+.feature-links a:first-child{font-size:16px;font-weight:700;color:#ffe0a0}
+@media(max-width:400px){.feature-links{column-gap:11px}.feature-links a:first-child{font-size:15px}}
 .tag:before{content:"";width:25px;border-top:1px solid var(--gold)}
 .mast{background:radial-gradient(ellipse at 69% 50%,#243f3a44,transparent 70%),linear-gradient(#10272b,#0e2c2d);border-bottom:1px solid var(--line)}
 .mast .wrap{display:grid;align-items:center;grid-template-columns:.88fr 1.45fr;gap:5%;padding:clamp(42px,5.3vw,80px) 0}
@@ -136,20 +140,20 @@ body:has(dialog[open]){overflow:hidden}
 <path d="M2 37Q8 31 14 37T26 37T38 37T48 37M9 44Q14 39 20 44T32 44T42 44" stroke="#84cec2"/>
 <path d="M14 34l2-8h17l2 8M18 25V14h13v11M13 14h23L25 6zM25 6V2M24 15v10M14 20h-5m26 0h6M13 10 9 7m27 3 4-3M12 25l-5 2m30-2 5 2"/>
 </svg>FOGTIDE</a>
-<nav aria-label="资料导航"><a href="#order">实机改令</a><a href="#design">设计档案</a><a href="#tests">测试记录</a><a href="https://github.com/yyhtc2-ai/FOGTIDE_AIGAME/releases/tag/v0.7.0">GitHub ↗</a></nav>
+<nav aria-label="资料导航"><a href="#order">实机改令</a><a href="#design">设计档案</a><a href="#tests">测试记录</a><a href="https://github.com/yyhtc2-ai/FOGTIDE_AIGAME/releases/tag/v0.9.0">GitHub ↗</a></nav>
 </header>
 <main>
 <section class="mast"><div class="wrap">
 <div>
-<div class="tag">WINDOWS x64　/　0.7.0 首夜与同伴</div>
+<div class="tag">WINDOWS x64　/　0.9.0 五人启程</div>
 <h1>雾潮守灯人</h1>
-<p><a href="DesignPlan/FOGTIDE_首夜与同伴评审.html" style="color:#ffe0a0;text-decoration:underline;text-underline-offset:4px;font-weight:bold">原策划评审 ↗</a>　<span style="font-size:14px"><a href="SPEC.md">修订策划</a>　<a href="DesignPlan/FOGTIDE_首夜视听与技术设计.html">美术与交互设计 ↗</a></span></p>
-<p class="lead">风箱灯还缺五捆柴。阿岑已经动身，潮水也快封住浅滩。你是留在灯旁，还是追上去，趁他还听得见再改一次主意？</p>
-<div class="cta"><a class="button" href="docs/guide.html">翻开守灯手册 <span aria-hidden="true">→</span></a><a href="https://github.com/yyhtc2-ai/FOGTIDE_AIGAME/releases/download/v0.7.0/FOGTIDE-v0.7.0-win-x64.zip">下载 Windows 版 ↗</a></div>
+<p class="feature-links"><a href="DesignPlan/潮滩与手图-美术与技术设计.html">潮位与手图 ↗</a><a href="SPEC.md">策划案</a><a href="docs/qa/地图美术优化回归报告.html">240 项对照 ↗</a></p>
+<p class="lead">守灯人、伐木工、药师、斥候、修械师，五人都能选。点「新的旅程」，读一读人物下方的特点，带上自己的行囊去守第一夜。</p>
+<div class="cta"><a class="button" href="docs/guide.html">翻开守灯手册 <span aria-hidden="true">→</span></a><a href="https://github.com/yyhtc2-ai/FOGTIDE_AIGAME/releases/download/v0.9.0/FOGTIDE-v0.9.0-win-x64.zip">下载 Windows 版 ↗</a></div>
 <p class="note">解压整个试玩包，双击 FOGTIDE.exe。<br>无需安装开发平台或模型。此版本未签名。</p>
 </div>
-<figure><a class="picture" data-enlarge href="docs/qa/night.jpg"><img src="docs/qa/night.jpg" width="1920" height="1080" alt="盐脊营地的第一夜。灯光照到帐篷与木箱，浅滩已被潮水封住。"></a>
-<figcaption><span>盐脊营地　/　第一夜 · 潮道封闭</span><span>点图放大　↗</span></figcaption></figure>
+<figure><a class="picture" data-enlarge href="docs/images/characters.jpg"><img src="docs/images/characters.jpg" width="1440" height="810" alt="普通旅程里五位角色的开局特点与物资"></a>
+<figcaption><span>选择角色　/　点击人物或按 1–5</span><span>点图放大　↗</span></figcaption></figure>
 </div></section>
 <div class="wrap">
 <section class="section" id="order">
@@ -167,7 +171,7 @@ body:has(dialog[open]){overflow:hidden}
 <div class="measure"><span>新手路线：05:00 直接请他备五捆。06:20–06:30 到灯前按 E，选营箱添柴。</span><a href="docs/qa/order.json">核对这一单的回执 ↗</a></div>
 </section>
 <section class="section" id="design">
-<div class="section-top"><div><div class="kicker"><b>02</b> 设计档案</div><h2>从纸上营地到可玩的海岸</h2></div><p>按版本保留原案 · 优先阅读 0.7 增补</p></div>
+<div class="section-top"><div><div class="kicker"><b>02</b> 设计档案</div><h2>从纸上营地到可玩的海岸</h2></div><p>保留历史版本 · 地图以 0.8 修订为准</p></div>
 <div class="route">
 <div><h3>策划与数值</h3>
 <div class="list"><strong>开发设计案</strong><small>0.4</small><a href="DesignPlan/FOGTIDE_开发设计案.html" aria-label="开发设计案 · 网页">网页</a><a href="DesignPlan/FOGTIDE_开发设计案.pdf" aria-label="开发设计案 · PDF">PDF</a></div>
@@ -176,12 +180,18 @@ body:has(dialog[open]){overflow:hidden}
 <div class="list"><strong>战斗与生态参数</strong><small>0.5</small><a href="DesignPlan/FOGTIDE_战斗与生态参数.json" aria-label="战斗与生态参数 · JSON">JSON</a></div>
 </div>
 <div><h3>美术与界面</h3>
+<div class="list"><strong>五人动作与音效</strong><small>0.9</small><a href="docs/qa/五人动作与音效交互评审.html">交互评审</a><a href="docs/qa/五人开局与动作验收.html">实机验收</a></div>
+<div class="list"><strong>潮滩与手图</strong><small>0.8</small><a href="DesignPlan/潮滩与手图-美术与技术设计.html">网页</a><a href="DesignPlan/潮滩与手图-美术与技术设计.md">原稿</a></div>
+<div class="list"><strong>地图回归报告</strong><small>0.8</small><a href="docs/qa/地图美术优化回归报告.html">网页</a><a href="docs/qa/地图美术优化回归报告.pdf">PDF</a></div>
+<div class="list"><strong>地图原始评审</strong><small>0.7</small><a href="docs/qa/地图美术素材评审.html">网页</a><a href="docs/qa/地图美术素材评审.pdf">PDF</a></div>
 <div class="list"><strong>游戏视觉效果</strong><small>0.4</small><a href="DesignPlan/FOGTIDE_游戏视觉效果方案.html" aria-label="游戏视觉效果 · 网页">网页</a><a href="DesignPlan/FOGTIDE_游戏视觉效果方案.pdf" aria-label="游戏视觉效果 · PDF">PDF</a></div>
 <div class="list"><strong>美术与 UI 细化</strong><small>0.5</small><a href="DesignPlan/FOGTIDE_美术与UI细化.html" aria-label="美术与 UI 细化 · 网页">网页</a><a href="DesignPlan/FOGTIDE_美术与UI细化.pdf" aria-label="美术与 UI 细化 · PDF">PDF</a></div>
 <div class="list"><strong>九个独立情境</strong><small>0.5</small><a href="DesignPlan/FOGTIDE_界面交互样机.html" aria-label="九个独立情境 · 界面样机">界面样机</a></div>
-<div class="list"><strong>守灯手册</strong><small>0.7</small><a href="docs/guide.html" aria-label="守灯手册 · 网页">网页</a><a href="docs/guide.pdf" aria-label="守灯手册 · PDF">PDF</a></div>
+<div class="list"><strong>守灯手册</strong><small>0.9</small><a href="docs/guide.html" aria-label="守灯手册 · 网页">网页</a><a href="docs/guide.pdf" aria-label="守灯手册 · PDF">PDF</a></div>
 </div>
 <div><h3>工程与实测</h3>
+<div class="list"><strong>技术修订</strong><small>0.9</small><a href="docs/fieldbook.html#impl">手记</a><a href="DesignPlan/FOGTIDE_技术详细设计.md">原稿</a></div>
+<div class="list"><strong>地图实测</strong><small>0.8</small><a href="docs/qa/map-art.json">数据</a><a href="docs/qa/map-review.json">决议</a></div>
 <div class="list"><strong>技术开发方案</strong><small>0.4</small><a href="DesignPlan/FOGTIDE_技术开发方案.html" aria-label="技术开发方案 · 网页">网页</a><a href="DesignPlan/FOGTIDE_技术开发方案.pdf" aria-label="技术开发方案 · PDF">PDF</a></div>
 <div class="list"><strong>首夜视听与技术设计</strong><small>0.7</small><a href="DesignPlan/FOGTIDE_首夜视听与技术设计.html">网页</a><a href="DesignPlan/FOGTIDE_首夜视听与技术设计.pdf">PDF</a></div>
 <div class="list"><strong>技术详细设计</strong><small>0.6</small><a href="DesignPlan/FOGTIDE_技术详细设计.html" aria-label="技术详细设计 · 网页">网页</a><a href="DesignPlan/FOGTIDE_技术详细设计.pdf" aria-label="技术详细设计 · PDF">PDF</a></div>
@@ -191,11 +201,11 @@ body:has(dialog[open]){overflow:hidden}
 </div>
 </section>
 <section class="section" id="tests">
-<div class="section-top"><div><div class="kicker"><b>03</b> 测试记录</div><h2>0.7 实测数据与实机截图</h2></div><a href="docs/fieldbook.html#qa">打开 0.7 实测记录 ↗</a></div>
+<div class="section-top"><div><div class="kicker"><b>03</b> 测试记录</div><h2>0.9 实测数据与实机截图</h2></div><a href="docs/fieldbook.html#qa">打开 0.9 实测记录 ↗</a></div>
 <div class="proof">
 <div><strong><b>30,000</b>张海岸</strong><p>小、中、大各一万张。逐格检查涨落潮、断绳与架桥后的通路，再写入并读回带全员的模拟晨档。这里测的是地图，不是三万局真人游戏。</p><a href="docs/qa/scenarios.json">地图与生存数据</a></div>
-<div><strong><b>10 + 7</b>格，每个人都一样</strong><p>老汀、同伴与其他住民都只有十格行囊和七个装备位。换锤时要替副手的火把找一个空格，背架也不能替你装下所有东西。</p><a href="docs/images/pack.jpg">查看实机行囊</a><a href="docs/qa/measurements.json">窗口、场景与接管实测</a></div>
-<div><strong><b>28</b>夜之后，天还会亮</strong><p>四季走完，日期、库存和已失去的人不会重置。熄灯不是终点，老汀真正死亡才会结束旅程。托管也要记得检查坏掉的食物。</p><a href="docs/images/signal.jpg">远航信号</a><a href="docs/qa/return.jpg">第 10,001 日读档</a><a href="docs/fieldbook.html#diary">逐日查看四季实测</a><a href="docs/qa/season.json">观测原始数据</a></div>
+<div><strong><b>15 + 7</b>格，每个人都一样</strong><p>每人有十五格行囊和七个装备位。换锤时要替副手的火把找一个空格，背架也不能替你装下所有东西。</p><a href="docs/images/pack.jpg">查看实机行囊</a><a href="docs/qa/measurements.json">窗口、场景与接管实测</a></div>
+<div><strong><b>28</b>夜之后，天还会亮</strong><p>四季走完，日期、库存和已失去的人不会重置。熄灯不是终点，你选择的角色死亡才会结束旅程。托管也要记得检查坏掉的食物。</p><a href="docs/images/signal.jpg">远航信号</a><a href="docs/qa/return.jpg">第 10,001 日读档</a><a href="docs/fieldbook.html#diary">逐日查看四季实测</a><a href="docs/qa/season.json">观测原始数据</a></div>
 <div><strong><b>2</b>代存档，先保住旧旅程</strong><p>短暂占用时程序会重试；持续占用时先暂停。确认磁盘可写后选择「保存旅程」。备份前请正常退出，复制整个 Voyages 目录。</p><a href="docs/qa/locked.jpg">占用提示</a><a href="docs/qa/storage.json">存档与独立构建核对</a></div>
 </div>
 <div class="season-lead"><strong>同一座营地，四次换季</strong><p class="note">中型海岸连续实机记录 · 季节循环，日期不归零</p></div>
@@ -208,7 +218,7 @@ body:has(dialog[open]){overflow:hidden}
 </section>
 </div>
 </main>
-<footer><div class="fine"><span>FOGTIDE　/　0.7.0 · 此页与手册可离线阅读，下载与 GitHub 链接需要仓库访问权限。</span><a href="#top">返回顶部 ↑</a></div></footer>
+<footer><div class="fine"><span>FOGTIDE　/　0.9.0 · 此页与手册可离线阅读，下载与 GitHub 链接需要联网。</span><a href="#top">返回顶部 ↑</a></div></footer>
 <dialog id="zoom" aria-label="实机原图"><img id="large" alt=""><div class="fine"><span id="caption"></span><button type="button" id="close">关闭　Esc</button></div></dialog>
 <script>
 'use strict'

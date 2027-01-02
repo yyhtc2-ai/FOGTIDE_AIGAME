@@ -102,7 +102,7 @@ export class Weather {
       a.fillStyle=c.dark||cave?'#04080d':wash;a.fillRect(0,0,w,h)
       a.globalCompositeOperation='destination-out'
       for(const s of sources){
-        this.circle(a,v.X(s.x),v.Y(s.z),r*s.radius,[[0,'#000'],[.85,'#000'],[1,'#0009']],SCALE_Z)
+        this.circle(a,v.sx(s),v.sy(s),r*s.radius,[[0,'#000'],[.85,'#000'],[1,'#0009']],SCALE_Z)
       }
       a.restore()
       g.globalAlpha=dim;g.drawImage(this.shadeCanvas,0,0,w,h);g.globalAlpha=1
@@ -135,7 +135,7 @@ export class Weather {
     }
     glow.globalCompositeOperation='screen'
     for(const source of sources){
-      const x=v.X(source.x),y=v.Y(source.z),radius=r*source.radius
+      const x=v.sx(source),y=v.sy(source),radius=r*source.radius
       glow.globalAlpha=source.halo
       this.circle(glow,x,y,radius,[[0,'#eb851a88'],[.43,'#ffb0394a'],[1,'#e98b1a00']],SCALE_Z)
       if(dim>.32){
@@ -145,8 +145,8 @@ export class Weather {
       }
     }
     if(glow!==g){
-      const cols=Math.ceil(w/r)+4,rows=Math.ceil(h/r/SCALE_Z)+4
-      const left=Math.floor(v.x-w/r/2)-1,top=Math.floor(v.z-h/r/SCALE_Z/2)-1
+      const cols=Math.ceil(v.spanX)+4,rows=Math.ceil(v.spanZ)+4
+      const left=Math.floor(v.x-v.spanX/2)-1,top=Math.floor(v.z-v.spanZ/2)-1
       if(this.lightMask?.width!==cols||this.lightMask.height!==rows)this.lightMask=fabric(cols,rows)
       const mask=this.lightMask.getContext('2d')!
       mask.clearRect(0,0,cols,rows)
@@ -156,14 +156,18 @@ export class Weather {
       }
       glow.globalAlpha=1
       glow.globalCompositeOperation='destination-in'
-      glow.drawImage(this.lightMask,v.X(left-.5),v.Y(top-.5),cols*r,rows*r*SCALE_Z)
+      glow.save()
+      glow.translate(v.X(left-.5,top-.5),v.Y(top-.5,left-.5))
+      glow.scale(r,r*SCALE_Z);glow.rotate(-v.angle.radians)
+      glow.drawImage(this.lightMask,0,0,cols,rows)
+      glow.restore()
       g.save();g.globalCompositeOperation='screen'
       g.drawImage(glow.canvas,0,0,w,h);g.restore()
     }
     glow.restore()
     for(const source of sources){
       const wick=source.radius<=5?this.wicks.find(p=>p.x===source.x&&p.z===source.z&&p.radius===source.radius):undefined
-      const x=wick?.screenX??v.X(source.x),y=wick?.screenY??v.Y(source.z),h=wick?0:r*source.focus
+      const x=wick?.screenX??v.sx(source),y=wick?.screenY??v.sy(source),h=wick?0:r*source.focus
       const flicker=reduce?1:.98+Math.sin(sec*13.8+x*.006)*.024+Math.sin(sec*4.5)*.034
       g.save()
       g.globalCompositeOperation='screen'
@@ -184,7 +188,7 @@ export class Weather {
       g.restore()
     }
     if(f.exposed){
-      const x=v.X(f.me.x),y=v.Y(f.me.z),due=f.me.nextDarkHit
+      const x=v.sx(f.me),y=v.sy(f.me),due=f.me.nextDarkHit
       const time=due===null?P.darkFirst:due-now
       const fraction=clamp(time/P.darkWarning,0,1)
       const width=r*(.55+1.65*(reduce?Math.ceil(fraction*3)/3:fraction))
@@ -236,10 +240,10 @@ export class Weather {
   /** The exact telegraph comes from the simulation, not a second set of attack stats. */
   aim(a:Aim,enemy:boolean,t:number,reduce:boolean,kind?:Species){
     const g=this.ink,v=this.v,r=this.pp
-    const angle=Math.atan2(a.d.z,a.d.x)
+    const angle=Math.atan2(a.d.z,a.d.x)-v.angle.radians
     const end=a.at-t
     const hue=a.tied?'#ffe6a4':enemy?'#ffb470':'#fff4b8'
-    g.save();g.translate(v.X(a.p.x),v.Y(a.p.z))
+    g.save();g.translate(v.sx(a.p),v.sy(a.p))
     g.scale(r,r*SCALE_Z);g.rotate(angle)
     g.beginPath()
     if(a.outline){
@@ -301,7 +305,7 @@ export class Weather {
       g.lineWidth=.06;g.strokeStyle=hue;g.stroke()
     }
     g.restore()
-    if(enemy&&!kind)this.caption(v.X(a.p.x),v.Y(a.p.z)+r*.38,(a.tied?'咬绳 ':'! ')+(Math.ceil(Math.max(0,end)/2)/10).toFixed(1)+' 秒',hue,.34)
+    if(enemy&&!kind)this.caption(v.sx(a.p),v.sy(a.p)+r*.38,(a.tied?'咬绳 ':'! ')+(Math.ceil(Math.max(0,end)/2)/10).toFixed(1)+' 秒',hue,.34)
   }
   caption(x:number,y:number,txt:string,color='#fff8dd',scale=.33,heavy=false){
     const g=this.ink
@@ -319,7 +323,7 @@ export class Weather {
       const a=clamp((t-p.at)/17,0,1)
       if(a>=1)continue
       g.globalAlpha=1-a**4
-      this.caption(v.X(p.x)+this.pp*.38,v.Y(p.z)-this.pp*(1.53+(reduce?0:a*.93)),p.value,p.color,.47,true)
+      this.caption(v.sx(p)+this.pp*.38,v.sy(p)-this.pp*(1.53+(reduce?0:a*.93)),p.value,p.color,.47,true)
     }
     g.globalAlpha=1
     if(hit+10>t&&hit>=0&&!reduce){

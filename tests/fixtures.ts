@@ -6,6 +6,7 @@ import path from 'node:path'
 import {cpSync,mkdirSync,mkdtempSync,copyFileSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {at,east,box,HZ,rope,pos,north,origin,type Size,type Gear} from '../packages/contracts'
+import {soloCast} from '../packages/contracts/roster'
 import {newWorld,still,Session} from '../packages/core/world'
 import {stack,invariant,amount,swapGear,fillBucket} from '../packages/core/items'
 import {project} from '../packages/core/project'
@@ -15,6 +16,27 @@ import {disk} from '../apps/desktop/storage'
 import {Saves} from '../packages/core/saves'
 
 const seed='FOG-01'
+export const fieldCast=soloCast.map(({id,name})=>({id,name}))
+/** Equalize just the two tools for keyboard comparisons. Use each actor's own attributes and clothing. */
+export function makeSoloField(run:string,actor:string){
+  assert(/^[\w-]+$/.test(run)&&fieldCast.some(q=>q.id===actor))
+  const root=path.resolve('build','proof',run)
+  mkdirSync(root,{recursive:true})
+  const profile=mkdtempSync(path.join(root,'solo-'+actor+'-')),files=path.join(profile,'SoloDebug')
+  const id='field-'+actor,s=newWorld({size:'medium',seed,tutorial:true,soloActor:actor},id)
+  const h=s.player,p=h.pack
+  p.gear.mainHand=null
+  p.bag=p.bag.map(q=>q?.id==='hatchet'||q?.id==='spear'?null:q)
+  assert(!p.bag[8]&&!p.bag[9])
+  p.bag[8]=s.make('hatchet')
+  p.bag[9]=s.make('spear')
+  assert.equal(s.w.humans.length,1)
+  assert(invariant(h))
+  const db=new Saves(disk(files),true)
+  db.save(s,true);db.save(s)
+  return {profile,id,seed,snapshot:()=>new Saves(disk(files),true).read(id)!.world}
+}
+
 export function signalSample(run:string,source:string,pact=false){
   assert(/^[\w-]+$/.test(run)&&/^sailing-[\w-]+$/.test(source))
   const root=path.resolve('build','proof',run)
@@ -71,7 +93,7 @@ export function makeFixture(run:string,kind:Sample,size:Size='medium',prepare?:(
     h.pack.gear.mainHand=h.pack.bag[0]
     h.pack.gear.offHand=h.pack.bag[3]
     h.pack.bag[0]=stack('hammer',1,'hammer',0)
-    for(let i=1;i<10;i++)h.pack.bag[i]=stack(i===3?'tideleaf':'rush',1,'f'+i,s.t)
+    for(let i=1;i<h.pack.bag.length;i++)h.pack.bag[i]=stack(i===3?'tideleaf':'rush',1,'f'+i,s.t)
     assert(invariant(h))
   }
   if(kind==='forge'){

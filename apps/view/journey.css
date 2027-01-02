@@ -1,0 +1,73 @@
+/* Character selection shares the title screen's palette and paper frame. */
+#title:not([hidden])~#board:has(.newgame){justify-content:center;padding-inline:2.4vw;background:linear-gradient(#091c2388,#091c23bd)}
+.panel.newgame{
+  --u:min(1rem,1.36vw,2.22vh);--wide:calc(69.6 * var(--u));
+  padding:calc(1.52 * var(--u)) calc(1.8 * var(--u));
+  font-size:var(--u);background:radial-gradient(ellipse at 31% 0,#315456b8,transparent 73%),#102c30f7
+}
+.large .panel.newgame{font-size:calc(1.25 * var(--u))}
+.panel.newgame header{align-items:center;margin:0 0 calc(1.1 * var(--u))}
+.journeyTitle{display:flex;align-items:center;gap:.75em}
+.journeyTitle .crest{width:2.62em;height:2.62em;color:var(--gold)}
+.journeyTitle h2{font-size:2em;letter-spacing:.08em}
+.journeyTitle span{border-left:1px solid var(--line);padding-left:1em;letter-spacing:.22em;font-size:.9em;color:var(--gold)}
+.newgame .pickHint{font-size:.88em;margin-left:auto;margin-right:1em}
+.party{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:calc(.72 * var(--u))}
+.party .survivor{
+  --shore:#eed8a7;--sky:#cc996b;--land:#664437;
+  min-width:0;position:relative;align-items:stretch;justify-content:flex-start;flex-direction:column;gap:0;
+  white-space:normal;padding:0 0 .64em;color:var(--fg);border-color:#88afa882;background:#0d2528bf
+}
+.survivor[data-act$=":cen"]{--shore:#dbd4a5;--sky:#83aaa0;--land:#224d45}
+.survivor[data-act$=":he"]{--shore:#f6d5bb;--sky:#dca49c;--land:#733d41}
+.survivor[data-act$=":lu"]{--shore:#cfdfd5;--sky:#7299af;--land:#24435c}
+.survivor[data-act$=":yan"]{--shore:#e9cbb8;--sky:#928dac;--land:#403955}
+.newgame .survivor[aria-pressed=true]{
+  background:linear-gradient(165deg,#2e5049,#28443f);border-color:#ffd384;
+  box-shadow:0 0 0 1px var(--gold),0 .3em 1em #0b222678,inset 0 0 0 1px var(--gold)
+}
+.coastArt{position:relative;display:block;height:calc(9.45 * var(--u));color:var(--land);background:linear-gradient(154deg,var(--sky),var(--shore) 74%);overflow:hidden}
+.coastArt svg{position:absolute;inset:0;width:100%;height:100%}
+.coastArt canvas{position:absolute;bottom:-.08em;height:105%;left:50%;transform:translateX(-50%);filter:drop-shadow(.09em .15em .09em #102c3033)}
+.coastArt .index{position:absolute;top:.6em;left:.78em;font:700 .94em var(--latin);letter-spacing:.09em;color:#162d30}
+.coastArt .chosen{display:none;position:absolute;right:.46em;top:.4em;width:1.54em;height:1.54em;border-radius:50%;background:#153739;color:var(--gold);font-weight:800;line-height:1.55;box-shadow:0 0 0 1px var(--gold)}
+.survivor[aria-pressed=true] .chosen{display:block}
+.signature{display:flex;align-items:center;justify-content:center;gap:.58em;padding:.69em 0 .29em}
+.signature b{font:700 1.45em/1.22 var(--serif);letter-spacing:.07em}
+.signature span{font-size:.85em;color:var(--gold);border-left:1px solid var(--line);padding-left:.65em}
+.temper{font-size:.84em;color:#a1dfca;letter-spacing:.09em}
+.bio{font-size:.85em;line-height:1.56;color:#e7e9d9;text-align:center;margin:.55em .92em .78em;flex:1;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
+.abilities{border-top:1px solid #8faca455;margin:0 .86em;padding-top:.63em;display:flex;align-items:center;justify-content:space-around;color:var(--dim);font-size:.81em}
+.abilities b{font:700 1.3em var(--latin);color:var(--cream);margin-left:.18em}
+.newgame .journeyOptions{display:grid;grid-template-columns:1.32fr 1.14fr .76fr;gap:1.2em;margin-block:calc(1.16 * var(--u)) calc(1.12 * var(--u))}
+.journeyOptions h3,.journeyOptions label{font:600 .89em/1.45 var(--body);letter-spacing:.05em;color:#d1e1d7}
+.journeyOptions label{display:block;min-width:0}
+.journeyOptions h3{margin-bottom:.43em}
+.journeyOptions .sizes,.journeyOptions .modes{gap:.34em;flex-wrap:nowrap}
+.newgame .journeyOptions button,.newgame .journeyOptions input{font-size:.87em;height:2.84em;min-height:0;padding:.36em .24em;flex:1;gap:.45em}
+.journeyOptions button b{font:400 1em var(--latin);opacity:.9}
+.newgame .journeyOptions input{display:block;font:400 .98em var(--body);margin-top:.43em;padding-inline:.72em;width:100%;border-color:#88afa882;background:#102629d9;color:var(--fg)}
+.newgame .journeyOptions input::placeholder{color:var(--dim);opacity:.9}
+.panel.newgame footer{border-top:1px solid var(--line);margin:0;padding-top:calc(.88 * var(--u))}
+.newgame .lead{font-size:.93em}
+.newgame .lead b{color:var(--gold);font-size:1.18em}
+.newgame footer .hint{margin-top:.15em;font-size:.8em}
+.newgame footer button{font-size:1.04em;min-width:11em;min-height:2.8em;letter-spacing:.04em}
+.large .coastArt{height:calc(8.7 * var(--u))}
+.large .signature{padding-top:.48em}
+.large .bio{margin:.38em .68em .54em;line-height:1.44}
+.large .newgame .journeyOptions{gap:.72em;margin-block:.84em}
+.large .newgame .journeyOptions button{gap:.3em}
+@media (max-width:1000px), (max-aspect-ratio: 5/4){
+  .panel.newgame{--u:min(1rem,1.52vw,2.22vh)}
+  .newgame .journeyOptions{gap:.55em}
+  .newgame .journeyOptions button b{display:none}
+  .bio{margin-inline:.78em}
+}
+@media (max-width:760px){
+  .panel.newgame{--u:14px}
+  .party{grid-template-columns:repeat(auto-fit,minmax(146px,1fr))}
+  .newgame .journeyOptions{grid-template-columns:1fr}
+  .newgame .pickHint,.journeyTitle span{display:none}
+  .newgame footer{flex-wrap:wrap}
+}

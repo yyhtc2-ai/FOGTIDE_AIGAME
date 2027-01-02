@@ -219,4 +219,54 @@ test('pending path blocked: no skipped generation, no absolute profile path in t
   assert.equal(new Saves(io).read(id)!.rev,b.rev)
   assert.equal(db.read(id)!.world.t,s.t-9)
 })
+function editPage(io:SaveIO,slot:FileName,amend:(w:World)=>void){
+  const page=JSON.parse(io.read(id,slot)!)
+  const w:World=JSON.parse(page.json)
+  amend(w)
+  page.json=JSON.stringify(w);page.checksum=io.hash(page.rev+':'+page.json)
+  io.replace(id,slot,JSON.stringify(page))
+}
+test('a different catalog cannot be resumed, retried or silently rewritten',(io,dir)=>{
+  const s=sample(),db=new Saves(io)
+  db.save(s,true);advance(s,10);db.save(s)
+  for(const slot of ['a','dawn-a'] as const)editPage(io,slot,w=>{w.config='obsolete'})
+  const original=branchCopy(dir),rt=new Runtime(io,()=>{})
+  assert(!rt.s)
+  const meta=new Saves(io).meta()
+  assert(!meta.ready&&!meta.dawn);assert.match(meta.problem!,/新旅程/)
+  for(const k of ['resume','retry'] as const){
+    rt.handle({k});assert(!rt.s)
+    assert.equal(io.latest(),id);assert.deepEqual(io.branches(),[id])
+    assert.deepEqual(branchCopy(dir),original)
+  }
+  rt.handle({k:'enter',init})
+  assert(rt.s)
+  assert.notEqual(io.latest(),id)
+  assert(new Saves(io).meta().ready)
+  assert.deepEqual(branchCopy(dir),original)
+})
+test('an unknown role cannot be rebound to a different survivor',(io,dir)=>{
+  const s=newWorld({...init,soloActor:'lu'},id)
+  new Saves(io,true).save(s)
+  editPage(io,'a',w=>{w.humans[0].id='retired-actor'})
+  const original=branchCopy(dir)
+  assert.throws(()=>new Saves(io,true).read(id),/单人测试角色/)
+  assert.deepEqual(branchCopy(dir),original)
+})
+test('mismatched format, map or catalog blocks fallback to a different ruleset',(io,dir)=>{
+  const s=newWorld({...init,soloActor:'he'},id)
+  const db=new Saves(io,true);db.save(s);db.save(s)
+  const read=()=>new Saves(io,true).read(id)
+  assert.deepEqual(read()?.world.humans[0].pack,JSON.parse(JSON.stringify(s.player.pack)))
+  const current=io.read(id,'b')!
+  const cases:((w:World)=>void)[]=[w=>w.schema=FORMAT-1,w=>w.region.ver--,w=>w.config='different']
+  for(const change of cases){
+    io.replace(id,'b',current);editPage(io,'b',change)
+    const original=branchCopy(dir)
+    assert.throws(read,/版本或配置/)
+    assert.throws(()=>new Saves(io,true).save(s),/版本或配置/)
+    assert.deepEqual(branchCopy(dir),original)
+  }
+})
+
 console.log('STORAGE',passed,'passed ·',path.relative(process.cwd(),root))

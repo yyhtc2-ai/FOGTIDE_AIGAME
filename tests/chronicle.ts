@@ -48,7 +48,7 @@ function pilot(){
   if(!(tidy||rearm)||s.t<=start||s.t%HZ||s.player.down!==null)return false
   const h=s.player
   if(!w.auto){press({k:'control',enabled:true,policy:'guard'});return false}
-  if(!tidy||s.clock.local<tidyAfter*HZ||s.clock.local>=30*HZ||h.action||h.dashLeft||s.t<h.recovery)return false
+  if(!tidy||s.clock.local<tidyAfter*HZ||s.clock.local>=30*HZ||h.action||s.t<h.recovery)return false
   const p=h.pack,idx=p.bag.findIndex(g=>g?.fresh&&g.n>valid(g,s.t))
   if(idx<0)return false
   const cell=p.bag[idx]!

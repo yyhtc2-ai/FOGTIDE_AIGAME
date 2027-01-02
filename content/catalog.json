@@ -36,10 +36,6 @@
     "warmZone": 7,
     "sprint": 6,
     "swing": 8,
-    "dash": 18,
-    "dashM": 1.6,
-    "dashCd": 1.2,
-    "dashTime": 0.2,
     "restWait": 1,
     "regen": 10,
     "lowFood": 20,
@@ -71,10 +67,6 @@
     "hammerWind": 0.5,
     "hammerRest": 0.75,
     "hammerUses": 25,
-    "fistHit": 4,
-    "fistM": 1,
-    "fistWind": 0.2,
-    "fistRest": 0.4,
     "accept": 50,
     "counter": 30,
     "confirm": 20,
@@ -141,21 +133,21 @@
       "name": "小型",
       "size": 256,
       "chunk": 32,
-      "npc": 12,
+      "npc": 4,
       "chunks": 64
     },
     "medium": {
       "name": "中型",
       "size": 384,
       "chunk": 32,
-      "npc": 18,
+      "npc": 4,
       "chunks": 144
     },
     "large": {
       "name": "大型",
       "size": 512,
       "chunk": 32,
-      "npc": 24,
+      "npc": 4,
       "chunks": 256
     }
   },
@@ -168,7 +160,8 @@
       "mind": 70,
       "trust": null,
       "loyalty": null,
-      "rule": "唯一可手控。托管优先守灯、救人"
+      "rule": "守灯人。守营时优先照料灯火与伤员",
+      "intro": "随身带斧和潮叉，砍树迎敌两不误。"
     },
     "cen": {
       "name": "阿岑",
@@ -178,7 +171,8 @@
       "mind": 45,
       "trust": 60,
       "loyalty": null,
-      "rule": "优先运柴，拒走已淹没浅滩"
+      "rule": "优先运柴，拒走已淹没浅滩",
+      "intro": "手持片石斧，体能最高，五秒砍一棵树。"
     },
     "he": {
       "name": "禾青",
@@ -188,7 +182,8 @@
       "mind": 90,
       "trust": 55,
       "loyalty": null,
-      "rule": "先救伤员，拒绝处决投降者"
+      "rule": "先救伤员，拒绝处决投降者",
+      "intro": "带两卷苔布和潮菜，方便救人、备餐。"
     },
     "lu": {
       "name": "陆栖",
@@ -198,7 +193,8 @@
       "mind": 85,
       "trust": 35,
       "loyalty": null,
-      "rule": "中立。先探路，见险留标记"
+      "rule": "中立。先探路，见险留标记",
+      "intro": "带潮叉、盐渍果和引火束，适合远行。"
     },
     "yan": {
       "name": "砚九",
@@ -208,87 +204,8 @@
       "mind": 80,
       "trust": 25,
       "loyalty": 30,
-      "rule": "敌方。照顾同伴比高报酬重要"
-    },
-    "shao": {
-      "name": "邵锋",
-      "role": "巡守",
-      "traits": "守序，多疑",
-      "fitness": 90,
-      "mind": 55,
-      "trust": 15,
-      "loyalty": 70,
-      "rule": "敌方。保护库房，拒绝无担保的承诺"
-    },
-    "shi": {
-      "name": "石芦",
-      "role": "采石工",
-      "traits": "沉着，惜力",
-      "fitness": 90,
-      "mind": 50,
-      "trust": 40,
-      "loyalty": null,
-      "rule": "中立。确认无落岩后才凿铁砂"
-    },
-    "bai": {
-      "name": "白栎",
-      "role": "制衣师",
-      "traits": "细致，护弱",
-      "fitness": 45,
-      "mind": 90,
-      "trust": 35,
-      "loyalty": null,
-      "rule": "中立。优先为受冻者补衣"
-    },
-    "jiao": {
-      "name": "鲛七",
-      "role": "渔人",
-      "traits": "果断，识潮",
-      "fitness": 75,
-      "mind": 65,
-      "trust": 30,
-      "loyalty": null,
-      "rule": "中立。封路前收网，不在潮道久留"
-    },
-    "du": {
-      "name": "杜衡",
-      "role": "炭工",
-      "traits": "稳重，守火",
-      "fitness": 85,
-      "mind": 55,
-      "trust": 35,
-      "loyalty": null,
-      "rule": "中立。先补守夜燃料，保留树根"
-    },
-    "pu": {
-      "name": "蒲米",
-      "role": "厨师",
-      "traits": "热心，节俭",
-      "fitness": 55,
-      "mind": 80,
-      "trust": 45,
-      "loyalty": null,
-      "rule": "中立。优先使用将变质的鲜贝"
-    },
-    "chi": {
-      "name": "迟舟",
-      "role": "渡工",
-      "traits": "守规，谨慎",
-      "fitness": 80,
-      "mind": 75,
-      "trust": 20,
-      "loyalty": 60,
-      "rule": "东堤。先救落水者，不带人闯封路"
-    },
-    "wen": {
-      "name": "闻砂",
-      "role": "拾荒者",
-      "traits": "机警，重利",
-      "fitness": 65,
-      "mind": 85,
-      "trust": 20,
-      "loyalty": 55,
-      "rule": "东堤。先探残骸，不抢有主的箱子"
+      "rule": "东堤修械师。先备好风井药物和两个铺位，确认后才搬家",
+      "intro": "带三份废铜和两根草绳，便于制作。"
     }
   },
   "slots": {
@@ -302,11 +219,11 @@
   },
   "items": {
     "brush": {
-      "name": "枯枝堆",
+      "name": "树木",
       "stack": 0,
       "grams": 0,
       "life": 0,
-      "detail": "地物，不可直接搬走"
+      "detail": "装备片石斧砍树，保留树根可再生"
     },
     "rush": {
       "name": "灯草",
@@ -345,7 +262,7 @@
     },
     "clam": {
       "name": "贝肉",
-      "stack": 4,
+      "stack": 20,
       "grams": 200,
       "life": 480,
       "detail": "鲜贝变质后只可做诱饵"
@@ -629,6 +546,55 @@
       "grams": 500,
       "life": 0,
       "detail": "引开剪绳獭"
+    },
+    "plank": {
+      "name": "潮杉板",
+      "stack": 10,
+      "grams": 800,
+      "life": 0,
+      "detail": "刨平的硬木板，建造榫木箱和冰盐柜。"
+    },
+    "locker": {
+      "name": "榫木箱",
+      "stack": 0,
+      "grams": 0,
+      "life": 0,
+      "detail": "九格储物，开箱后可直接取料制作。"
+    },
+    "cooler": {
+      "name": "冰盐柜",
+      "stack": 0,
+      "grams": 0,
+      "life": 0,
+      "detail": "九格冷藏，只收易腐食材与食物，腐坏速度减半。"
+    },
+    "satchel": {
+      "name": "苇编挎包",
+      "stack": 1,
+      "grams": 450,
+      "life": 0,
+      "detail": "占用衣槽，提供八格收纳。卸下时保留内容，不能放进箱子。"
+    },
+    "drawing": {
+      "name": "榫木箱图纸",
+      "stack": 1,
+      "grams": 20,
+      "life": 0,
+      "detail": "右键研读，学会榫木箱的做法。已掌握时不会消耗。"
+    },
+    "chowder": {
+      "name": "海湾杂烩",
+      "stack": 4,
+      "grams": 350,
+      "life": 480,
+      "detail": "石臼锅四格慢煮，恢复 42 饱食。"
+    },
+    "mash": {
+      "name": "杂菜糊",
+      "stack": 4,
+      "grams": 250,
+      "life": 480,
+      "detail": "搭配欠佳的四格料理，恢复 10 饱食。"
     }
   },
   "wear": {
@@ -691,6 +657,12 @@
       "anchor": "腰侧",
       "feedback": "灯壳随步摆动；亮灯才有光斑",
       "rule": "初始空。树脂 1 份照 90 秒，不供暖；卸下保留余量"
+    },
+    "satchel": {
+      "slot": "body",
+      "anchor": "肩带",
+      "feedback": "苇包斜挂在腰侧",
+      "rule": "衣槽与蓑衣互斥，格内物品随包移动"
     }
   },
   "recipes": {
@@ -699,20 +671,16 @@
       "inputs": [
         {
           "id": "twig",
-          "n": 2
+          "n": 1
         },
         {
           "id": "flake",
           "n": 1
-        },
-        {
-          "id": "cord",
-          "n": 1
         }
       ],
-      "seconds": 3,
+      "seconds": 1,
       "amount": 1,
-      "info": "24 次劈柴，阿岑起始自带一把"
+      "info": "沿营地小径拾枝条与石片。空手制作会直接装备，可砍树 24 次。"
     },
     "cord": {
       "station": "手作",
@@ -722,7 +690,7 @@
           "n": 2
         }
       ],
-      "seconds": 2,
+      "seconds": 1,
       "amount": 1,
       "info": "制作工具、扎架"
     },
@@ -736,7 +704,7 @@
       ],
       "seconds": 5,
       "amount": 1,
-      "info": "按体能修正。入灯加20秒"
+      "info": "每砍倒一棵树得一捆干柴。按体能修正，入灯加20秒"
     },
     "tinder": {
       "station": "手作",
@@ -750,9 +718,9 @@
           "n": 1
         }
       ],
-      "seconds": 2,
+      "seconds": 1,
       "amount": 1,
-      "info": "副手火把，照明 45 秒，不供暖"
+      "info": "空副手自动举火，照明 45 秒。营地松林附近可采树脂。"
     },
     "pot": {
       "station": "手作",
@@ -766,7 +734,7 @@
           "n": 2
         }
       ],
-      "seconds": 6,
+      "seconds": 1,
       "amount": 1,
       "info": "固定烹饪，需位于点亮的灯旁"
     },
@@ -782,7 +750,7 @@
           "n": 1
         }
       ],
-      "seconds": 6,
+      "seconds": 1,
       "amount": 2,
       "info": "每碗饱食加30，保鲜1天"
     },
@@ -798,7 +766,7 @@
           "n": 2
         }
       ],
-      "seconds": 6,
+      "seconds": 1,
       "amount": 1,
       "info": "两槽，每槽60秒湿柴转干柴"
     },
@@ -814,7 +782,7 @@
           "n": 1
         }
       ],
-      "seconds": 3,
+      "seconds": 1,
       "amount": 1,
       "info": "救起1人或为清醒者回复25生命"
     },
@@ -834,7 +802,7 @@
           "n": 1
         }
       ],
-      "seconds": 4,
+      "seconds": 1,
       "amount": 1,
       "info": "近战18伤害，耐久30击"
     },
@@ -843,20 +811,20 @@
       "inputs": [
         {
           "id": "twig",
-          "n": 6
-        },
-        {
-          "id": "flake",
           "n": 4
         },
         {
-          "id": "cord",
+          "id": "flake",
           "n": 2
+        },
+        {
+          "id": "cord",
+          "n": 1
         }
       ],
-      "seconds": 10,
+      "seconds": 1,
       "amount": 1,
-      "info": "加工桥板与灯芯组件"
+      "info": "在台边首次研制，学会后可随身制作。潮棱镜每次都要回台打磨。"
     },
     "bridge": {
       "station": "铆钉台",
@@ -874,7 +842,7 @@
           "n": 1
         }
       ],
-      "seconds": 8,
+      "seconds": 1,
       "amount": 1,
       "info": "跨过一格浅水，不能架在深渊上"
     },
@@ -894,7 +862,7 @@
           "n": 2
         }
       ],
-      "seconds": 8,
+      "seconds": 1,
       "amount": 1,
       "info": "衣槽装备，寒意累积减半"
     },
@@ -914,7 +882,7 @@
           "n": 1
         }
       ],
-      "seconds": 12,
+      "seconds": 1,
       "amount": 1,
       "info": "修复一座副灯的消耗件"
     },
@@ -930,7 +898,7 @@
           "n": 1
         }
       ],
-      "seconds": 5,
+      "seconds": 1,
       "amount": 1,
       "info": "仅作营地提示，不扩大听众范围"
     },
@@ -946,7 +914,7 @@
           "n": 1
         }
       ],
-      "seconds": 4,
+      "seconds": 1,
       "amount": 1,
       "info": "提供一个留宿位，招募时预留"
     },
@@ -962,7 +930,7 @@
           "n": 1
         }
       ],
-      "seconds": 4,
+      "seconds": 1,
       "amount": 1,
       "info": "头部装备，老汀开局佩戴"
     },
@@ -978,7 +946,7 @@
           "n": 1
         }
       ],
-      "seconds": 5,
+      "seconds": 1,
       "amount": 1,
       "info": "足部装备，替换双脚外观"
     },
@@ -994,7 +962,7 @@
           "n": 1
         }
       ],
-      "seconds": 4,
+      "seconds": 1,
       "amount": 1,
       "info": "主手持桶，容量 1 份淡水"
     },
@@ -1014,7 +982,7 @@
           "n": 1
         }
       ],
-      "seconds": 8,
+      "seconds": 1,
       "amount": 1,
       "info": "腰挂。初始空，树脂 1 份照明 90 秒"
     },
@@ -1030,7 +998,7 @@
           "n": 2
         }
       ],
-      "seconds": 5,
+      "seconds": 1,
       "amount": 1,
       "info": "所有人开局装备，最多背 6 捆干柴"
     },
@@ -1046,7 +1014,7 @@
           "n": 3
         }
       ],
-      "seconds": 8,
+      "seconds": 1,
       "amount": 1,
       "info": "主手装备并锁副手，伤害 24，耐久 25"
     },
@@ -1062,7 +1030,7 @@
           "n": 1
         }
       ],
-      "seconds": 3,
+      "seconds": 1,
       "amount": 1,
       "info": "食用恢复 20 饱食"
     },
@@ -1082,7 +1050,7 @@
           "n": 1
         }
       ],
-      "seconds": 6,
+      "seconds": 1,
       "amount": 1,
       "info": "食用恢复 35 饱食"
     },
@@ -1098,17 +1066,77 @@
           "n": 1
         }
       ],
-      "seconds": 4,
+      "seconds": 1,
       "amount": 1,
       "info": "引开剪绳獭"
+    },
+    "plank": {
+      "station": "铆钉台",
+      "inputs": [
+        {
+          "id": "hardwood",
+          "n": 4
+        }
+      ],
+      "amount": 1,
+      "info": "手动伐木后拾取硬木，或前往北林采集。",
+      "seconds": 1
+    },
+    "locker": {
+      "station": "铆钉台",
+      "inputs": [
+        {
+          "id": "plank",
+          "n": 3
+        }
+      ],
+      "amount": 1,
+      "info": "九格储物。拆除时物品原样落地，另返两块板。",
+      "seconds": 1
+    },
+    "cooler": {
+      "station": "铆钉台",
+      "inputs": [
+        {
+          "id": "plank",
+          "n": 1
+        },
+        {
+          "id": "copper",
+          "n": 2
+        },
+        {
+          "id": "salt",
+          "n": 3
+        }
+      ],
+      "amount": 1,
+      "info": "仅收易腐食材和食物。柜内保鲜时长翻倍。",
+      "seconds": 1
+    },
+    "satchel": {
+      "station": "铆钉台",
+      "inputs": [
+        {
+          "id": "rush",
+          "n": 4
+        },
+        {
+          "id": "twig",
+          "n": 4
+        }
+      ],
+      "amount": 1,
+      "info": "占用身体槽，增加八格。卸下后物品随包保存。",
+      "seconds": 1
     }
   },
   "resources": {
     "brush": {
       "kind": "地物",
-      "where": "北林",
+      "where": "营地、北林和野外树木",
       "rule": "留根次晨补 1；拔根需补栽后等两日",
-      "use": "持斧采集干柴"
+      "use": "持斧砍树获得干柴"
     },
     "rush": {
       "kind": "素材",
@@ -1172,8 +1200,8 @@
     },
     "bundle": {
       "kind": "采集产物",
-      "where": "枯枝堆",
-      "rule": "每堆产 1 捆，不能凭空再生",
+      "where": "砍树",
+      "rule": "每棵产 1 捆，保留树根可再生",
       "use": "风箱灯燃料，湿柴须先烘干"
     },
     "water": {
@@ -1350,7 +1378,7 @@
     },
     "recruit": {
       "name": "招募",
-      "sample": "砚九，带同伴来营地养伤吧。",
+      "sample": "砚九，来营地一起守灯吧。",
       "needs": "对象、条件",
       "done": "对方同意并确认后入队",
       "fail": "拒绝有原因及冷却"
@@ -1542,16 +1570,6 @@
     }
   },
   "weapons": {
-    "fist": {
-      "name": "空手",
-      "damage": 4,
-      "rangeM": 1,
-      "angleDeg": 70,
-      "windup": 0.2,
-      "recovery": 0.4,
-      "stamina": 8,
-      "durability": null
-    },
     "spear": {
       "name": "潮叉",
       "damage": 18,
@@ -1573,5 +1591,5 @@
       "durability": 25
     }
   },
-  "fingerprint": "46c15933e2d509d6dfee49882d02106d0f099d50ec27ec3da5c5ca97b729aa3a"
+  "fingerprint": "4a0d4359aba409a1bb41d7a239b2e21eeb444ea408cc4bbf3c567a3a88623f87"
 }

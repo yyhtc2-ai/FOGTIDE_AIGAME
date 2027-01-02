@@ -15,6 +15,8 @@ const file=(name,leaf)=>{
 }
 const read=async (name,leaf)=>JSON.parse(await readFile(file(name,leaf),'utf8'))
 const {version}=JSON.parse(await readFile('package.json','utf8'))
+const {people,sizes}=JSON.parse(await readFile('content/catalog.json','utf8'))
+assert.deepEqual(Object.keys(people),['keeper','cen','he','lu','yan'])
 const inputs=await identify(arg('exe','dist/FOGTIDE-win32-x64/FOGTIDE.exe'))
 assert.equal(inputs.guide,await sha('docs/guide.pdf'))
 const byRelease=x=>assert.deepEqual(x,inputs,'Not the tested Windows binary')
@@ -86,7 +88,8 @@ async function regional(){
     const x=video.find(match),y=logic.find(match)
     assert(x&&y)
     for(const k of ['people','visible','t','x','z'])assert.equal(x[k],y[k])
-    assert.equal(x.people,({small:13,medium:19,large:25})[size])
+    assert.equal(x.people,sizes[size].npc+1)
+    assert.equal(x.people,Object.keys(people).length)
     const {frame,takeover,alloc,loadMs,snapshotBytes,dimensions}=x
     assert(dimensions[4]===1&&Math.abs(dimensions[0]-1920)<=2&&Math.abs(dimensions[1]-1080)<=2)
     assert(takeover.n===Math.floor(g.seconds/5)&&x.end>x.t+g.seconds*17&&y.steps===s.seconds*20)

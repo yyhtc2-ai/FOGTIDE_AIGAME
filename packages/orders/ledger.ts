@@ -1,9 +1,10 @@
 import {
-  C,P,HZ,DAY,lamp,origin,box,well,pier,east,north,at,clamp,dist,dist2,keys,pos,mmss,isKey,
+  C,P,HZ,DAY,lamp,origin,box,pier,east,north,at,clamp,dist,dist2,keys,pos,mmss,isKey,
   type Position,type Order,type Human,type Draft,type Item,type Box,type Deposit,type Proposal,type Job,type Recipe
 } from '../contracts'
-import {Session,human,planAt,standing,follow,stopJob,still} from '../core/world'
-import {swapGear,cap,weight,room,woodRoom,transfer,amount,consume,fork,insert,receive,takeAt,valid,food,nameOf,copyStack} from '../core/items'
+import {Session,planAt,standing,follow,stopJob,still} from '../core/world'
+import {swapGear,carryLimit,weight,room,woodRoom,transfer,amount,consume,fork,insert,receive,takeAt,valid,food,nameOf,copyStack} from '../core/items'
+import {workSpot} from '../core/forest'
 import {feed,deliverWater,beginCraft,craftCheck,finishWork,gatherSeconds,startHarvest} from '../core/work'
 import {retireOrder,beginAid,canReachPatient} from '../core/life'
 import {parse} from './parse'
@@ -19,8 +20,9 @@ const defaultDue=(s:Session,d:Draft)=>{
   return d.deadline==='dawn'?dawn:d.deadline==='dusk'||(!s.clock.dark&&d.intent==='gather')?dawn-DAY+s.clock.night:dawn
 }
 export function acceptScore(s:Session,h:Human,d:Draft,risk=0,conflict=false){
-  const role=h.duty||h.role
-  const expert=(d.purpose==='KEEP'&&(h.base==='he'||h.base==='cen'))||
+  const post=s.post(h)
+  const role=h.duty||C.people[post].role
+  const expert=(d.purpose==='KEEP'&&(post==='he'||post==='cen'))||
     (d.intent==='gather'&&d.item==='water'&&(h.pack.gear.mainHand?.id==='bucket'||amount(h.pack.bag,'bucket')>0))||
     (d.intent==='gather'&&d.item==='bundle'&&/伐木|炭工|采集|备柴/.test(role))||
     (d.intent==='gather'&&/药师|渔人|采石|拾荒|采集/.test(role))||
@@ -56,7 +58,7 @@ function path(s:Session,h:Position,goal:Position,low:boolean){
 function takeQty(h:Human,item:Item){
   if(item==='bundle')return woodRoom(h)
   const w=C.items[item].grams
-  return w?Math.min(room(h.pack.bag,item),Math.floor((cap(h)-weight(h.pack))/w)):0
+  return w?Math.min(room(h.pack.bag,item),Math.floor((carryLimit(h)-weight(h.pack))/w)):0
 }
 function prepareHands(h:Human,d:Draft){
   const tool=d.intent==='gather'?(d.item==='bundle'?'hatchet':d.item==='water'?'bucket':null):null
@@ -96,7 +98,7 @@ export function estimate(s:Session,h:Human,d:Draft):Estimate{
         return {...result,key:pot.key,goal:pos(pot),route,n:1,end:s.t+steps,steps,seconds:Math.ceil(steps/HZ)}
       }
       if(d.goal==='inHand')return fail('桶里没水，先让我去风井打水吧。')
-      if(weight(h.pack)+C.items.water.grams>cap(h))return fail('还差 1 kg 余重，打不了水。')
+      if(weight(h.pack)+C.items.water.grams>carryLimit(h))return fail('还差 1 kg 余重，打不了水。')
       depot=pot
     }
     const patches=availablePatches(s,h,d)
@@ -114,16 +116,18 @@ export function estimate(s:Session,h:Human,d:Draft):Estimate{
     while(patches.length&&result.n<max){
       if(stops.length)patches.sort((a,b)=>dist2(a,here)-dist2(b,here))
       const node=patches.shift()!
-      const trip=path(s,here,node,low),back=path(s,node,depot,low)
+      const spot=workSpot(s.land,node,here)
+      if(!spot)continue
+      const trip=path(s,here,spot,low),back=path(s,spot,depot,low)
       if(!trip||!back)continue
-      const there=travel(here,trip),remaining=travel(node,back)+P.unload*HZ
+      const there=travel(here,trip),remaining=travel(spot,back)+P.unload*HZ
       const interval=Math.round(gatherSeconds(h,node.item)*HZ)
       const n=Math.min(s.available(node.key,h.id,node.count),max-result.n,
         Math.floor((latest-s.t-work-there-remaining)/interval))
       if(n<1){if(stops.length)continue;break}
-      if(!stops.length){result.route=trip;result.key=node.key;result.goal=pos(node)}
+      if(!stops.length){result.route=trip;result.key=node.key;result.goal=pos(spot)}
       work+=there+n*interval;result.n+=n;result.steps=work+remaining
-      stops.push({key:node.key,n});here=node
+      stops.push({key:node.key,n});here=spot
       // If time, not stock, capped this stop, keep the quoted return path.
       if(n<s.available(node.key,h.id,node.count))break
     }
@@ -258,14 +262,6 @@ function amend(s:Session,h:Human,d:Draft){
 const tradeTalk:Partial<Record<Human['base'],string>>={
   lu:'看见西北的白牙盐洞了吗？两片镜片能磨一枚潮棱镜，独自去要带灯。',
   yan:'铆钉台旁边留些空地。不然凑够料，桥也搭不出去。',
-  shao:'我守的是一仓人的口粮。退到桩子外面，咱们还好商量。',
-  shi:'落石不响了再动锤。出去找铜，先腾一个背包格。',
-  bai:'伤员先穿。六把灯草、三份绒羽、两条草绳，去铆钉台找我缝。',
-  jiao:'潮水一漫上沙脊就收网。滩上那一只贝，不值得折回去。',
-  du:'最后一捆柴照样能砍。只要不拔根，林子就还能养人。',
-  pu:'潮菜两份，贝肉一份。今晚吃的先下锅，存不住的别等明早。',
-  chi:'潮口封了就回高路。要是有人还没上岸，先救人。',
-  wen:'破船舱里还有能用的，我只捡没主的。想换点东西吗？'
 }
 export function status(s:Session,h:Human){
   const o=nowOrder(s,h)
@@ -274,9 +270,9 @@ export function status(s:Session,h:Human){
     const action=o.phase==='returning'?'在回程':o.phase==='avoiding'?'先避险':o.phase==='unloading'?'正在卸货':what+'中'
     return '#'+o.id+' '+action+'。'+(o.request.item?'已交 '+o.received+'/'+o.wanted+'，在途 '+o.cargo+'。':'')
   }
-  if(h.id==='yan'&&h.side!=='camp'){
+  if(h===s.resident('yan')&&h.side!=='camp'){
     s.w.outpost.guest=true
-    return !s.w.outpost.guestSafe?'妹妹在风井等药。能帮我送一卷苔布去吗？':!s.w.outpost.promised?'谢谢你救了她。我还得找两张草铺安顿她。':'愿意接我们来营地吗？'
+    return !s.w.outpost.guestSafe?'风井的急救箱空了。能送一卷苔布去吗？':!s.w.outpost.promised?'谢谢你送药。再备两张草铺，一张休息，一张应急。':'能带我去营地吗？'
   }
   if(h.side!=='camp'){
     if(h.side==='east'&&s.w.outpost.short)return amount(h.pack.bag,'copper',s.t)?
@@ -285,8 +281,7 @@ export function status(s:Session,h:Human){
   }
   const last=s.w.history.findLast(a=>a.who===h.id)
   if(last)return '#'+last.id+' '+last.reason+'，实收 '+last.done+'/'+last.wanted+'。现在'+h.mindState.label+'。'
-  if(h.food>=20&&h.id==='yan-family')return h.settling?'我把东西放好，等会儿就去找药苔。':'去药坡采两份药苔，再加一把灯草，就能包扎伤口。'
-  return h.food<20?'我快饿坏了。':h.base==='cen'?'我能砍柴。说清几捆，天黑前走高路送到营箱。':h.base==='he'?'灯火能暖身，火把只能照明。人倒下以后，还有 45 秒可以救。':'我在'+h.mindState.label+'。'
+  return h.food<20?'我快饿坏了。':h.base==='cen'?'我能砍树。说清几捆，天黑前走高路送到营箱。':h.base==='he'?'灯火能暖身，火把只能照明。人倒下以后，还有 45 秒可以救。':'我在'+h.mindState.label+'。'
 }
 
 
@@ -336,30 +331,22 @@ function barter(s:Session,h:Human,d:Draft,yes:boolean){
 }
 function recruit(s:Session,h:Human,d:Draft,yes:boolean){
   if(h.side==='camp'){s.reply(h,'我已经在营地了。');return}
-  const beds=freeBeds(s),yan=h.id==='yan',n=yan?2:1,o=s.w.outpost
+  const beds=freeBeds(s),fromEast=h===s.resident('yan'),n=fromEast?2:1,o=s.w.outpost
   if((h.talkUntil??0)>s.t){s.reply(h,'等过完这一天再谈吧。');return}
-  if(yan&&!o.guestSafe){o.guest=true;h.talkUntil=s.t+DAY;s.reply(h,'妹妹在风井，得先送苔布救她。');return}
+  if(fromEast&&!o.guestSafe){o.guest=true;h.talkUntil=s.t+DAY;s.reply(h,'请先给风井的急救箱送一卷苔布。');return}
   if(beds.length<n){s.reply(h,'营地还需要 '+n+' 张空着的草铺。');return}
-  const pledge=yan&&!o.promised?16:0
+  const pledge=fromEast&&!o.promised?16:0
   if(h.trust+pledge<C.tuning.trust||h.loyalty>C.tuning.loyal||h.fightUntil>s.t){
     h.talkUntil=s.t+DAY;s.reply(h,h.loyalty>C.tuning.loyal?'旧约还没了结，不能随你走。':'我们还没熟到那个地步。过一天再谈。');return
   }
   if(!yes){askCode(s,h,d,'要留出 '+n+' 张草铺，今后一起过夜吗？');return}
-  for(let i=0;i<n;i++)beds[i].owner=i?h.id+'-family':h.id
-  if(yan){
+  for(let i=0;i<n;i++)beds[i].owner=h.id
+  if(fromEast){
     o.promised=true;o.hired=true;s.record(h,'pledge','如约准备两张草铺',pledge)
-    // Before the pact the patient is sheltered at the well, not an invulnerable
-    // follower. At the hand-off, create a full independent villager exactly once.
-    const kin=human('yan-family','he',well,'camp',s.t)
-    kin.name='砚宁';kin.role='采药学徒';kin.settling=0;kin.home=pos(beds[1]);kin.hp=P.aidHp;kin.trust=C.tuning.trust
-    s.w.humans.push(kin);s.byId.set(kin.id,kin)
-    s.record(kin,'medicine','在风井收到老汀的苔布')
-    planAt(s,kin,kin.home,'home','从风井回营')
-    s.event('join',kin.id,beds[1].key,true)
   }
   h.side='camp';h.settling=0;h.home=pos(beds[0]);h.loyalty=0;h.surrendered=false
   planAt(s,h,h.home,'home','安顿行李')
-  s.reply(h,yan?'那就一起守下去。砚宁从风井出发，我也这就过去。':'那就一起守下去。');s.event('recruit',h.id,'beds '+n,true)
+  s.reply(h,fromEast?'行，我去营地安顿。另一张草铺留着应急。':'那就一起守下去。');s.event('recruit',h.id,'beds '+n,true)
 }
 function rescueRequest(s:Session,h:Human,d:Draft,yes:boolean){
   const p=s.w.humans.find(a=>a.name===d.goal)
@@ -448,7 +435,7 @@ function assign(s:Session,h:Human,d:Draft,yes=false){
     if(why){failOrder(s,h,why);return}
     s.reply(h,'#'+o.id+' 我来做'+nameOf(k)+'。');return
   }
-  const target=d.intent==='return'?origin:d.goal==='keeper'?s.player:s.marks.get(d.goal??'home')
+  const target=d.intent==='return'?origin:d.goal==='player'?s.player:s.marks.get(d.goal??'home')
   if(!target){s.reply(h,'找不到那个地方。');return}
   const route=s.land.highPath(h,target)
   if(!route){s.reply(h,'这会儿没路。');return}
@@ -467,7 +454,7 @@ function confirm(s:Session,d:Draft){
     if(!patient||patient.down===null||patient.dead||!s.revealed(patient)||!s.near(p,patient)||p.pack.rev+':'+patient.down!==offer.version){
       s.note('伤者或物资情况已经变了。','alert');return
     }
-    p.aidConsent=offer.until;p.aidTarget=patient.id;s.note('已确认向'+patient.name+'用最后一卷苔布。请按住 E。','good')
+    p.aidConsent=offer.until;p.aidTarget=patient.id;s.note('已确认向'+patient.name+'用最后一卷苔布。请按住施救。','good')
     return
   }
   if(!h||!s.hears(h)){s.note('对方不在屏幕内，未确认。','alert');return}
@@ -554,7 +541,7 @@ function returnCargo(s:Session,h:Human,o:Order){
 function nextItem(s:Session,h:Human,o:Order){
   const item=o.request.item!
   if(o.cargo+o.received>=o.wanted){returnCargo(s,h,o);return}
-  o.phase='working';h.mindState.label='采集'+nameOf(item)
+  o.phase='working';h.mindState.label=item==='bundle'?'砍树':'采集'+nameOf(item)
   if(o.request.intent==='gather'){
     const n=s.nodes.get(o.target)
     const why=n?startHarvest(s,h,n,o.id):'采集点已失效。'
@@ -599,6 +586,8 @@ function receiveCargo(s:Session,h:Human,o:Order){
   receipt(s,h,o,key,item,n,dst.name)
 }
 function receipt(s:Session,h:Human,o:Order,key:string,item:Item,n:number,destination:string){
+  // The unloading cue belongs to a committed delivery. Failed orders end via retireOrder.
+  stopJob(s,h,'',true)
   o.deliveries++;o.received+=n;o.cargo-=n
   if(o.request.purpose==='FOOD')o.deliveredFood=(o.deliveredFood||0)+(food[item]||0)*n
   s.w.receipts.push(key)
@@ -629,13 +618,13 @@ export function completeContractWork(s:Session,h:Human,j:Job){
   const o=nowOrder(s,h)
   if(!o||j.order!==o.id){stopJob(s,h);return}
   if(j.kind==='unload'){
-    stopJob(s,h);receiveCargo(s,h,o);return
+    receiveCargo(s,h,o);return
   }
   if(j.kind!=='craft'&&!s.w.locks.some(l=>l.owner===h.id&&l.order===o.id&&l.id===cargoKey(o)&&l.until>s.t)){
     stopJob(s,h);failOrder(s,h,'预留失效，先停工。');return
   }
   const error=j.kind==='carry'?stepCargo(s,h,o,j):finishWork(s,h,j)
-  if(j.kind==='carry')stopJob(s,h)
+  if(j.kind==='carry')stopJob(s,h,'',!error)
   if(error){failOrder(s,h,error);return}
   if(j.kind==='craft'){
     o.received=1;s.reply(h,'#'+o.id+' '+nameOf(j.item!)+'做好了。');retireOrder(s,h,'制作完毕',4);return
@@ -645,9 +634,10 @@ export function completeContractWork(s:Session,h:Human,j:Job){
   progress(s,h,o);reserveRemainder(s,h,o)
   if(o.stops?.length&&o.stops[0].key!==o.target){
     const n=s.nodes.get(o.stops[0].key)
-    const route=n&&path(s,h,n,o.request.route==='low'&&!s.clock.closed)
-    if(!n||!route){returnCargo(s,h,o);return}
-    o.target=n.key;o.goal=pos(n);o.phase='going'
+    const spot=n&&workSpot(s.land,n,h)
+    const route=spot&&path(s,h,spot,o.request.route==='low'&&!s.clock.closed)
+    if(!n||!route||!spot){returnCargo(s,h,o);return}
+    o.target=n.key;o.goal=pos(spot);o.phase='going'
     planRoute(h,o,route,'去下一处取'+nameOf(o.request.item!))
     return
   }
@@ -666,11 +656,17 @@ export function driveOrder(s:Session,h:Human){
     // A keeper with a real axe may fetch fuel only if the entire return trip fits.
     if(o.fuelSource){
       const n=s.nodes.get(o.fuelSource)
-      const back=n&&s.land.highPath(n,lamp)
-      const spare=back?o.watchFrom!-s.t-Math.ceil(s.land.pathLength(n!,back)*HZ/WALK)-HZ:0
+      const spot=n&&workSpot(s.land,n,h)
+      const back=spot&&s.land.highPath(spot,lamp)
+      const spare=back?o.watchFrom!-s.t-Math.ceil(s.land.pathLength(spot!,back)*HZ/WALK)-HZ:0
       if(n&&n.count&&h.pack.dry+stock<goal&&spare>=gatherSeconds(h,'brush')*HZ&&!s.w.fuel&&!s.clock.rain){
-        if(!s.near(h,n)&&h.mindState.path.length&&follow(s,h,h.mindState.path,WALK)==='walking')return
+        // The edge of a grove may be in reach while every remaining stem is farther back.
         if(s.near(h,n)&&!startHarvest(s,h,n))return
+        if(spot&&dist2(h,spot)>.01){
+          if(!h.mindState.path.length)planAt(s,h,spot,'seek','走近下一棵树')
+          if(h.mindState.path.length&&follow(s,h,h.mindState.path,WALK)==='walking')return
+          if(s.near(h,n)&&!startHarvest(s,h,n))return
+        }
       }
       o.fuelSource=undefined
       h.mindState=still(s.t)
@@ -731,8 +727,8 @@ export function driveOrder(s:Session,h:Human){
       return
     }
   }
-  if(a==='follow'&&d.goal==='keeper'){
-    if(dist(h,s.player)<=2){h.mindState.label='跟随老汀';return}
+  if(a==='follow'&&d.goal==='player'){
+    if(dist(h,s.player)<=2){h.mindState.label='跟随'+s.player.name;return}
     if(!h.mindState.path.length||s.t%10===0){
       const v=s.land.highPath(h,s.player)
       if(!v){failOrder(s,h,'跟丢了。');return}
@@ -755,7 +751,7 @@ export function driveOrder(s:Session,h:Human){
     return
   }
   if(moved!=='arrived')return
-  if(a==='follow'&&d.goal==='keeper')return
+  if(a==='follow'&&d.goal==='player')return
   if(a==='guard'){o.phase='hold';h.mindState.label='驻守';return}
   if(a==='return'||a==='follow'){o.received=1;retireOrder(s,h,'已到达',4);s.reply(h,'到地方了。');return}
   if(o.phase==='returning'||o.phase==='unloading'){
@@ -786,7 +782,7 @@ export function maintain(s:Session){
         o.received=ok?1:0
         const report=ok?'守到天明，灯火未断。':'守灯中断于 '+mmss((o.brokenAt!%DAY)/HZ)
         s.reply(h,report);retireOrder(s,h,report,ok?4:0)
-      }else if(o.request.intent==='guard'&&o.phase==='hold'||o.request.intent==='follow'&&o.request.goal==='keeper'){
+      }else if(o.request.intent==='guard'&&o.phase==='hold'||o.request.intent==='follow'&&o.request.goal==='player'){
         o.received=1;retireOrder(s,h,'完成值守',4)
       }else failOrder(s,h,'时限已到，实收 '+o.received+'。')
       continue

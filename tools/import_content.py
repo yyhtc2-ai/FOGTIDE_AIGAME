@@ -75,15 +75,30 @@ def compile_content(book, fight):
     for i,(k,name,start,stop,light,dusk,night,risk,tip,*_) in enumerate(v['季节']):
         check(start==1+7*i and stop==7+7*i and light+dusk+night==480 and all(x%30==0 for x in (light,dusk,night)) and light>0 and dusk>=p['warnLead'] and night>0, f'Bad date {k}')
         out['seasons'].append(dict(id=k,name=name,day=light,dusk=dusk,night=night,risk=risk,tip=tip))
+    # Historic workbook rows remain importable. New journeys always have these five identities.
+    cast=('keeper','cen','he','lu','yan')
     out['sizes']={}
     for k,name,size,unit,chunk,cells,across,blocks,named,extra,total,default in v['地图档位']:
         check(k in ['small','medium','large'] and unit==1 and chunk==32 and size%chunk==0 and 12==named, f'Bad map {k}')
         check((name,size,extra,default)=={'small':('小',256,0,'否'),'medium':('中',384,6,'是'),'large':('大',512,12,'否')}[k],k)
-        out['sizes'][k]=dict(name=name+'型',size=size,chunk=chunk,npc=named+extra,chunks=(size//chunk)**2)
+        out['sizes'][k]=dict(name=name+'型',size=size,chunk=chunk,npc=len(cast)-1,chunks=(size//chunk)**2)
     out['people']={}
     for k,name,role,traits,stat,mind,trust,loyalty,taboo in v['幸存者']:
         check(all(0<=x<=100 for x in (stat,mind,trust or 0,loyalty or 0)),name)
         out['people'][k]=dict(name=name,role=role,traits=traits,fitness=stat,mind=mind,trust=trust,loyalty=loyalty,rule=taboo)
+    out['people']={k:out['people'][k] for k in cast}
+    out['people']['keeper']['rule']='守灯人。守营时优先照料灯火与伤员'
+    starters = {
+        'keeper': '随身带斧和潮叉，砍树迎敌两不误。',
+        'cen': '手持片石斧，体能最高，五秒砍一棵树。',
+        'he': '带两卷苔布和潮菜，方便救人、备餐。',
+        'lu': '带潮叉、盐渍果和引火束，适合远行。',
+        'yan': '带三份废铜和两根草绳，便于制作。'
+    }
+    check(set(starters) == set(cast), 'Each survivor needs a starting description')
+    for k, intro in starters.items():
+        out['people'][k]['intro']=intro
+    out['people']['yan']['rule']='东堤修械师。先备好风井药物和两个铺位，确认后才搬家'
     slots=[r[0] for r in v['栏位']]
     check(slots[:10]==['bag[%s]'%i for i in range(10)] and set(slots[10:])=={'head','body','feet','mainHand','offHand','back','waist'},'Invalid slot IDs')
     out['slots']={k:name for k,name,*_ in v['栏位'][10:]}
@@ -112,6 +127,7 @@ def compile_content(book, fight):
         check(k==names.get(name),k)
         out['resources'][k]=dict(kind=kind,where=where,rule=rule,use=use)
     out['intents']={k:dict(name=name,sample=line,needs=need,done=done,fail=fail) for k,name,line,need,done,fail in v['聊天意图']}
+    out['intents']['recruit']['sample']='砚九，来营地一起守灯吧。'
     monsters={m['id']:m for m in combat['monsters']}
     check(len(monsters)==8,'Enemy count')
     for k,name,team,_,hp,damage,wind,*_ in v['怪物']:
@@ -128,7 +144,46 @@ def compile_content(book, fight):
         check(a['damage']==p[k+'Hit'] and a['rangeM']==p[k+'M'] and a['windup']==p[k+'Wind'] and a['recovery']==p[k+'Rest'] and a['stamina']==p['swing'] and a['durability']==p.get(k+'Uses'),k)
     check(combat['rescue']['latestStartTick']==(p['down']-p['aidTime'])*20-1,'rescue deadline')
     out['enemies']=monsters
-    out['weapons']=dict(zip(['fist','spear','hammer'],combat['attacks']))
+    # The workbook remains a validated import source. Obsolete moves are not shipped.
+    out['weapons']=dict(zip(['spear','hammer'],combat['attacks'][1:]))
+    out['values']={k:v for k,v in out['values'].items() if not k.startswith(('dash','fist'))}
+    # Keep the material token and recipe quantities for existing saves and orders.
+    # The gathering site in the workbook now represents living trees.
+    out['items']['brush'].update(name='树木', detail='装备片石斧砍树，保留树根可再生')
+    out['resources']['brush'].update(where='营地、北林和野外树木', use='持斧砍树获得干柴')
+    out['resources']['bundle'].update(where='砍树',rule='每棵产 1 捆，保留树根可再生')
+    out['recipes']['bundle']['info']='每砍倒一棵树得一捆干柴。按体能修正，入灯加20秒'
+    # Workshop content extends the validated workbook without replacing its recipes.
+    workshop=json.loads((ROOT/'content'/'workshop.json').read_text('utf8'))
+    for kind in ('items','wear','recipes'):
+        check(not set(workshop[kind]).intersection(out[kind]),'duplicate workshop entry')
+        out[kind].update(workshop[kind])
+    for key,limit in workshop['stackLimits'].items():
+        check(key in out['items'] and type(limit)==int and limit>=out['items'][key]['stack']>1,key)
+        out['items'][key]['stack']=limit
+    for key,item in workshop['items'].items():
+        check(item['name'] and item['name'] not in names and item['detail'],key)
+        names[item['name']]=key
+        check(type(item['stack'])==int and item['stack']>=0,key)
+        check(type(item['grams'])==int and item['grams']>=0 and bool(item['grams'])==bool(item['stack']),key)
+        check(type(item['life'])==int and item['life']>=0,key)
+    for key,gear in workshop['wear'].items():
+        check(gear['slot'] in out['slots'] and key in out['items'] and out['items'][key]['stack']==1,key)
+    for key, changes in workshop['overrides'].items():
+        check(key in out['recipes'] and set(changes) <= {'inputs','info','station'},key)
+        out['recipes'][key].update(changes)
+    for key,recipe in out['recipes'].items():
+        if key!='bundle':
+            recipe['seconds']=workshop['actionSeconds']
+        check(key in out['items'] and recipe['amount']>0 and recipe['seconds']>0,key)
+        check(recipe['station'] in ('手作','手持石斧','石臼锅','铆钉台'),key)
+        # One row per ingredient before any multiplier, selection, display or refund.
+        totals={}
+        for part in recipe['inputs']:
+            item=part['id']
+            check(item in out['items'] and type(part['n'])==int and part['n']>0,key)
+            totals[item]=totals.get(item,0)+part['n']
+        recipe['inputs']=[{'id':item,'n':qty} for item,qty in totals.items()]
     out['fingerprint']=hashlib.sha256(json.dumps(out,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()).hexdigest()
     return out
 

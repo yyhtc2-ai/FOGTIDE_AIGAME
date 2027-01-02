@@ -1,4 +1,7 @@
 import {C,P,HZ,DAY,LIFT,SCALE_Z,clamp,calendar,at,dist,dist2,box,lamp,rope,east,mmss,type Position,type Frame,type Region,type PublicActor,type Time,type Item,type Species,type StationType,type Mark} from '../../packages/contracts'
+import {cursorCanUseSelf} from './controls'
+import type {Building} from '../../packages/contracts/interaction'
+import {tossMotion} from '../../packages/contracts/motion'
 import {Tile,localRandom} from '../../packages/core/terrain'
 import {Stage} from './stage'
 import {Papers,brush,fabric,type Paper} from './papers'
@@ -6,23 +9,25 @@ import {Weather,lerpP} from './weather'
 import {threatPose} from './wildlife'
 import {Rig,wicks} from './rig'
 import {Island} from './island'
+import {drawTree,fellingActor} from './forest'
 
-type Hover=Position&{name:string;id:string;sub:string;radius:number;height:number;kind:'station'|'actor'|'resource'|'threat'|'mark'}
+export type Hover=Position&{stem?:number;name:string;id:string;sub:string;radius:number;height:number;kind:'station'|'actor'|'resource'|'threat'|'mark'|'self'}
 export type Look={reduced:boolean;soft:boolean;names:boolean}
 const stands:Record<StationType,[string,number,string]>={
+  locker:['locker',1.5,'榫木箱'],cooler:['cooler',1.55,'冰盐柜'],
   bench:['bench',1.92,'铆钉台'],pot:['pot',1.48,'石臼锅'],tent:['tent',2.86,'避雨篷'],rack:['rack',1.73,'晒架'],
   beacon:['beacon',2.12,'副灯'],chime:['bellStand',1.25,'风信铃'],bed:['bed',1.77,'草铺'],bridge:['bridge',1,'栈桥段'],
   pillar:['pillar',1.42,'礁柱'],shelter:['tent',2.85,'避雨篷']
 }
 const widths:Partial<Record<Item,number>>={
-  brush:1.77,tideleaf:.69,moss:1.08,hemp:.88,rush:1.16,water:2.19,berry:.94,twig:.76,clam:.63,
+  tideleaf:.69,moss:1.08,hemp:.88,rush:1.16,water:2.19,berry:.94,twig:.76,clam:.63,
   resin:1.08,hardwood:1,lensShard:.72,copper:.73
 }
 const animals:Record<Species,[number,number,boolean]>={
   saltCrab:[1.54,.91,false],ropeOtter:[1.69,.88,true],rootVine:[1.87,.91,true],fogCrow:[1.51,.98,false],
   mossBoar:[2.14,.98,false],bellBeast:[3.28,.91,true],lampMoth:[1.19,.91,false],finEel:[1.55,.91,false]
 }
-const bigJob=(k:string)=>k==='work'||k==='harvest'||k==='craft'||k==='repair'||k==='salvage'||k==='unload'||k==='rescue'
+const bigJob=(k:string)=>['dig','take','eat','heal'].includes(k)||k==='work'||k==='harvest'||k==='craft'||k==='repair'||k==='salvage'||k==='unload'||k==='rescue'
 export class Coast{
   v:Stage
   kit:Papers
@@ -34,6 +39,7 @@ export class Coast{
   pointer=at(-1000,-1000)
   hits:Hover[]=[]
   hover?:Hover
+  ghost?:Position&{id:Building|'tinder';valid:boolean;rotation:number}
   focused=''
   clicked?:Position & {first:number}
   pin?:Position & {name:string;rough?:boolean;id?:string}
@@ -54,14 +60,16 @@ export class Coast{
     this.air.size(dpr)
   }
   switchRenderer(){
+    const {heading,distance}=this.v
     this.v.dispose()
     this.v=this.air.v=new Stage(this.host,this.options.soft)
+    this.v.configure(heading,distance)
     this.host.append(this.air.canvas)
     this.resize()
   }
   open(region:Region,f:Frame){
-    this.v.reset();this.rig.clear()
-    this.pin=undefined;this.clicked=undefined;this.hover=undefined;this.focused=''
+    this.v.reset();this.v.configure(0,30);this.rig.clear()
+    this.ghost=undefined;this.pin=undefined;this.clicked=undefined;this.hover=undefined;this.focused=''
     this.air.world=this.island=new Island(region,this.kit)
     this.f=this.prev=undefined
     this.accept(f)
@@ -73,14 +81,15 @@ export class Coast{
       // The same screen coordinates may cover different levels; keep this a
       // view-only selection so simulation, saves and command routing stay intact.
       const land=this.island.land
+      land.syncClearings(f.clearings)
       const inside=land.get(f.me.x,f.me.z)===Tile.Gallery
       const same=(p:Position)=>(land.get(p.x,p.z)===Tile.Gallery)===inside
       if(this.f&&!same(this.f.me)){
         this.f=this.prev=undefined
         this.clicked=undefined
       }
-      if(inside||this.island.region.marks.some(m=>m.kind==='salt'&&Math.abs(m.x-f.me.x)<this.v.width/2+12&&Math.abs(m.z-f.me.z)<24)){
-        f={...f,actors:f.actors.filter(same),resources:f.resources.filter(same),
+      if(inside||this.island.region.marks.some(m=>m.kind==='salt'&&Math.abs(m.x-f.me.x)<this.v.spanX/2+12&&Math.abs(m.z-f.me.z)<this.v.spanZ/2+14)){
+        f={...f,actors:f.actors.filter(same),resources:f.resources.filter(same),silhouettes:f.silhouettes.filter(same),
           stations:f.stations.filter(same),drops:f.drops.filter(same),bait:f.bait.filter(same),
           threats:f.threats.filter(same),fauna:f.fauna.filter(same),targets:f.targets.filter(same)}
       }
@@ -91,13 +100,27 @@ export class Coast{
     this.air.accept(f,this.f)
     this.f=f
   }
-  thing(id:string,c:Position,name:string,width:number,height:number,kind:Hover['kind'],sub=''){
-    this.hits.push({id,x:c.x,z:c.z,name,radius:Math.max(.34,width*.49),height,kind,sub})
+  thing(id:string,c:Position,name:string,width:number,height:number,kind:Hover['kind'],sub='',stem?:number){
+    this.hits.push({id,stem,x:c.x,z:c.z,name,radius:Math.max(.34,width*.49),height,kind,sub})
+  }
+  ground(p:Position){
+    const land=this.island?.land,f=this.f
+    if(!land||!f||!land.ok(p.x,p.z,true))return false
+    const inside=land.get(p.x,p.z)===Tile.Gallery
+    return inside===(land.get(f.me.x,f.me.z)===Tile.Gallery)&&(!inside&&!calendar(f.t).dark||f.lightZones.some(l=>dist2(l,p)<=l.radius*l.radius))
   }
   targetAt(x:number,y:number){
     const v=this.v,p=v.pp
-    return this.hits.filter(q=>Math.abs(v.X(q.x)-x)/p<=q.radius&&v.Y(q.z)+p*.18>=y&&v.Y(q.z)-p*q.height<=y)
-      .sort((a,b)=>b.z-a.z)[0]
+    return this.hits.filter(q=>Math.abs(v.sx(q)-x)/p<=q.radius&&v.sy(q)+p*.18>=y&&v.sy(q)-p*q.height<=y)
+      .sort((a,b)=>{
+        const priority=(q:Hover)=>q.kind==='self'?4:q.kind==='actor'||q.kind==='threat'?3:
+          q.kind==='resource'&&this.f?.drops.some(d=>d.key===q.id)?2:q.kind==='mark'?0:1
+        if(priority(a)!==priority(b))return priority(b)-priority(a)
+        // In a dense grove the nearest trunk wins over the canopy in front of it.
+        const score=(q:Hover)=>Math.hypot((v.sx(q)-x)/p,(v.sy(q)-y)/p-.34)
+        if(a.stem!==undefined||b.stem!==undefined)return score(a)-score(b)||v.depth(b.x-a.x,b.z-a.z)
+        return v.depth(b.x-a.x,b.z-a.z)
+      })[0]
   }
   shadow(q:Position,w:number,alpha=.8){
     this.v.cut(this.kit.get('shade'),q.x,q.z,w*1.17,-7010,alpha,.51)
@@ -126,22 +149,9 @@ export class Coast{
       }
     }
     switch(m.id){
-      case 'north':
-        frame('pine',-4.15,-3.55,2.58,3.7,false,.83)
-        frame('cedar',2.3,-4.45,2.24,3.44,true,.84)
-        frame('windPine',-5.8,-1.9,3.28,2.76)
-        break
       case 'east':frame('mast',-.72,-1.87,2.36,3.19);break
       case 'west':
-        frame('twist',-3.4,.4,4.28,3.85)
-        frame('windPine',3.76,-1.46,3.6,3.21)
         frame('sedge',-1.6,.85,1.23,.61)
-        break
-      case 'pines':
-        frame('cedar',-3.2,-3.07,2.65,4.15,false,.84)
-        frame('pine',-.35,-4.26,2.6,3.93,true,.81)
-        frame('cedar',2.42,-3.69,2.15,3.76)
-        frame('pine',3.8,1.6,2,3.46)
         break
       case 'stone':
         frame('redShale',-3.64,.11,2.95,1.35)
@@ -155,13 +165,13 @@ export class Coast{
   objects(f:Frame,c:Time,t:number){
     const k=this.kit,v=this.v,reduce=this.options.reduced
     const sway=(n:number,r:number)=>reduce?0:Math.sin(t/12+n)*r
-    const prop=(q:Position,key:string,kind:string,name:string,width:number,fade=false,foot=.94,tip='')=>{
+    const prop=(q:Position,key:string,kind:string,name:string,width:number,fade=false,foot=.94,tip='',mirror=false)=>{
       if(!v.within(q.x,q.z,4))return
       const p=k.season(kind,c.season.id)
       const h=width*p.height/p.width
-      const overlap=fade&&f.actors.some(a=>Math.abs(q.x-a.x)<width*.4&&q.z>a.z+.01&&q.z-a.z<h*1.17)
+      const overlap=fade&&f.actors.some(a=>Math.abs(v.right(q.x-a.x,q.z-a.z))<width*.4&&v.depth(q.x-a.x,q.z-a.z)>.01&&v.depth(q.x-a.x,q.z-a.z)<h*1.17)
       this.shadow(q,width*.96)
-      v.cut(p,q.x,q.z,width,q.z,overlap?.38:1,foot)
+      v.cut(p,q.x,q.z,width,q.z,overlap?.38:1,foot,mirror)
       this.thing(key,q,name,width,h,'station',tip)
     }
     const inside=this.island!.land.get(f.me.x,f.me.z)===Tile.Gallery
@@ -183,7 +193,9 @@ export class Coast{
       if(s.kind==='bridge'){
         const land=this.island!.land,i=land.index(s.x,s.z)
         const mask=[i-land.n,i+1,i+land.n,i-1].reduce((a,q,j)=>land.extra.has(q)?a|(1<<j):a,0)
-        v.floor(k.get('deck'+mask),s.x,s.z,1.012,-8123);continue
+        v.floor(k.get('deck'+mask),s.x,s.z,1.012,-8123)
+        if(s.built===f.me.side)this.thing(s.key,s,name,1,.25,'station','营地搭建')
+        continue
       }
       const hot=f.fuel>0&&dist2(lamp,s)<=P.warmZone**2
       const cover=s.kind==='tent'&&s.key!=='lean-to'?(s.key==='east-tent'?'eastTent':s.key==='field-tent'?'tent':'trailTent'):key
@@ -192,15 +204,23 @@ export class Coast{
       const sub=s.kind==='beacon'?s.fixed?'已修复 · 夜间照明':'需要潮棱镜':
         s.kind==='pot'?hot?'可以烹饪':'主灯未点亮，锅是冷的':
         s.kind==='rack'?'挂柴 '+(s.dry?.length||0)+'/2':''
-      prop(s,s.key,look,name,width,true,.93,sub)
+      prop(s,s.key,look,name,width,true,.93,sub,!!s.rotation&&s.rotation>=4)
     }
+    const seed=this.island!.seed
+    if(!inside)for(const n of f.silhouettes)drawTree(v,k,f,n,t,c.season.id,seed,reduce)
     for(const n of f.resources){
+      if(n.item==='brush'){
+        drawTree(v,k,f,n,t,c.season.id,seed,reduce,(p,w,h,title,sub,stem)=>this.thing(n.key,p,title,w,h,'resource',sub,stem))
+        if(n.count)continue
+      }
       if(!v.within(n.x,n.z,2.52))continue
       if(!n.count){
         if(n.planted===false){
           this.shadow(n,.57)
           v.floor(k.get('hollow'),n.x,n.z,.71,-6950,.49)
           this.thing(n.key,n,'空树穴',.57,.48,'resource','用枝条补栽')
+        }else if(n.item==='brush'&&n.planted===undefined){
+          this.thing(n.key,n,'树桩',.71,.45,'resource','挖出树根 · 需补栽')
         }else if(n.planted&&n.item==='brush'){
           this.shadow(n,.68)
           v.cut(k.get('sapling'),n.x,n.z,.78,n.z-.009,1,.85)
@@ -211,13 +231,12 @@ export class Coast{
       const size=widths[n.item]??.78
       const patch=n.item==='tideleaf'
       const flora=localRandom(n.x,n.z,1421)
-      const pile=n.item==='brush'&&n.key!=='brush-home'&&n.key!=='brush-north'
       const p=n.item==='water'?k.get('well'):n.item==='resin'?k.get('sapWood'):
-        pile?k.get(flora<.34?'stump':flora<.73?'fallenBranch':'brush'):patch&&flora<.47?k.get('kelp'):k.item(n.item)
+        patch&&flora<.47?k.get('kelp'):k.item(n.item)
       const shift=patch?(flora-.5)*.5:0
       const lift=patch?(localRandom(n.x,n.z,127)-.5)*.44:0
       const wobble=sway(n.x*.73+n.z,.02)
-      const w=size*(patch?.67+flora*.5:pile?.60+.28*flora:1)*(n.item==='water'?1:1+localRandom(n.x,n.z,253)*.15)
+      const w=size*(patch?.67+flora*.5:1)*(n.item==='water'?1:1+localRandom(n.x,n.z,253)*.15)
       const h=w*p.height/p.width
       this.shadow(n,w*.95)
       if(n.item==='berry'||n.item==='tideleaf'||n.item==='rush'){
@@ -227,32 +246,44 @@ export class Coast{
         v.cut(a,n.x-.13+wobble+shift,n.z-.04+lift,w2,n.z-.03,1,.91,true,.70*h)
       }
       const fade=w>1.25&&f.actors.some(a=>n.z>a.z+.05&&n.z-a.z<h&&Math.abs(a.x-n.x)<w*.43)
-      v.cut(p,n.x+shift+(n.item==='rush'?wobble:0),n.z+lift,w,n.z-.009,fade?.45:1,.905,patch&&flora<.26||pile&&localRandom(n.x,n.z,37)>.5)
+      v.cut(p,n.x+shift+(n.item==='rush'?wobble:0),n.z+lift,w,n.z-.009,fade?.45:1,.905,patch&&flora<.26)
       this.thing(n.key,n,n.name,w,h,'resource','还可取 '+n.count+' 份')
     }
     for(const d of f.drops){
       this.shadow(d,.61,.6)
       const lit=d.stack.light&&(d.stack.id==='tinder'||d.stack.id==='lantern')
-      v.cut(lit?k.get(d.stack.id+'Lit'):k.item(d.stack.id),d.x,d.z,.54,d.z+.01,1,1.04+sway(d.x,.09))
+      const a=d.launch,u=a&&!reduce?Math.min(1,Math.max(0,(t-a.at)/9)):1
+      const x=a?a.x+(d.x-a.x)*u:d.x,z=a?a.z+(d.z-a.z)*u:d.z
+      const lift=v.angle.world(0,-(1-u)*(.18+1.85*u)/SCALE_Z)
+      v.cut(lit?k.get(d.stack.id+'Lit'):k.item(d.stack.id),x+lift.x,z+lift.z,.54,z+.01,1,1.04+sway(d.x,.09))
       this.thing(d.key,d,C.items[d.stack.id].name,.65,.81,'resource','落在地上 ×'+d.stack.n)
     }
-    for(const d of f.bait)v.cut(k.get('lure'),d.x,d.z,.48)
+    for(const d of f.bait){
+      const launch=d.launch
+      if(!launch||reduce||t-launch.at>=14){v.cut(k.get('lure'),d.x,d.z,.48);continue}
+      const {released,u,height,angle}=tossMotion(t-launch.at)
+      if(!released)continue
+      const z=launch.z+(d.z-launch.z)*u,x=d.x+(launch.x+launch.side*.53-d.x)*(1-u)
+      const lift=v.angle.world(0,-height/SCALE_Z)
+      v.cut(k.get('lure'),x+lift.x,z+lift.z,.33+.15*u,z+lift.z+.11+height/SCALE_Z,1,.93,false,undefined,angle*launch.side)
+    }
   }
-  people(f:Frame,actors:PublicActor[],t:number){
+  people(f:Frame,actors:PublicActor[],t:number,workTime=t){
     const k=this.kit,v=this.v
     this.air.wicks.length=0
     for(const a of actors){
-      const p=this.rig.get(a,t,this.options.reduced)
+      const p=this.rig.get(a,workTime,this.options.reduced)
       const light=wicks.get(p),point=a.oil?light?.lamp:light?.torch
       const owner=point&&f.actors.find(q=>q.id===a.id)
       if(point&&owner){
         const size=v.pp*1.87/192
         this.air.wicks.push({x:owner.x,z:owner.z,radius:a.oil?5:4,
-          screenX:v.X(a.x)+(point.x-96)*size,screenY:v.Y(a.z)+(point.y-166)*size})
+          screenX:v.sx(a)+(point.x-96)*size,screenY:v.sy(a)+(point.y-166)*size})
       }
       this.shadow(a,1.16,.77)
       if(a.id===f.me.id)v.cut(k.get('ring'),a.x,a.z,1.52,-7000,1,.45)
       v.cut(p,a.x,a.z,1.87,a.z+.045,1,166/192)
+      if(a.id===f.me.id&&cursorCanUseSelf(f))this.thing(a.id,a,a.name,.94,1.56,'self')
       if(a.id!==f.me.id)this.thing(a.id,a,a.name,1,1.64,'actor',a.down?'倒地待援':a.role)
     }
   }
@@ -267,14 +298,14 @@ export class Coast{
       const flutter=bird?.37+swing(.29,.105):b.moving?.06+Math.abs(swing(.54,.073)):0
       const height=width*p.height/p.width
       this.shadow(point,width*.91,bird?.48:.84)
-      v.cut(p,point.x,point.z,width,point.z+.035,1,foot+flutter/height,(b.wind?.d.x??b.facing.x)>=0?left:!left,height)
+      v.cut(p,point.x,point.z,width,point.z+.035,1,foot+flutter/height,v.right(b.wind?.d.x??b.facing.x,b.wind?.d.z??b.facing.z)>=0?left:!left,height)
       this.thing(b.key,point,C.enemies[b.kind].name,width,height+flutter,'threat',C.enemies[b.kind].counter)
     }
     for(const b of f.fauna){
       const old=this.prev?.fauna.find(q=>q.key===b.key)
       const q=old?lerpP(old,b,a):b
       this.shadow(q,.97,.61)
-      v.cut(k.get('sail'),q.x,q.z,1.16,q.z+.045,1,.95+(b.moving?Math.abs(swing(.54,.1)):0),b.facing.x>0)
+      v.cut(k.get('sail'),q.x,q.z,1.16,q.z+.045,1,.95+(b.moving?Math.abs(swing(.54,.1)):0),v.right(b.facing.x,b.facing.z)>0)
       this.thing(b.key,q,'帆耳兽',1.16,1.23,'threat','温顺 · 远远观察')
     }
   }
@@ -284,15 +315,24 @@ export class Coast{
     const inCave=(p:Position)=>this.island!.land.get(p.x,p.z)===Tile.Gallery
     const inside=inCave(f.me),dark=c.dark||inside
     const visible=(p:Position)=>inCave(p)===inside&&(!dark||f.lightZones.some(l=>dist2(l,p)<=l.radius*l.radius))
-    this.hits=this.hits.filter(visible)
+    this.hits=this.hits.filter(q=>q.kind==='self'||visible(q))
     this.hover=this.targetAt(this.pointer.x,this.pointer.z)
-    const pick=f.targets.find(q=>q.key===this.focused)||f.targets[0]
+    const pick=this.ghost?undefined:this.hover??f.targets.find(q=>q.key===this.focused)??f.targets[0]
+    if(this.ghost){
+      const q=this.ghost,x=v.sx(q),y=v.sy(q),hue=q.valid?'#83f6b5':'#ff866d'
+      g.save()
+      g.translate(x,y);g.scale(r,r*SCALE_Z);g.rotate(q.rotation*Math.PI/4-v.angle.radians)
+      g.fillStyle=q.valid?'#54e69455':'#df614e66';g.strokeStyle=hue;g.lineWidth=2.2/r
+      g.beginPath();g.roundRect(-.52,-.52,1.04,1.04,.12);g.fill();g.stroke()
+      g.beginPath();g.moveTo(-.19,-.57);g.lineTo(0,-.77);g.lineTo(.19,-.57);g.stroke()
+      g.restore()
+    }
     if(this.clicked){
       const m=this.clicked,n=t-m.first
-      if(n<11&&n>=0)disc(v.X(m.x),v.Y(m.z),r*(.2+n*.036),r*(.13+n*.024),'',2,'#ffe49f')
+      if(n<11&&n>=0)disc(v.sx(m),v.sy(m),r*(.2+n*.036),r*(.13+n*.024),'',2,'#ffe49f')
     }
     if(pick&&visible(pick)&&f.me.down===null&&!f.me.action){
-      const x=v.X(pick.x),y=v.Y(pick.z)
+      const x=v.sx(pick),y=v.sy(pick)
       g.save();g.setLineDash([r*.11,r*.09])
       g.strokeStyle='#f8d794';g.lineWidth=2.4
       for(const a of [0,Math.PI]){
@@ -327,16 +367,16 @@ export class Coast{
       if(!main&&!a.down)continue
       const text=a.down?'待援  '+a.name+' · '+Math.ceil((a.rescueLeft||0)/HZ)+' 秒':a.name
       const scale=a.down?.41:.345
-      const label=place(v.X(a.x),v.Y(a.z)-r*(a.down?1.48:working?2.05:1.88),text,scale,working?r*.19:0,true)!
+      const label=place(v.sx(a),v.sy(a)-r*(a.down?1.48:working?2.05:1.88),text,scale,working?r*.19:0,true)!
       messages.set(a.id,{...label,text,scale})
     }
-    slots.push({x:v.X(f.me.x),y:v.Y(f.me.z)-r*.75,w:1.61*r,h:r*1.72})
+    slots.push({x:v.sx(f.me),y:v.sy(f.me)-r*.75,w:1.61*r,h:r*1.72})
     if(!dark&&this.pin&&f.me.mist<P.mapFade){
       if(this.pin.rough&&this.pin.id&&f.known.includes(this.pin.id)){
         const mark=markList.find(m=>m.id===this.pin!.id)
         if(mark)this.pin={...mark}
       }
-      const p=this.pin,x=v.X(p.x),y=v.Y(p.z),d=dist(f.me,p)
+      const p=this.pin,x=v.sx(p),y=v.sy(p),d=dist(f.me,p)
       if(d<1.35)this.pin=undefined
       else{
         const title=p.name+(p.rough?' 附近 ':' ')+Math.round(d)+' m'
@@ -351,12 +391,12 @@ export class Coast{
     }
     if(visible(rope)&&f.ropeHits&&v.within(7,1)){
       const title=f.ropeHits===2?'断桥':'绳结松脱'
-      const hint=place(v.X(7),v.Y(1)-r*1.64,title,.32,0,true)!
+      const hint=place(v.sx(rope),v.sy(rope)-r*1.64,title,.32,0,true)!
       u.caption(hint.x,hint.y,title,'#ffd48c',.32)
     }
 
     for(const b of f.threats){
-      const x=v.X(b.x),y=v.Y(b.z)-r*(animals[b.kind][0]*.85+.43)
+      const x=v.sx(b),y=v.sy(b)-r*(animals[b.kind][0]*.85+.43)
       if(b.wind)u.aim(b.wind,true,t,reduce,b.kind)
       const def=C.enemies[b.kind],hurt=t-b.hit<52
       if(hurt||b.wind||this.options.names||this.hover?.id===b.key){
@@ -372,7 +412,7 @@ export class Coast{
       if(b.wind){
         const k=b.kind,progress=clamp(1-(b.wind.at-t)/(C.enemies[k].windup*HZ),0,1)
         const p=reduce?1:progress
-        g.save();g.translate(x,v.Y(b.z)-r*.22)
+        g.save();g.translate(x,v.sy(b)-r*.22)
         g.scale(b.wind.d.x<0?-1:1,1)
         g.strokeStyle='#522e2b';g.fillStyle='#f4bd69';g.lineWidth=r*.04
         for(let j=0;j<6;j++){
@@ -392,10 +432,32 @@ export class Coast{
         }
         g.restore()
       }
-      if(!reduce&&b.hit+4>t)disc(x,v.Y(b.z)-r*.56,r*.43,r*.33,'#fff3b89a')
+      if(!reduce&&b.hit+4>t)disc(x,v.sy(b)-r*.56,r*.43,r*.33,'#fff3b89a')
+    }
+    if(!reduce)for(const e of f.actions){
+      if(e.cue!=='mine'&&e.cue!=='dig'&&e.cue!=='breakRock'&&e.cue!=='hammer')continue
+      const age=t-e.at
+      if(age<0||age>=9.33||!visible(e))continue
+      if(f.actions.some(end=>end.instance===e.instance&&end.kind==='exit'&&end.result!=='完成'))continue
+      const dig=e.cue==='dig',rock=e.cue==='breakRock',u=age/9.33
+      g.save()
+      g.globalAlpha=1-u*u
+      for(let i=0;i<(rock?14:8);i++){
+        const v0=localRandom(e.at,i,52)
+        const dx=(i%2?1:-1)*(.06+u*(.28+v0*.65))
+        const height=.22+(1.7+v0*1.8)*u-3.7*u*u
+        if(height<0)continue
+        g.save();g.translate(v.sx(e)+r*dx,v.sy(e)-height*r)
+        g.rotate((i+.5)*3.5*u)
+        const w=r*(.025+.048*v0)
+        g.fillStyle=dig?(i%2?'#714131':'#c58a53'):rock?(i%2?'#6d6864':'#adbdaf'):(i%2?'#fff0bb':'#ffc26c')
+        g.fillRect(-w,-w*.42,w*2,w*.84)
+        g.restore()
+      }
+      g.restore()
     }
     for(const a of acts){
-      const x=v.X(a.x),y=v.Y(a.z),main=a.id===f.me.id
+      const x=v.sx(a),y=v.sy(a),main=a.id===f.me.id
       const since=t-(a.contact??-100)
       if(since>=0&&since<4&&visible(a)){
         const angle=Math.atan2(a.facing.z*SCALE_Z,a.facing.x)
@@ -425,17 +487,25 @@ export class Coast{
       }
       if(!reduce&&a.hit+4>t&&a.hit>=0)disc(x,y-r*.89,r*.44,r*.51,'#ff992957')
     }
-    if(this.hover&&this.hover.kind!=='actor'&&this.hover.kind!=='threat'&&!this.chat){
+    if(this.hover&&this.hover.kind!=='self'&&this.hover.kind!=='actor'&&this.hover.kind!=='threat'&&!this.chat){
       const h=this.hover
-      const tag=place(v.X(h.x),v.Y(h.z)-r*(h.height+.32),h.name,.346,0,true)!
+      const tag=place(v.sx(h),v.sy(h)-r*(h.height+.32),h.name,.346,0,true)!
       u.caption(tag.x,tag.y,h.name,'#fff4cc',.346)
     }
     if(this.options.names)for(const m of markList){
       if(!visible(m)||!f.known.includes(m.id)||!v.within(m.x,m.z,.1)||m.id==='home'||m.id==='well'||m.name===this.pin?.name||m.name===this.hover?.name)continue
-      const tag=place(v.X(m.x),v.Y(m.z)-r*(m.kind==='salt'?3.42:1.89),m.name,.31)
+      const tag=place(v.sx(m),v.sy(m)-r*(m.kind==='salt'?3.42:1.89),m.name,.31)
       if(tag)u.caption(tag.x,tag.y,m.name,'#f8dea8',.31)
     }
     u.popsAndHurt(t,f.me.hit,reduce)
+  }
+  /** World rendering and F2/F3 must describe the same horizontal facing. */
+  private projectActor(a:PublicActor,f:Frame,workTime:number){
+    const projected=this.v.heading?{...a,facing:this.v.angle.screen(a.facing.x,a.facing.z)}:a
+    return fellingActor(projected,f.resources,this.kit,this.island!.seed,workTime,this.v.angle)
+  }
+  debugActor(f:Frame){
+    return this.projectActor(f.actors.find(q=>q.id===f.me.id)!,f,f.t-1)
   }
   draw(time:number){
     const world=this.island,f=this.f,old=this.prev
@@ -453,14 +523,26 @@ export class Coast{
     const hero=actors.find(q=>q.id===f.me.id)||f.me
     this.v.start(hero)
     this.hits.length=0
-    const pose={...f,actors}
+    // Start the impact on the arriving simulation tick, then interpolate the spring-back.
+    const workTime=f.t-1+(f.paused||!span?0:Math.min(.999,alpha))
+    const shown=actors.map(a=>this.projectActor(a,f,workTime))
+    const pose={...f,actors:shown}
     world.draw(this.v,pose,c,dt,this.options.reduced)
-    this.objects(pose,c,now)
+    this.objects(pose,c,workTime)
     this.beasts(f,now,alpha)
-    this.people(f,actors,now)
+    this.people(pose,shown,now,workTime)
+    if(this.ghost){
+      const q=this.ghost
+      if(q.id==='bridge')this.v.floor(this.kit.get('deck0'),q.x,q.z,1,-8100,1,.68)
+      else{
+        const [name,width]=q.id==='tinder'?['tinderLit',.67] as const:stands[q.id]
+        const card=q.id==='tinder'?this.kit.get(name):this.kit.season(name,c.season.id)
+        this.v.cut(card,q.x,q.z,width,q.z+.02,q.valid?.73:.42,.93,q.rotation>=4)
+      }
+    }
     this.v.render()
     this.air.ink.clearRect(0,0,this.v.w,this.v.h)
     this.air.air(f,c,actors,now,this.options.reduced)
-    this.details(f,c,actors,now)
+    this.details(f,c,shown,now)
   }
 }

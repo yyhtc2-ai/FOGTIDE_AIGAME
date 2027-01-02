@@ -134,24 +134,39 @@ function pact(){
   greet()
   const offer=w.offers.find(v=>v.by===yan.id)
   assert(offer?.code,explain())
+  const offeredPack=yan.pack.rev
   later(s.t+10)
   issue({k:'chat',text:'确认 '+offer.code})
+  // An autonomous inventory change can invalidate the terms while we type.
+  // Follow the on-screen prompt once, and verify the rejected code did not reserve a bed.
+  if(!w.outpost.hired&&yan.pack.rev!==offeredPack){
+    assert(w.chat.at(-1)?.text.includes('条款或物资已变'),explain())
+    assert(!w.offers.some(q=>q.code===offer.code))
+    assert(!w.structures.some(q=>q.kind==='bed'&&q.owner===yan.id))
+    here('supplies changed, no reservation')
+    greet()
+    const next=w.offers.find(q=>q.by===yan.id)
+    assert(next?.code&&next.code!==offer.code,explain())
+    later(s.t+10)
+    issue({k:'chat',text:'确认 '+next.code})
+  }
   assert(w.outpost.hired,explain())
-  const kin=s.byId.get('yan-family')!
+  assert.equal(w.diary.filter(q=>q.type==='recruit'&&q.who===yan.id).length,1)
+  assert.equal(s.byId.size,5)
+  assert.equal(w.structures.filter(q=>q.kind==='bed'&&q.owner===yan.id).length,2)
   here('two beds reserved')
-  assert(kin&&dist(kin,well)<.2)
   go(origin)
   const deadline=s.t+32*HZ
-  while(s.t<deadline&&!(yan.settling&&kin.settling))step()
+  while(s.t<deadline&&!yan.settling)step()
   later(s.t+HZ)
-  for(const npc of [yan,kin]){
+  for(const npc of [yan]){
     assert(npc.side==='camp'&&npc.hp>0&&!npc.dead)
     assert(w.structures.some(q=>q.kind==='bed'&&q.owner===npc.id))
     assert.equal(w.diary.filter(q=>q.type==='arrived'&&q.who===npc.id).length,1,
       JSON.stringify([npc.name,npc.settling,npc.home,pos(npc),npc.mindState,s.clock.rain]))
     assert(dist(npc,origin)<9,'Traveller stayed away: '+npc.name+' '+JSON.stringify(npc.mindState))
   }
-  here('family reached camp')
+  here('mechanic reached camp')
 }
 function run(){
   console.log('No world edits:',size,seed,profile);here('landed')

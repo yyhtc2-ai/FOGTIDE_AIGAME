@@ -6,7 +6,9 @@ import path from 'node:path'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 
-const size=opt('size','medium'),npc={small:12,medium:18,large:24}[size]
+const size=opt('size','medium'),{people,sizes}=JSON.parse(await readFile('content/catalog.json','utf8'))
+const npc=sizes[size]?.npc
+assert.equal(npc,4)
 assert(['small','medium','large'].includes(size))
 const g=await openGame()
 const {page,profile,shot,pauseBriefly:delay,wait,click,key,check,out}=g
@@ -16,7 +18,12 @@ const to=async second=>{
   while(Date.now()<end){
     const t=(await clock()).match(/(\d{2}):(\d{2})/)
     if(t&&Number(t[1])*60+Number(t[2])>=second)return
-    if(await page.locator('.pause.panel').isVisible())throw Error('Desktop focus lost')
+    if(await page.locator('.pause.panel').isVisible()){
+      // As in the first-night trial, resume an isolated QA session through its visible menu.
+      console.log('Focus changed; resuming the QA voyage at',t?.[0])
+      await click('back')
+      await page.locator('.pause.panel').waitFor({state:'hidden'})
+    }
     await delay(115)
   }
   throw Error('World clock did not reach '+second)
@@ -92,7 +99,8 @@ try{
   for(const p of pages)assert.equal(p.checksum,createHash('sha256').update(p.rev+':'+p.json).digest('hex'))
   const w=JSON.parse(pages.sort((a,b)=>b.rev-a.rev)[0].json)
   assert.equal(w.region.size,size);assert.equal(w.humans.length,npc+1)
-  assert(w.humans.every(h=>h.pack.bag.length===10&&Object.keys(h.pack.gear).length===7))
+  assert.deepEqual(w.humans.map(h=>h.id),Object.keys(people))
+  assert(w.humans.every(h=>h.pack.bag.length===15&&Object.keys(h.pack.gear).length===7))
   assert.equal(w.fuel,0);assert.equal(w.receipts.length,1)
   const deliveries=w.diary.filter(q=>q.type==='deliver'&&q.who==='cen')
   assert.equal(deliveries.length,1);assert.match(deliveries[0].info,/ bundle 4$/)

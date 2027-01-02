@@ -177,8 +177,8 @@ export function auditArt(coast:Coast){
   coast.open(s.w.region,frame)
   const measured=effects(coast,frame,s.w.beasts[0])
   const v=coast.v
-  const tree={key:'brush-home',item:'brush' as const,x:2,z:1,count:0,cap:5,next:3,name:'枯枝'}
-  const states=['hollow','sapling','brush','sapWood']
+  const tree={key:'brush-home',item:'brush' as const,x:2,z:1,count:0,cap:5,next:3,name:'松树'}
+  const states=['hollow','sapling','pine','sapWood']
   const stages=[{...tree,planted:false},{...tree,planted:true},{...tree,planted:true,count:3},{...tree,count:1,item:'resin' as const}]
   for (const [i,n] of stages.entries()){
     coast.accept({...frame,resources:[n],drops:[],paused:true})
@@ -197,7 +197,7 @@ export function auditArt(coast:Coast){
     const has=()=>v.cuts.filter(q=>q.p===card&&Math.hypot(q.x-m.x,q.z-m.z)<8)
     const saved=has().map(d=>[d.x,d.z])
     check(saved.length>0,'missing landmark '+key)
-    coast.accept({...f,resources:[]});coast.draw(coast.clock+40)
+    coast.accept({...f,resources:f.resources.filter(n=>n.item==='brush')});coast.draw(coast.clock+40)
     check(JSON.stringify(has().map(d=>[d.x,d.z]))===JSON.stringify(saved),'moved after harvest '+key)
   }
   return {layers,cards,resources:stages.length,landmarks:landmarks.length,...measured,...terrain}

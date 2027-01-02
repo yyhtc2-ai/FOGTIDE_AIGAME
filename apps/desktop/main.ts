@@ -63,8 +63,9 @@ function setup(){
   win.on('blur',suspend)
   win.on('close',e=>{if(!closing){e.preventDefault();closeSafely()}})
   win.once('ready-to-show',()=>{win?.show();win?.focus()})
-  const language=app.commandLine.getSwitchValue('language').toUpperCase()
-  child=utilityProcess.fork(path.join(__dirname,'simulation.cjs'),[path.join(profile,'Voyages'),language==='2B'||language==='4B'?language:'rules'],{serviceName:'FOGTIDE · World',stdio:'pipe'})
+  const solo=app.commandLine.hasSwitch('solo-debug')
+  const language=solo?'':app.commandLine.getSwitchValue('language').toUpperCase()
+  child=utilityProcess.fork(path.join(__dirname,'simulation.cjs'),[path.join(profile,'Voyages'),language==='2B'||language==='4B'?language:'rules',solo?'solo':'normal'],{serviceName:'FOGTIDE · World',stdio:'pipe'})
   child.on('message',(data:any)=>{
     if(data?.event==='listening'){ready=true;for(const input of backlog)child?.postMessage(input);backlog=[];return}
     if(data?.event==='closed'){if(requested)finish();return}
@@ -93,7 +94,7 @@ else{
       if(!isOurFrame(e)||closing||requested||!r||typeof r!=='object')return
       if(r.k==='exit'){closeSafely();return}
       if(r.k==='fullscreen'){win?.setFullScreen(!win.isFullScreen());return}
-      if(!['enter','menu','retry','resume','boot','mode','save','input','viewport'].includes(r.k))return
+      if(!['workspace','enter','menu','retry','resume','boot','mode','save','input','viewport'].includes(r.k))return
       if(ready)child?.postMessage(r)
       else if(backlog.length<24)backlog.push(r)
     })

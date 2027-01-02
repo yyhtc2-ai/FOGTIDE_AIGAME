@@ -1,0 +1,70 @@
+/* Use the normal paper, type and control sizes for the isolated character tools. */
+.workspaceSwitch{
+  position:fixed;right:3.55%;top:4.2%;background:#102c2ee6;border-color:#d6b87b;
+  color:var(--cream);padding:.45rem 1.12rem;font-size:.95em;letter-spacing:.06em;box-shadow:0 .25rem .8rem #0b171c42
+}
+.workspaceSwitch:before{content:"";display:block;width:.41rem;height:.41rem;transform:rotate(45deg);background:var(--gold);margin-right:.36rem}
+#title:not([hidden])~#board:has(.soloSetup){justify-content:center;padding-inline:2.4vw;background:#071d23a1}
+.soloSetup,.specimen{--wide:51rem}
+.soloSetup header,.specimen header{border-bottom:1px solid var(--line);padding-bottom:.9rem;margin-bottom:1.1rem}
+.soloStart,.specimenBody{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:1.75rem;align-items:stretch}
+.castCard,.posePaper{
+  display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;
+  background:radial-gradient(ellipse at 48% 47%,#ffefd2,#ddcba1 94%);color:#203839;
+  padding:1rem;border:1px solid #ebce8b;box-shadow:inset 0 0 0 .24rem #ebd8b0,inset 0 0 0 calc(.24rem + 1px) #aa8b56
+}
+.castCard .folio{color:#705431;text-align:center;margin:0;font-family:var(--body);font-weight:600}
+.castArt,.specimenSides,.specimenSteps,.castValues,.inspectSelect,.soundTest{display:flex;align-items:center;justify-content:space-between;gap:.45rem}
+.castArt{gap:0}
+.castArt canvas{width:68%;height:auto;aspect-ratio:1}
+.castArt button.text{flex:1;color:#263b39;border-radius:50%;aspect-ratio:1;font:2.1rem/1 var(--latin);padding:0}
+.castArt button.text:hover:not(:disabled){color:#7b3327;background:#8f543521}
+.castIntro{padding-top:.45rem;font-size:.8em;line-height:1.45}
+.castValues{font-size:.78em;white-space:nowrap;gap:.19rem;padding-top:.7rem}
+.castValues b{font:700 1.08rem var(--latin);color:#783e2e}
+.soloSetup select,.specimen select{font:inherit;cursor:pointer;border:1px solid #97b5a8;color:var(--fg);background:#102b30;padding:.52rem .56rem;min-width:0}
+.soloSetup select:focus-visible,.specimen select:focus-visible{outline:2px solid #b37f44;outline-offset:2px}
+.castCard select{font-size:.91em;border-color:#b59a68}
+.soloConfig,.specimenFields{display:flex;flex-direction:column;gap:.65rem;justify-content:space-between}
+.soloConfig h3{font-size:1em;color:var(--gold)}
+.soloConfig .tile{min-width:0;padding:.7rem .1rem;gap:.16rem}
+.soloConfig .tile span{font-size:.78em}
+.soloConfig .tile b{font-size:1.39rem}
+.soloConfig .modes button{font-size:.93em;padding-inline:.27rem}
+.soloConfig .seed{margin:.25rem 0 0}
+.soloSetup footer{border-top:1px solid var(--line);padding-top:1rem;font-size:.95em}
+#hud .soloKeys{gap:.29rem;flex-direction:column;align-items:stretch}
+#hud .soloKeys button{min-height:2.18rem;padding:.34rem .68rem;font-size:.9rem}
+#hud .soloKeys button.on{border-color:var(--gold);color:var(--gold)}
+.soloWatch{
+  position:absolute;right:1.65vw;top:25.5vh;
+  font-size:clamp(13px,.84rem,25px);font-variant-numeric:tabular-nums;
+  padding:.62rem .8rem .53rem;border:1px solid #c3a16a9c;background:#0c282ceb;min-width:13.1rem;
+  color:#e2ece0;box-shadow:0 .25rem .86rem #051a2030;line-height:1.48
+}
+.soloWatch>header,.soloWatch>div{display:flex;align-items:center;justify-content:space-between;gap:1em}
+.soloWatch>header{padding-bottom:.36em;margin-bottom:.22em;border-bottom:1px solid #78948b66;color:var(--gold);letter-spacing:.045em}
+.soloWatch>footer{border-top:1px solid #78948b66;margin-top:.32em;padding-top:.26em;color:#b5d5cd;text-align:center}
+.soloWatch b{color:#ffd287}
+.posePaper{padding:.7rem}
+.posePaper canvas{display:block;width:100%;aspect-ratio:1}
+.posePaper output{font-weight:bold;font-size:.9em;text-align:center;font-variant-numeric:tabular-nums}
+.specimenSteps{margin-top:.64rem}
+.specimenSteps button,.specimenSides button{padding:.34rem .24rem;flex:1;font-size:.93em}
+.inspectSelect{gap:.7rem}
+.inspectSelect select{flex:1}
+.soundTest{border-top:1px solid var(--line);padding-top:1rem}
+.soundTest label{flex:1;min-width:0}
+.soundTest button{color:var(--gold)}
+@media(max-height:675px),(max-aspect-ratio:3/2){
+  .soloWatch{font-size:13px;min-width:12.5rem;line-height:1.36;top:24vh}
+  .soloSetup header,.specimen header{padding-bottom:.57rem;margin-bottom:.8rem}
+  .soloConfig,.specimenFields{gap:.5rem}
+  .castValues{font-size:.8rem}
+}
+@media(max-aspect-ratio:6/5){
+  .soloStart,.specimenBody{grid-template-columns:1fr;gap:1rem}
+  .castArt,.posePaper{width:min(16rem,100%);margin:auto}
+  .soloSetup footer{flex-wrap:wrap}
+  .soloWatch{font-size:12px;min-width:10rem}
+}

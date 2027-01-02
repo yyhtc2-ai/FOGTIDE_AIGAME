@@ -45,8 +45,10 @@ function create(i:number){
   w.tutorial=false;q.clock=calendar(w.t)
   w.fuel=160*HZ;w.beasts=[]
   w.humans=w.humans.slice(0,near)
+  // Repeat the four current NPC rigs only in this isolated stress scene.
+  const templates=w.humans.slice(1)
   for(let k=w.humans.length;k<roster;k++){
-    const sample=w.humans[(k%12)+1]
+    const sample=templates[k%templates.length]
     const p=k<near?at(0,0):q.land.nearest(at((k%10)*8+42,Math.floor(k/10)*7+33),true,40)!
     const h=human('load-'+k,sample.base,p,'traveller',q.t)
     h.name='巡员'+k

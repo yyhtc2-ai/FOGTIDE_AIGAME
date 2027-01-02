@@ -1,0 +1,126 @@
+{
+  "actionSeconds": 1,
+  "overrides": {
+    "hatchet": {"inputs":[{"id":"twig","n":1},{"id":"flake","n":1}], "info":"沿营地小径拾枝条与石片。空手制作会直接装备，可砍树 24 次。"},
+    "bench": {"inputs":[{"id":"twig","n":4},{"id":"flake","n":2},{"id":"cord","n":1}], "info":"在台边首次研制，学会后可随身制作。潮棱镜每次都要回台打磨。"},
+    "tinder": {"info":"空副手自动举火，照明 45 秒。营地松林附近可采树脂。"}
+  },
+  "stackLimits": {"clam": 20},
+  "items": {
+    "plank": {
+      "name": "潮杉板",
+      "stack": 10,
+      "grams": 800,
+      "life": 0,
+      "detail": "刨平的硬木板，建造榫木箱和冰盐柜。"
+    },
+    "locker": {
+      "name": "榫木箱",
+      "stack": 0,
+      "grams": 0,
+      "life": 0,
+      "detail": "九格储物，开箱后可直接取料制作。"
+    },
+    "cooler": {
+      "name": "冰盐柜",
+      "stack": 0,
+      "grams": 0,
+      "life": 0,
+      "detail": "九格冷藏，只收易腐食材与食物，腐坏速度减半。"
+    },
+    "satchel": {
+      "name": "苇编挎包",
+      "stack": 1,
+      "grams": 450,
+      "life": 0,
+      "detail": "占用衣槽，提供八格收纳。卸下时保留内容，不能放进箱子。"
+    },
+    "drawing": {
+      "name": "榫木箱图纸",
+      "stack": 1,
+      "grams": 20,
+      "life": 0,
+      "detail": "右键研读，学会榫木箱的做法。已掌握时不会消耗。"
+    },
+    "chowder": {
+      "name": "海湾杂烩",
+      "stack": 4,
+      "grams": 350,
+      "life": 480,
+      "detail": "石臼锅四格慢煮，恢复 42 饱食。"
+    },
+    "mash": {
+      "name": "杂菜糊",
+      "stack": 4,
+      "grams": 250,
+      "life": 480,
+      "detail": "搭配欠佳的四格料理，恢复 10 饱食。"
+    }
+  },
+  "wear": {
+    "satchel": {
+      "slot": "body",
+      "anchor": "肩带",
+      "feedback": "苇包斜挂在腰侧",
+      "rule": "衣槽与蓑衣互斥，格内物品随包移动"
+    }
+  },
+  "recipes": {
+    "plank": {
+      "station": "铆钉台",
+      "inputs": [
+        {
+          "id": "hardwood",
+          "n": 4
+        }
+      ],
+      "amount": 1,
+      "info": "手动伐木后拾取硬木，或前往北林采集。"
+    },
+    "locker": {
+      "station": "铆钉台",
+      "inputs": [
+        {
+          "id": "plank",
+          "n": 3
+        }
+      ],
+      "amount": 1,
+      "info": "九格储物。拆除时物品原样落地，另返两块板。"
+    },
+    "cooler": {
+      "station": "铆钉台",
+      "inputs": [
+        {
+          "id": "plank",
+          "n": 1
+        },
+        {
+          "id": "copper",
+          "n": 2
+        },
+        {
+          "id": "salt",
+          "n": 3
+        }
+      ],
+      "amount": 1,
+      "info": "仅收易腐食材和食物。柜内保鲜时长翻倍。"
+    },
+    "satchel": {
+      "station": "铆钉台",
+      "inputs": [
+        {
+          "id": "rush",
+          "n": 4
+        },
+        {
+          "id": "twig",
+          "n": 4
+        }
+      ],
+      "amount": 1,
+      "info": "占用身体槽，增加八格。卸下后物品随包保存。"
+    }
+  }
+}

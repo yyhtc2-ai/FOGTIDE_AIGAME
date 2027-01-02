@@ -8,7 +8,7 @@ import {createHash} from 'node:crypto'
 import {appendFile,readFile,mkdir,writeFile} from 'node:fs/promises'
 import {setTimeout as delay} from 'node:timers/promises'
 import path from 'node:path'
-import {openGame,opt} from './play.mjs'
+import {openGame,opt,flag} from './play.mjs'
 import {identify} from './binary-id.mjs'
 
 const exe=opt('exe'),nights=Number(opt('nights','28')),name=opt('run')
@@ -55,9 +55,9 @@ async function readLeg(prefix=''){
 const lost=new Set()
 const count=q=>q.filter(h=>!h.dead).length
 const verifyPeople=w=>{
-  assert.equal(w.humans.length,19)
+  assert.equal(w.humans.length,5)
   for(const h of w.humans){
-    assert(h.pack.bag.length===10&&Object.keys(h.pack.gear).length===7)
+    assert(h.pack.bag.length===15&&Object.keys(h.pack.gear).length===7)
     if(h.dead)lost.add(h.id)
     else assert(!lost.has(h.id),'Previously lost person returned')
   }
@@ -108,12 +108,19 @@ async function saveAndReturn(g){
   verifyPeople(w)
   return {t:w.t,kept:w.goodNights,living:count(w.humans),auto:w.auto,rev,hash}
 }
-let ok=false,final
+let ok=false,final,pausedMs=0
 try{
   await game.click('new');await game.click('size:medium');await game.click('tutorial:yes')
   await page.locator('#seed').fill('FOG-01')
   await game.click('embark');await game.wait('.goal')
   const start=performance.now()
+  // Check a stationary chart before handing control to the moving keeper.
+  if(flag('chart-focus')){
+    const {probeChartFocus}=await import('./chart-focus.mjs')
+    record.focusProbe=await probeChartFocus(game)
+    pausedMs=record.focusProbe.reduce((sum,p)=>sum+p.ms,0)
+    console.log('FOCUS',JSON.stringify(record.focusProbe))
+  }
   await game.key('t')
   await page.locator('.controller').filter({hasText:'托管 · '}).waitFor()
   branch=(await readFile(path.join(dir,'latest'),'utf8')).trim()
@@ -125,6 +132,7 @@ try{
     const f=await snapshot()
     if(f.death!==null||f.t>=target){
       record.wallSeconds=+((performance.now()-start)/1000).toFixed(3)
+      record.activeSeconds=+(record.wallSeconds-pausedMs/1000).toFixed(3)
       record.outcome=f.death===null?'target dawn':'keeper died'
       if(f.death!==null){
         await game.shot('terminal')
@@ -132,7 +140,7 @@ try{
         console.log('END early natural death',JSON.stringify(f))
         break
       }
-      assert(record.wallSeconds>=(target-6000)/HZ-2,'Not a real-time run')
+      assert(record.activeSeconds>=(target-6000)/HZ-2,'Not a real-time run')
       final=await saveAndReturn(game)
       assert(final.t>=target)
       record.saved=final

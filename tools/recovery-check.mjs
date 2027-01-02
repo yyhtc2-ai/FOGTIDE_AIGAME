@@ -115,8 +115,8 @@ for(const variant of list){
       await visible('还需一个空格')
       assert(await equip.isDisabled())
       await snap('blocked')
-      await click('bag:3');await click('item:stow')
-      await visible('目前是空的');await click('bag:0')
+      await click('bag:3',{modifiers:['Alt']});await click('item:stow')
+      await visible('目前是空的');await click('bag:0',{modifiers:['Alt']})
       await snap('allowed')
       await click('item:equip')
       await page.locator('[data-act="gear:mainHand"]').filter({hasText:'碎岩锤'}).waitFor()
@@ -126,7 +126,7 @@ for(const variant of list){
       assert.equal(p.gear.mainHand.id,'hammer');assert.equal(p.gear.offHand,null)
       assert.equal(p.bag[0].id,'hatchet');assert.equal(p.bag[3].id,'tinder')
       assert(w.crates[0].bag.some(q=>q?.id==='tideleaf'))
-      assert.equal(p.bag.length,10)
+      assert.equal(p.bag.length,15)
       console.log('PASS dual hands',p.gear.mainHand.id,p.gear.offHand,'01/04',p.bag[0].id,p.bag[3].id)
     }
     verify();ok=true

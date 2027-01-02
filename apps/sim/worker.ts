@@ -1,5 +1,4 @@
-import {Runtime} from './runtime'
-import type {SaveIO} from '../../packages/core/saves'
+import {Workspace,previewStorage} from './workspace'
 import type {Request} from '../../packages/contracts'
 import {hash32} from '../../packages/core/terrain'
 
@@ -29,13 +28,8 @@ function init():Promise<void>{
     }catch{resolve()}
   })
 }
-const io:SaveIO={
-  branches:()=>[...new Set([...cache.keys()].filter(k=>k.includes(':')).map(k=>k.split(':')[0]))],
-  latest:()=>cache.get('latest')??'',point:b=>set('latest',b),
-  read:(b,k)=>cache.get(b+':'+k)??null,replace:(b,k,v)=>set(b+':'+k,v),
-  hash:v=>hash32(v).toString(16)
-}
-const runtime=new Runtime(io,p=>postMessage(p))
+const runtime=new Workspace(previewStorage(cache,set,v=>hash32(v).toString(16)),p=>postMessage(p),
+  new URL(self.location.href).searchParams.has('solo-debug'))
 const ready=init()
 self.onmessage=(e:MessageEvent<Request>)=>void ready.then(()=>runtime.handle(e.data))
 setInterval(()=>runtime.pump(),10)

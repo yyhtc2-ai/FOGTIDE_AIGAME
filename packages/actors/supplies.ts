@@ -1,7 +1,9 @@
+import {DRY_CARGO,WET_CARGO} from '../contracts'
 import {C,P,HZ,DAY,origin,lamp,north,at,dist2,type Deposit,type Human,type Item,type Position,type Recipe} from '../contracts'
 import {Session,still,planAt} from '../core/world'
-import {food,amount,swapGear,woodRoom,transfer,nextMeal,eat,valid,lampDistance,weight,cap,room,unequip} from '../core/items'
+import {food,amount,swapGear,woodRoom,transfer,nextMeal,eat,valid,lampDistance,weight,carryLimit,room,unequip} from '../core/items'
 import {startHarvest,beginCraft,feed} from '../core/work'
+import {workSpot} from '../core/forest'
 
 const unit=P.fuelSec*HZ
 const owns=(h:Human,k:Item,t=0)=>amount(h.pack.bag,k,t)
@@ -33,13 +35,14 @@ export function nearestNode(s:Session,h:Human,ids:Item[],radius=16,center?:Posit
 export function seek(s:Session,h:Human,node:Deposit|undefined,label:string,score=10){
   if(!node)return false
   const k=node.item
-  if(k!=='brush'&&(!room(h.pack.bag,k)||weight(h.pack)+C.items[k].grams>cap(h)))return false
+  if(k!=='brush'&&(!room(h.pack.bag,k)||weight(h.pack)+C.items[k].grams>carryLimit(h)))return false
   if(s.near(h,node)){
     if(startHarvest(s,h,node))return false
     h.mindState={...still(h.action!.end,label),target:node.key,mode:'work',score}
     return true
   }
-  if(!planAt(s,h,node,'seek',label))return false
+  const spot=workSpot(s.land,node,h)
+  if(!spot||!planAt(s,h,spot,'seek',label))return false
   h.mindState.target=node.key;h.mindState.score=score
   return true
 }
@@ -150,7 +153,7 @@ function supply(s:Session,h:Human,wet=false){
   const qty=wet?h.pack.wet:h.pack.dry
   if(!qty||h.side!=='camp')return false
   if(!s.near(h,s.camp))return planAt(s,h,origin,'supply','把柴送回去')
-  if(transfer(h,s.camp,'self',wet?11:10,qty,s.uid()))return false
+  if(transfer(h,s.camp,'self',wet?WET_CARGO:DRY_CARGO,qty,s.uid()))return false
   s.event('supply',h.id,wet?'wet':'dry',true)
   return wait(s,h,'整理背架')
 }
@@ -173,7 +176,7 @@ export function hearth(s:Session,h:Human){
   return false
 }
 export function prepareWood(s:Session,h:Human){
-  if(h.side!=='camp'||lesson(s,h)||!(guardian(s,h)||h.base==='cen'||/备柴|伐木/.test(h.duty)))return false
+  if(h.side!=='camp'||lesson(s,h)||!(guardian(s,h)||s.post(h)==='cen'||/备柴|伐木/.test(h.duty)))return false
   const c=s.clock,wet=c.rain
   const target=Math.ceil(Math.max(0,c.season.night*HZ-s.w.fuel)/unit)
   // Only transferred stock counts as available. A cutter's own dry load can trigger the return trip.
@@ -191,5 +194,5 @@ export function prepareWood(s:Session,h:Human){
     return planAt(s,h,north,'seek','走高路去北林')
   }
   if(!wood)return h.pack.dry?supply(s,h):false
-  return seek(s,h,wood,'备柴守灯',45)
+  return seek(s,h,wood,'砍树备柴',45)
 }

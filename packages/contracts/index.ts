@@ -6,7 +6,11 @@ export const P = data.values
 export const HZ = P.tickHz
 export const DAY = P.daySec * HZ
 export const MAP_VERSION = 1
-export const FORMAT = 2
+export const FORMAT = 3
+export const BAG_SLOTS = 15
+// Keep the two frame cargo addresses outside normal pockets.
+export const DRY_CARGO = BAG_SLOTS
+export const WET_CARGO = BAG_SLOTS+1
 export const VIEW_HEIGHT = 16
 export const TILT = 48 * Math.PI / 180
 export const SCALE_Z = Math.sin(TILT)
@@ -67,38 +71,55 @@ export function calendar(t:number){
     sun:season.id==='sum' && Math.abs(local/HZ-season.day/2)<60}
 }
 export type Time = ReturnType<typeof calendar>
-/** One per durable tool. Fresh stacks retain individual expiry ticks, earliest first. */
-export type Stack = { id:Item; n:number; uid:string; uses?:number; fuel?:number; water?:boolean; light?:boolean; wet?:boolean; spoiled?:boolean; fresh?:number[] }
+/** Authoritative location is the enclosing slot, equipment, cursor or drop. Never store a second owner. */
+export type Stack = { id:Item; n:number; uid:string; uses?:number; fuel?:number; water?:boolean; light?:boolean; wet?:boolean; fresh?:number[]; contents?:Cell[]; teaches?:Recipe }
 export type Cell = Stack|null
 export type Pack = {
-  rev:number; bag:Cell[]; gear:Record<Slot,Cell>; dry:number; wet:number
+  rev:number; cursor?:Stack; bag:Cell[]; gear:Record<Slot,Cell>; dry:number; wet:number
 }
-export type Box = { id:string; name:string; rev:number; bag:Cell[]; faction:Faction } & Position
-export type Deposit = Position & { key:string; item:Item; count:number; cap:number; next:number; name:string; place?:string; planted?:boolean }
-export type StationType = 'pot'|'bench'|'rack'|'chime'|'bed'|'bridge'|'beacon'|'tent'|'pillar'|'shelter'
-export type Station = Position & { key:string; kind:StationType; fixed?:boolean; built?:Faction; water?:boolean; dry?:number[]; owner?:string; ringUntil?:number }
-/** Only built stations return materials: each input rounds down separately. */
+export type Box = { storage?:'locker'|'cooler'|'kettle'; excludeFromCrafting?:boolean; id:string; name:string; rev:number; bag:Cell[]; faction:Faction } & Position
+export type Fall = { at:number; side:1|-1; by:string; remaining:number }
+export type Stem = Position & {fall?:Fall}
+export type Felling = { key:string; stem:number; start:number; end:number; side:1|-1 }
+export type Deposit = Position & {
+  key:string; item:Item; count:number; cap:number; next:number; name:string; place?:string; planted?:boolean
+  /** Original solid terrain cell, or a decorative stand now promoted to live timber. */
+  trunk?:number; landmarkTree?:number; fall?:Fall; stems?:Stem[]
+}
+export type StationType = 'locker'|'cooler'|'pot'|'bench'|'rack'|'chime'|'bed'|'bridge'|'beacon'|'tent'|'pillar'|'shelter'
+export type Batch = {product:Item; ready:number; ratio:number}
+export type Station = Position & { batch?:Batch; key:string; kind:StationType; rotation?:number; fixed?:boolean; built?:Faction; water?:boolean; dry?:number[]; owner?:string; ringUntil?:number }
+/** Dismantling uses the original recipe, independently of any crafting discount. */
+export function refundParts(id:Recipe,remaining=1,factor=.5){
+  return C.recipes[id].inputs.map(v=>({id:v.id as Item,n:Math.ceil(v.n*factor*clamp(remaining,0,1))})).filter(v=>v.n>0)
+}
 export function refunds(q:Station){
   if(!q.built||!isKey(C.recipes,q.kind))return []
-  return C.recipes[q.kind].inputs.map(v=>({id:v.id as Item,n:Math.floor(v.n/2)})).filter(v=>v.n>0)
+  return refundParts(q.kind)
 }
 export type Mark = Position & {id:string; name:string; kind:'camp'|'forest'|'well'|'salt'|'light'|'village'|'cove'|'hill'|'beach'|'gate'|'grove' }
-export type Drop = Position & {key:string; stack:Stack}
+export type Drop = Position & {key:string; stack:Stack; launch?:Position & {at:number}}
 export type Lease = {id:string; owner:string; order:number; n:number; until:number; renewed:number; changed:number }
 export type Aim = { outline?:Position[]; tied?:boolean; duration?:number; at:number; p:Position; d:Vec; range:number; angle:number; width:number; shape:'扇形'|'直道'|'圆形' }
+export type PendingBuild = {id:Recipe; tx:string; paidAt:number}
+export type Payment = {id:Recipe; actor:string; packRev:number; station?:string; water?:'pot'|'bucket'; picks:{owner:string; rev:number; idx:number; uid:string; id:Item; n:number}[]}
 export type Job = {
-  kind:'harvest'|'craft'|'unload'|'rescue'|'repair'|'salvage'|'carry'|'strike'
+  payment?:Payment; tx?:string
+  kind:'harvest'|'craft'|'unload'|'rescue'|'repair'|'salvage'|'carry'|'strike'|'take'|'eat'|'heal'|'dig'
   start:number; end:number; p:Position; target:string; before:number
-  order?:number; item?:Item; aim?:Aim; location?:Position; reserved?:string[]; held?:boolean
+  instance?:string; frame?:number; blows?:number; idx?:number; uid?:string; locked?:string; tool?:string
+  order?:number; item?:Item; stem?:number; aim?:Aim; location?:Position; reserved?:string[]; held?:boolean; buffered?:boolean; rotation?:number; cursor?:boolean
 }
 export type Mode = 'wait'|'go'|'work'|'deliver'|'escape'|'watch'|'rescue'|'follow'|'home'|'patrol'|'eat'|'supply'|'defend'|'seek'
 export type Thought = {mode:Mode; goal?:Position; target?:string; path:Position[]; next:number; score:number; label:string; reason?:string}
+export type Tech = {wood:number; optics:number; kitchen:number; lost:number}
 export type Human = Position & {
+  slotCarry?:true; learned?:Recipe[]; personalTech?:Partial<Tech>; ingredientMod?:number
   id:string; base:Person; name:string; home:Position; role:string; side:Faction; fitness:number; mind:number
   darkSince:number|null; nextDarkHit:number|null; warnedFor:number|null; stride?:number; contact?:number; impact?:boolean; risen?:number
   hp:number; stamina:number; food:number; cold:number; mist:number; wet:boolean; wetTicks:number; warmTicks:number
   shadeTicks:number; heatTicks:number; hot:boolean; hungerTicks:number; coldTicks:number; mistTicks:number; labor:number
-  rest:number; dashUntil:number; dashLeft:number; dashDir:Vec; rootedUntil:number; recovery:number; hit:number; harm:string
+  rest:number; freeAt?:number; busyUntil?:number; gait?:import('./motion').Gait; look?:1|-1; rootedUntil:number; recovery:number; hit:number; harm:string
   down:number|null; dead:boolean; facing:Vec; moving:boolean; running:boolean; pack:Pack; action:Job|null
   mindState:Thought; trust:number; loyalty:number; memories:{id:string; note:string; at:number}[]
   fightUntil:number; surrendered:boolean; duty:string; dutyUntil:number; order:number|null; rescue:string
@@ -128,51 +149,58 @@ export type Journal = {id:number; who:string; at:number; done:number; wanted:num
 export type Region = {ver:number; size:Size; seed:string; rle:string; hash:string; marks:Mark[]}
 export type Event = {seq:number; tick:number; type:string; who:string; info:string}
 export type World = {
+  solo?:true; prepared?:PendingBuild[]; completed?:{tx:string; id:Recipe; key:string}[]
   schema:number; config:string; branch:string; region:Region; t:number; tutorial:boolean; seq:number; serial:number; nextOrder:number
   humans:Human[]; beasts:Beast[]; fauna:Fauna[]; nodes:Deposit[]; crates:Box[]; structures:Station[]; ground:Drop[]
   chat:Speech[]; diary:Event[]; locks:Lease[]; offers:Proposal[]; orders:Order[]; history:Journal[]
   receipts:string[]; explored:number[]; known:string[]; fuel:number; lanternStreak:boolean; goodNights:number; signal:number; diedAt:number|null
-  ropeHits:number; bait:(Position & {key:string;until:number})[]; auto:boolean; strategy:Policy; lastNight:string; tutorialDone:string[]
+  ropeHits:number; bait:(Position & {key:string;until:number;launch?:Position&{at:number;side:1|-1}})[]; auto:boolean; strategy:Policy; lastNight:string; tutorialDone:string[]
   outpost:{short:number;refused:boolean;knows:boolean;raid:number;warned:number;guest:boolean;guestSafe:boolean;promised:boolean;hired:boolean}
 }
-export type Create = {size:Size;seed:string;tutorial:boolean}
-export const gearVerbs = ['equip','unequip','drop','eat','heal','stow','withdraw','pour','refuel','toggle','bait','give','put','take','hang','collect','pluck','fuel','repair','salvage','rescue','aid','feed','bridge','rest','chime','sow','plant','empty','water','use','swap','confirm'] as const
+export type Create = {size:Size;seed:string;tutorial:boolean;playerActor?:string;soloActor?:string}
+export const gearVerbs = ['equip','unequip','drop','eat','heal','stow','withdraw','pour','refuel','toggle','bait','give','put','take','hang','collect','pluck','dig','fuel','repair','salvage','rescue','aid','feed','bridge','rest','chime','sow','plant','empty','water','use','swap','confirm','study','cook','serve'] as const
 export type Verb = typeof gearVerbs[number]
 /** Commands have no actor id: there is exactly one human under manual control. */
-export type Input =
+export type Input = import('./interaction').Interaction
  | {k:'move'; x:number; z:number; sprint:boolean}
  | {k:'chat'; text:string}
  | {k:'attack'; x:number; z:number; confirm?:string}
- | {k:'dash'} | {k:'stop'} | {k:'cancel'} | {k:'hold'; value:boolean}
+ | {k:'stop'} | {k:'cancel'} | {k:'hold'; value:boolean}
  | {k:'control'; policy?:Policy; enabled?:boolean}
- | {k:'use'; key:string; verb:Verb; idx?:number; slot?:Slot; n?:number; rev?:number; selfRev?:number; uid?:string; to?:number; source?:'box'|'self'}
+ | {k:'use'; key:string; verb:Verb; idx?:number; slot?:Slot; n?:number; rev?:number; selfRev?:number; uid?:string; to?:number; source?:'box'|'self'|'cursor'}
  | {k:'craft'; id:Recipe}
  | {k:'walkTo'; resource?:string; x:number; z:number}
-export type SaveMeta = {ready:boolean;dawn:boolean;problem?:string;dead?:boolean;day?:number;seed?:string;size?:Size;branch?:string;tick?:number;recovered?:boolean}
+export type SaveMeta = {playerActor?:string;soloActor?:string;ready:boolean;dawn:boolean;problem?:string;dead?:boolean;day?:number;seed?:string;size?:Size;branch?:string;tick?:number;recovered?:boolean}
 export type Request =
+ | {k:'workspace';solo:boolean}
  | {k:'enter'; init:Create}
  | {k:'resume'; branch?:string}|{k:'retry';branch?:string}|{k:'save'}|{k:'menu'}|{k:'boot'}
- | {k:'viewport'; ratio:number}
+ | {k:'viewport'; ratio:number;heading?:number;distance?:number}
  | {k:'mode'; paused:boolean; chatting:boolean; blurred:boolean; browsing?:boolean}
  | {k:'input'; seq:number; session:string; data:Input}
 export type PublicActor=Position & {
   id:string; base:Person; name:string; role:string; side:Faction; down:boolean; hostile:boolean; moving:boolean; running:boolean
+  gait?:import('./motion').Gait; look?:1|-1; clip?:import('./motion').Clip; instance?:string; started?:number; stops?:number; released?:number
   facing:Vec; pose:string; progress:number; gear:Partial<Record<Slot,Item>>; carries:number; wet:boolean; full:boolean; torch:boolean; oil:boolean
-  stride?:number; contact?:number; impact?:boolean; downAt?:number; risen?:number; hit:number; rescueLeft?:number; hpPct?:number; attack?:Aim; surrendered?:boolean
+  felling?:Felling; stride?:number; contact?:number; impact?:boolean; downAt?:number; risen?:number; hit:number; rescueLeft?:number; hpPct?:number; attack?:Aim; surrendered?:boolean
 }
 export type Target = Position & { key:string; label:string; sub:string; verb:Verb; title:string; type:'resource'|'crate'|'light'|'npc'|'wild'|'drop'|'station'|'rescue'|'rope'; score:number; allowed:boolean }
-export type CraftInfo = { id:Recipe; reason:string; counts:number[]; station:string }
+export type CraftInfo = { delivery?:'equip'|'bag'|'cursor'|'ground'; id:Recipe; ingredients:Item[]; temporary:boolean; known:boolean; prototype:boolean; hint:boolean; affordable:boolean; costs:number[]; missing:number[]; prepared?:boolean; reason:string; counts:number[]; station:string }
 export type Frame = {
+  solo?:true
+  pursuit?:{key:string;verb:import('./interaction').PointVerb};challenge?:string;preview?:import('./interaction').Preview
+  actions:import('./motion').ActionEvent[]; actionSeq:number
   lightZones:(Position&{radius:number})[]; exposed:boolean; incoming:number; observedAt?:number
   t:number; session:string; seq:number; paused:boolean; auto:boolean; policy:Policy; me:Human; actors:PublicActor[]
   threats:Beast[]; fauna:Fauna[]; resources:Deposit[]; boxes:Box[]; stations:Station[]; drops:Drop[]; bait:World['bait']; visible:string[]
+  clearings:number[]; silhouettes:Deposit[]
   targets:Target[]; craft:CraftInfo[]; chat:Speech[]; confirmation?:string; known:string[]; explored:number[]; fuel:number; chestWood:number|null;hopper?:{free:number;rev:number}
   night:string; nights:number; diedAt:number|null; signal:number; beacons:number; relit:string[]; ropeHits:number; notices:string[]
-  tutorial:boolean; tutorialDone:string[]; historyCount:number; guide:string; assistant?:LanguageInfo; opened?:string; saved?:string; alarm?:number; stats?:{wood:number;food:number}
+  tutorial:boolean; tutorialDone:string[]; historyCount:number; guide:string; assistant?:LanguageInfo; opened?:string; openBox?:string; saved?:string; alarm?:number; stats?:{wood:number;food:number}
 }
 export type Packet =
  | {event:'language'; info:LanguageInfo}
- | {event:'welcome'; save:SaveMeta; earlier?:SaveMeta[]}
+ | {event:'welcome'; solo?:boolean; save:SaveMeta; earlier?:SaveMeta[]}
  | {event:'start'; region:Region; frame:Frame}
  | {event:'frame'; frame:Frame}
  | {event:'alert'; message:string; fatal?:boolean}

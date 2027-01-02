@@ -26,7 +26,7 @@ export function baseChart(land:Land,explored:number[],closed:boolean,rising:bool
   const density=Math.max(3,Math.ceil(scale*ratio))
   const cx=close?Math.round(x/8)*8:0,cz=close?Math.round(z/8)*8:0
   const rx=close?Math.ceil(w/(2*scale))+5:land.h,rz=close?Math.ceil(h/(2*scale))+5:land.h
-  const key=[id,land.broken,closed,rising,density,cx,cz,rx,rz,explored.join('.'),[...land.extra].join('.')].join('|')
+  const key=[id,land.broken,closed,rising,density,cx,cz,rx,rz,explored.join('.'),[...land.extra].join('.'),[...land.clearings].join('.')].join('|')
   if(cache?.key===key)return cache
   const left=cx-rx-.5,top=cz-rz-.5
   const paper=fabric(rx*2*density,rz*2*density),g=paper.getContext('2d')!

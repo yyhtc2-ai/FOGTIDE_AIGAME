@@ -1,4 +1,5 @@
-import {C,P,HZ,calendar,clamp,dist,mmss,north,origin,highBend,type Region,type Frame,type Position,type Mark} from '../../packages/contracts'
+import {basis} from '../../packages/contracts/interaction'
+import {at,C,P,HZ,calendar,clamp,dist,mmss,north,origin,highBend,type Region,type Frame,type Position,type Mark} from '../../packages/contracts'
 import {landMarks} from '../../packages/core/terrain'
 import {head,btn,safe,el,row,boxPanel,UI} from './layout'
 import {brush} from './papers'
@@ -22,7 +23,7 @@ export function mapPanel(ui:UI,c:Coast,f:Frame){
   const marks=lost?nearby.filter(m=>m.id===f.known.at(-1)):nearby
   const voyage=ui.zoom===2&&!lost
   const title=lost?'雾中迷向':voyage?'远航旧图':'海岸手图'
-  const info=lost?'退回亮处，路线才会重新清晰。':voyage?'虚线圈是旧海图的估计范围。走近后，才会记下确切位置。':s.size+' m　·　开局 '+s.npc+' 名 NPC　·　'+safe(r.seed)
+  const info=lost?'退回亮处，路线才会重新清晰。':voyage?'虚线圈是旧海图的估计范围。走近后，才会记下确切位置。':s.size+' m　·　开局 '+(f.solo?0:s.npc)+' 名 NPC　·　'+safe(r.seed)
   const cross=t.closed?'潮道封闭，请走西岸高路。':(t.foam?'涨潮中，':'潮道可通，')+mmss((t.flood-t.local)/HZ)+' 后封闭。西岸高路常通。'
   const places=marks.map(a=>btn('pin:'+a.id,`<b>${safe(a.name)}</b><span>${Math.round(dist(f.me,a))} m</span>`,
     'place'+(c.pin?.name===a.name?' on':''))).join('')
@@ -32,7 +33,8 @@ export function mapPanel(ui:UI,c:Coast,f:Frame){
       'place'+(c.pin?.name===a.name?' on':'')+(a.rough?' rough':''))
   }).join(''):''
   return boxPanel(head(title,info)+
-    `<div class="chartbody"><div class="chartpaper"><canvas id="chart" aria-label="仅显示已探索地形、个人位置与已知的地标"></canvas></div>
+    `<div class="chartbody"><div class="chartpaper"><canvas id="chart" aria-label="仅显示已探索地形、个人位置与已知的地标"></canvas>
+        <div class="chartTools">${btn('turn:left','↶','',false,'Q · 左转')+btn('recenter','回正','',false,'回正并居中')+btn('turn:right','↷','',false,'E · 右转')}</div></div>
       <div class="itinerary">
         ${lost?'':row(btn('near','周边',ui.zoom?'':'on')+btn('overview','全岛',ui.zoom===1?'on':'')+btn('survey','远航',voyage?'on':''),'zoom')}
         <b>${lost?'最后的路标':voyage?'巡灯路线':'标记方向'}</b><div class="scroller places">${voyage?route:places}</div>
@@ -46,6 +48,21 @@ type Point=Position&{name:string;id:string}
 type Label=Box&{id:string;title:string;tx:number;ty:number;selected:boolean;free:boolean}
 const overlaps=(a:Box,b:Box)=>Math.abs(a.x-b.x)<(a.w+b.w)*.5+3&&Math.abs(a.y-b.y)<(a.h+b.h)*.5+3
 export class Chart{
+  factor=1
+  offset=at(0,0)
+  private pixels=1
+  private basis=basis(0)
+  private extent=128
+  reset(){this.factor=1;this.offset=at(0,0)}
+  pan(x:number,y:number){
+    const q=this.basis.world(x/this.pixels,y/this.pixels),limit=this.extent
+    this.offset=at(clamp(this.offset.x+q.x,-limit,limit),clamp(this.offset.z+q.z,-limit,limit))
+  }
+  zoom(delta:number,x:number,y:number){
+    const old=this.factor
+    this.factor=clamp(old*(delta>0?1/1.18:1.18),.5,3.3)
+    this.pan(x*(1-old/this.factor),y*(1-old/this.factor))
+  }
   hit:Point[]=[]
   labels:Label[]=[]
   terrain?:ChartBase
@@ -69,10 +86,12 @@ export class Chart{
     const t=calendar(f.t),lost=f.me.mist>=P.mapFade
     const ratio=Math.min(3,Math.max(2,devicePixelRatio*1.25))
     const large=document.body.classList.contains('large')
-    const angle=Math.atan2(f.me.facing.z,f.me.facing.x)
-    const now=[f.session,r.hash,f.relit.join('.'),w,h,ratio,large,ui.zoom,c.pin?.name,
+    const a=this.basis=c.v?.angle??basis(0)
+    this.extent=land.h
+    const angle=Math.atan2(f.me.facing.z,f.me.facing.x)-a.radians
+    const now=[f.session,r.hash,f.relit.join('.'),w,h,ratio,large,ui.zoom,c.pin?.name,this.factor,this.offset.x,this.offset.z,a.radians,
       Math.round(f.me.x*16),Math.round(f.me.z*16),Math.round(angle*50),f.known.join('.'),lost,
-      t.closed,t.foam,f.explored.join('.'),land.broken,[...land.extra].join('.')].join('|')
+      t.closed,t.foam,f.explored.join('.'),land.broken,[...land.extra].join('.'),[...land.clearings].join('.')].join('|')
     if(canvas.dataset.cache===now)return
     canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio)
     const g=canvas.getContext('2d')!
@@ -80,20 +99,25 @@ export class Chart{
     const {path,line,disc,group}=brush(g)
     const over=ui.zoom!==0&&!lost,voyage=over&&ui.zoom===2
     const outer=Math.max(63*Math.min(1.6,1+(land.n-256)/380),Math.abs(f.me.x)+8,Math.abs(f.me.z)+8)
-    const scale=voyage?Math.min(w-34,h-24)/(2*outer):over?Math.min(w-16,h-16)/land.n:Math.min(w/37,h/25)
-    const aimX=over?0:f.me.x,aimZ=over?0:f.me.z-2
-    const X=(x:number)=>(x-aimX)*scale+w/2
-    const Z=(z:number)=>(z-aimZ)*scale+h/2
+    const baseScale=voyage?Math.min(w-34,h-24)/(2*outer):over?Math.min(w-16,h-16)/land.n:Math.min(w/37,h/25)
+    const scale=this.pixels=baseScale*(lost?1:this.factor)
+    const aimX=(over?0:f.me.x)+(lost?0:this.offset.x),aimZ=(over?0:f.me.z-2)+(lost?0:this.offset.z)
+    const X=(x:number,z=aimZ)=>((x-aimX)*a.c+(z-aimZ)*a.s)*scale+w/2
+    const Z=(z:number,x=aimX)=>((z-aimZ)*a.c-(x-aimX)*a.s)*scale+h/2
     const unit=clamp(h*.038,14,22)*(large?1.19:1)
     const parchment=g.createRadialGradient(w*.45,h*.5,h*.05,w*.5,h*.5,Math.hypot(w,h)*.6)
     parchment.addColorStop(0,'#f0e4c4');parchment.addColorStop(1,'#d2bd91')
     g.fillStyle=parchment;g.fillRect(0,0,w,h)
     this.hit=[];this.labels=[]
-    const pitch=(voyage?16:over?32:4)*scale
+    const meters=(voyage?16:over?32:4)*(this.factor>=2?.5:this.factor<.7?2:1)
+    const pitch=meters*scale
     if(!lost){
-      const base=this.terrain=baseChart(land,f.explored,t.closed,t.foam,!over,scale,ratio,w,h,aimX,aimZ,f.session+r.hash,this.terrain)
+      const spanX=w*Math.abs(a.c)+h*Math.abs(a.s),spanZ=h*Math.abs(a.c)+w*Math.abs(a.s)
+      const crop=!over||scale*ratio*land.n>3600
+      const density=Math.min(ratio,3600/(Math.max(spanX,spanZ)+12*scale))
+      const base=this.terrain=baseChart(land,f.explored,t.closed,t.foam,crop,scale,density,spanX,spanZ,aimX,aimZ,f.session+r.hash,this.terrain)
       g.save()
-      g.translate(X(0),Z(0));g.scale(scale,scale)
+      g.translate(X(0,0),Z(0,0));g.rotate(-a.radians);g.scale(scale,scale)
       g.clip(base.area)
       g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high'
       g.drawImage(base.paper,base.left,base.top,base.paper.width/base.density,base.paper.height/base.density)
@@ -109,23 +133,25 @@ export class Chart{
           g.strokeStyle=t.foam?'#8f3922':'#985427';g.lineWidth=2.45/scale;g.stroke();g.restore()
         }
       }
-      g.restore()
       g.beginPath()
-      for(let x=X(0)%pitch;x<w;x+=pitch){g.moveTo(x,0);g.lineTo(x,h)}
-      for(let y=Z(0)%pitch;y<h;y+=pitch){g.moveTo(0,y);g.lineTo(w,y)}
-      g.lineWidth=.8;g.strokeStyle='#372b201c';g.stroke()
+      const mx=spanX/scale/2,mz=spanZ/scale/2
+      for(let x=Math.ceil((aimX-mx)/meters)*meters;x<=aimX+mx;x+=meters){g.moveTo(x,aimZ-mz);g.lineTo(x,aimZ+mz)}
+      for(let z=Math.ceil((aimZ-mz)/meters)*meters;z<=aimZ+mz;z+=meters){g.moveTo(aimX-mx,z);g.lineTo(aimX+mx,z)}
+      g.lineWidth=.8/scale;g.strokeStyle='#372b201c';g.stroke()
+      g.restore()
     }else this.terrain=undefined
-    const playerX=X(f.me.x),playerY=Z(f.me.z)
+    const playerX=X(f.me.x,f.me.z),playerY=Z(f.me.z,f.me.x)
     const reserve:Box[]=[
-      {x:playerX,y:playerY,w:34,h:34},{x:w-26,y:32,w:42,h:52},
+      {x:playerX,y:playerY,w:34,h:34},{x:79,y:26,w:152,h:48},{x:w-26,y:32,w:42,h:52},
       {x:18+pitch/2+19,y:h-19,w:pitch+56,h:28}
     ]
     if(!over&&!lost){
       // Label leaders may cross these routes but type must not obscure them.
       for(let i=0;i<=24;i++){
         const z=north.z*i/24
-        reserve.push({x:X(highBend.x*(1-Math.abs(i-12)/12)),y:Z(z),w:8,h:8})
-        if(!t.closed)reserve.push({x:X(0),y:Z(z),w:6,h:6})
+        const x=highBend.x*(1-Math.abs(i-12)/12)
+        reserve.push({x:X(x,z),y:Z(z,x),w:8,h:8})
+        if(!t.closed)reserve.push({x:X(0,z),y:Z(z,0),w:6,h:6})
       }
     }
     const chosen=(p:Mark)=>p.name===c.pin?.name
@@ -133,11 +159,11 @@ export class Chart{
     const known=(voyage?survey(r,f):locate(r,f)).filter(m=>!lost||m.id===f.known.at(-1))
       .sort((a,b)=>priority(a)-priority(b)||dist(f.me,a)-dist(f.me,b))
     const points=known.map(m=>{
-      const x=X(m.x),y=Z(m.z),selected=chosen(m)
+      const x=X(m.x,m.z),y=Z(m.z,m.x),selected=chosen(m)
       const inset=selected?16:10
       const off=x<inset||x>w-inset||y<(voyage?25:inset)||y>h-inset
       const rough=voyage&&!f.known.includes(m.id)
-      const d=Math.atan2(m.z-aimZ,m.x-aimX)
+      const d=Math.atan2(m.z-aimZ,m.x-aimX)-a.radians
       return {m,x,y,off,d,rough,selected}
     })
     for(const {m,x,y,selected,off,rough} of points){
@@ -249,14 +275,14 @@ export class Chart{
       disc(0,0,9,9,'#fcd76d',4.8,'#fff1bf');disc(0,0,9,9,'',2.5,'#763f20')
       path('M5-5L18 0L5 5Z','#ac3620',1.9,'#fff1bf')
     })
-    group(w-26,39,0,()=>{
+    group(w-31,34,-a.radians,()=>{
       g.font='bold 14px Georgia';g.fillStyle='#243632';g.lineWidth=3;g.strokeStyle='#f8e7c2'
       g.strokeText('N',0,-17);g.fillText('N',0,-17)
       path('M0-12L6 10L0 7L-6 10Z','#273c35',1.6,'#fbe3ae')
       path('M0-12V6L-6 10Z','#b14b28',0)
     })
     group(17,h-14,0,()=>{
-      const size=voyage?'16 m':over?'32 m':'4 m'
+      const size=meters+' m'
       const bar=`M0-5V0H${pitch}V-5`
       line(bar,'#f6e9c2',4.6);line(bar,'#263e37',2.4)
       g.fillStyle='#25382e';g.font='bold 14px Georgia';g.textAlign='left';g.strokeStyle='#f6e9c2';g.lineWidth=3
